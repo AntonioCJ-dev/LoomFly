@@ -1,0 +1,202 @@
+//go:build windows
+
+package main
+
+import (
+	"os"
+	"path/filepath"
+	"syscall"
+	"time"
+	"unsafe"
+
+	webview2 "github.com/jchv/go-webview2"
+)
+
+var (
+	user32               = syscall.NewLazyDLL("user32.dll")
+	procMessageBoxW      = user32.NewProc("MessageBoxW")
+	procShowWindow       = user32.NewProc("ShowWindow")
+	procSetForeground    = user32.NewProc("SetForegroundWindow")
+	procIsIconic         = user32.NewProc("IsIconic")
+	procIsZoomed         = user32.NewProc("IsZoomed")
+	procGetDpiForSystem  = user32.NewProc("GetDpiForSystem")
+	procGetDpiForWindow  = user32.NewProc("GetDpiForWindow")
+	procSystemParamsInfo = user32.NewProc("SystemParametersInfoW")
+	procGetWindowRect    = user32.NewProc("GetWindowRect")
+	procSetWindowPos     = user32.NewProc("SetWindowPos")
+	procMonitorFromRect  = user32.NewProc("MonitorFromRect")
+	procGetMonitorInfoW  = user32.NewProc("GetMonitorInfoW")
+)
+
+type rect struct{ Left, Top, Right, Bottom int32 }
+
+type monitorInfo struct {
+	CbSize  uint32
+	Monitor rect
+	Work    rect
+	Flags   uint32
+}
+
+// windowState is persisted between sessions (physical pixels).
+type windowState struct {
+	X, Y, W, H int32
+	Maximized  bool
+}
+
+func messageBox(title, text string, flags uintptr) int {
+	t, _ := syscall.UTF16PtrFromString(title)
+	m, _ := syscall.UTF16PtrFromString(text)
+	r, _, _ := procMessageBoxW.Call(0, uintptr(unsafe.Pointer(m)), uintptr(unsafe.Pointer(t)), flags)
+	return int(r)
+}
+
+func fatal(msg string) { messageBox("Loomfly", msg, 0x10); os.Exit(1) }
+
+func systemDPI() int32 {
+	if procGetDpiForSystem.Find() == nil {
+		if d, _, _ := procGetDpiForSystem.Call(); d > 0 {
+			return int32(d)
+		}
+	}
+	return 96
+}
+
+func primaryWorkArea() rect {
+	var r rect
+	const spiGetWorkArea = 0x0030
+	procSystemParamsInfo.Call(spiGetWorkArea, 0, uintptr(unsafe.Pointer(&r)), 0)
+	if r.Right-r.Left <= 0 {
+		r = rect{0, 0, 1280, 720}
+	}
+	return r
+}
+
+// workAreaFor returns the work area of the monitor that contains r (falls back to primary).
+func workAreaFor(r rect) (rect, bool) {
+	const monitorDefaultToNull = 0
+	h, _, _ := procMonitorFromRect.Call(uintptr(unsafe.Pointer(&r)), monitorDefaultToNull)
+	if h == 0 {
+		return primaryWorkArea(), false
+	}
+	mi := monitorInfo{CbSize: uint32(unsafe.Sizeof(monitorInfo{}))}
+	procGetMonitorInfoW.Call(h, uintptr(unsafe.Pointer(&mi)))
+	return mi.Work, true
+}
+
+func clamp(v, lo, hi int32) int32 {
+	if hi < lo {
+		hi = lo
+	}
+	if v < lo {
+		return lo
+	}
+	if v > hi {
+		return hi
+	}
+	return v
+}
+
+func runWindow(url string, s *Server) {
+	dpi := systemDPI()
+	scale := func(v int32) int32 { return v * dpi / 96 }
+	wa := primaryWorkArea()
+	waW, waH := wa.Right-wa.Left, wa.Bottom-wa.Top
+
+	// Default: 1320x860 logical pixels, but never more than 92 % of the screen's usable area.
+	w := clamp(scale(1320), scale(640), waW*92/100)
+	h := clamp(scale(860), scale(400), waH*92/100)
+	minW, minH := clamp(scale(640), 320, waW), clamp(scale(400), 240, waH)
+
+	statePath := filepath.Join(s.m.dataDir, "window.json")
+	var saved windowState
+	haveSaved := readJSON(statePath, &saved) && saved.W > 0 && saved.H > 0
+
+	wv := webview2.NewWithOptions(webview2.WebViewOptions{
+		Debug:     os.Getenv("LOOMFLY_DEBUG") != "",
+		AutoFocus: true,
+		DataPath:  filepath.Join(s.m.dataDir, "webview"),
+		WindowOptions: webview2.WindowOptions{
+			Title:  appTitle,
+			Width:  uint(w),
+			Height: uint(h),
+			IconId: 1,
+			Center: true,
+		},
+	})
+	if wv == nil {
+		// WebView2 runtime missing: fall back to the default browser.
+		_ = OpenURL(url)
+		messageBox("Loomfly", s.m.L("webview2Missing"), 0x40)
+		return
+	}
+	defer wv.Destroy()
+	hwnd := uintptr(wv.Window())
+
+	// Minimum size uses the window's real DPI when available (per-monitor aware).
+	if procGetDpiForWindow.Find() == nil {
+		if d, _, _ := procGetDpiForWindow.Call(hwnd); d > 0 {
+			minW, minH = clamp(640*int32(d)/96, 320, waW), clamp(400*int32(d)/96, 240, waH)
+		}
+	}
+	wv.SetSize(int(minW), int(minH), webview2.HintMin)
+
+	// Restore the previous size/position if it still fits on a connected monitor.
+	if haveSaved {
+		r := rect{saved.X, saved.Y, saved.X + saved.W, saved.Y + saved.H}
+		if mwa, ok := workAreaFor(r); ok {
+			mw, mh := mwa.Right-mwa.Left, mwa.Bottom-mwa.Top
+			sw, sh := clamp(saved.W, minW, mw), clamp(saved.H, minH, mh)
+			sx := clamp(saved.X, mwa.Left, mwa.Right-sw)
+			sy := clamp(saved.Y, mwa.Top, mwa.Bottom-sh)
+			const swpNoZOrder, swpNoActivate = 0x0004, 0x0010
+			procSetWindowPos.Call(hwnd, 0, uintptr(sx), uintptr(sy), uintptr(sw), uintptr(sh), swpNoZOrder|swpNoActivate)
+		}
+		if saved.Maximized {
+			procShowWindow.Call(hwnd, 3) // SW_MAXIMIZE
+		}
+	}
+
+	// Persist window placement while the app runs (cheap poll; the window has no resize hook here).
+	stop := make(chan struct{})
+	go func() {
+		last := saved
+		tk := time.NewTicker(1500 * time.Millisecond)
+		defer tk.Stop()
+		for {
+			select {
+			case <-stop:
+				return
+			case <-tk.C:
+				if ic, _, _ := procIsIconic.Call(hwnd); ic != 0 {
+					continue
+				}
+				zoomed, _, _ := procIsZoomed.Call(hwnd)
+				st := last
+				st.Maximized = zoomed != 0
+				if zoomed == 0 {
+					var r rect
+					if ok, _, _ := procGetWindowRect.Call(hwnd, uintptr(unsafe.Pointer(&r))); ok == 0 {
+						continue
+					}
+					st.X, st.Y, st.W, st.H = r.Left, r.Top, r.Right-r.Left, r.Bottom-r.Top
+				}
+				if st != last && st.W > 0 && st.H > 0 {
+					_ = writeJSON(statePath, st)
+					last = st
+				}
+			}
+		}
+	}()
+	defer close(stop)
+
+	s.onFocus = func() {
+		wv.Dispatch(func() {
+			if r, _, _ := procIsIconic.Call(hwnd); r != 0 {
+				procShowWindow.Call(hwnd, 9) // SW_RESTORE
+			}
+			procSetForeground.Call(hwnd)
+		})
+	}
+	wv.Navigate(url)
+	wv.Run()
+}

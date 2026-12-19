@@ -1,0 +1,49 @@
+name: Release
+
+# Push a tag like v1.2.0 to build Loomfly.exe and publish it as a GitHub release:
+#   git tag v1.2.0 && git push origin v1.2.0
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Test
+        run: |
+          go vet ./... && GOOS=windows go vet ./...
+          go test ./...
+          node scripts/check-i18n.js
+
+      - name: Build Loomfly.exe
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          go install github.com/tc-hib/go-winres@v0.3.3
+          go-winres make --arch amd64 --in winres/winres.json --out rsrc \
+            --product-version "$VERSION" --file-version "$VERSION"
+          GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath \
+            -ldflags "-H windowsgui -s -w -X main.appVersion=$VERSION" -o dist/Loomfly.exe .
+          cd dist && sha256sum Loomfly.exe > Loomfly.exe.sha256 && cat Loomfly.exe.sha256
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Loomfly ${{ github.ref_name }}
+          generate_release_notes: true
+          files: |
+            dist/Loomfly.exe
+            dist/Loomfly.exe.sha256

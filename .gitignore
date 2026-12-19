@@ -1,0 +1,17 @@
+# Build output
+/dist/
+*.exe
+*.syso
+/loomfly
+/loomfly-linux
+
+
+# Editors / OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+
+# Local test data
+/testdata/tmp/

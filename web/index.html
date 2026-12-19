@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loomfly</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="app.css">
+<script>
+try {
+  var d = document.documentElement;
+  d.dataset.theme = localStorage.getItem('loomfly-theme') || 'void';
+  d.lang = localStorage.getItem('loomfly-lang') || 'en';
+  if (localStorage.getItem('loomfly-calm') === '1') d.classList.add('calm');
+} catch (e) { document.documentElement.dataset.theme = 'void'; }
+</script>
+</head>
+<body>
+<div id="app">
+  <!-- ============ Sidebar ============ -->
+  <aside class="sidebar">
+    <div class="brand">
+      <img src="icon.svg" alt="" class="brand-logo">
+      <div class="brand-text"><span class="brand-name">Loomfly</span><span class="brand-sub">Silksong</span></div>
+    </div>
+    <div class="theme-switch" role="radiogroup" data-i18n-aria="theme.label">
+      <span class="theme-knob" aria-hidden="true"></span>
+      <button role="radio" data-theme-set="silk" data-i18n-title="theme.silkTip"><i data-ic="silk"></i><span data-i18n="theme.silk"></span></button>
+      <button role="radio" data-theme-set="void" data-i18n-title="theme.voidTip"><i data-ic="void"></i><span data-i18n="theme.void"></span></button>
+    </div>
+
+    <nav class="nav" data-i18n-aria="nav.label">
+      <button data-view="explore"><i data-ic="compass"></i><span data-i18n="nav.explore"></span></button>
+      <button data-view="installed"><i data-ic="package"></i><span data-i18n="nav.installed"></span><b class="badge" id="cntInstalled"></b></button>
+      <button data-view="updates"><i data-ic="arrowUp"></i><span data-i18n="nav.updates"></span><b class="badge accent" id="cntUpdates"></b></button>
+      <button data-view="profiles"><i data-ic="layers"></i><span data-i18n="nav.profiles"></span></button>
+      <div class="nav-sep"></div>
+      <button data-view="config"><i data-ic="sliders"></i><span data-i18n="nav.config"></span></button>
+      <button data-view="logs"><i data-ic="terminal"></i><span data-i18n="nav.logs"></span></button>
+      <button data-view="settings"><i data-ic="settings"></i><span data-i18n="nav.settings"></span></button>
+    </nav>
+
+    <svg class="side-deco" viewBox="0 0 252 220" preserveAspectRatio="none" aria-hidden="true">
+      <path class="deco-thread" d="M-10 40 C 60 10, 120 90, 260 50"/>
+      <path class="deco-thread" d="M-10 80 C 80 50, 150 130, 260 95"/>
+      <path class="deco-thread" d="M-10 120 C 70 100, 160 170, 260 135"/>
+      <path class="deco-red" d="M-10 100 C 70 60, 150 160, 260 110"/>
+    </svg>
+
+    <div class="launch">
+      <div class="launch-card">
+        <div class="launch-top">
+          <div class="cover" aria-hidden="true"><img src="icon.svg" alt=""></div>
+          <div class="launch-meta">
+            <strong>Hollow Knight: Silksong</strong>
+            <span id="gameStatus" class="status"></span>
+          </div>
+        </div>
+        <div class="seg seg-full" role="group" data-i18n-aria="mode.label">
+          <button id="modeModded" data-mode="on" data-i18n="mode.modded" data-i18n-title="mode.moddedTip"></button>
+          <button id="modeVanilla" data-mode="off" data-i18n="mode.vanilla" data-i18n-title="mode.vanillaTip"></button>
+        </div>
+        <button id="play" class="btn btn-play"><i data-ic="play"></i><span data-i18n="play"></span></button>
+      </div>
+      <div class="profile-pick">
+        <i data-ic="layers"></i>
+        <select id="profileSelect" data-i18n-aria="profiles.active"></select>
+      </div>
+    </div>
+  </aside>
+
+  <canvas id="ambient" aria-hidden="true"></canvas>
+
+  <!-- ============ Main ============ -->
+  <main id="main">
+
+    <!-- Explore -->
+    <section id="view-explore" class="view">
+      <section class="hero">
+        <div class="hero-text">
+          <h1 data-i18n="explore.title"></h1>
+          <p id="catalogInfo"></p>
+          <label class="search hero-search"><i data-ic="search"></i><input id="search" type="search" data-i18n-placeholder="explore.searchPlaceholder" autocomplete="off" spellcheck="false"><kbd>Ctrl K</kbd></label>
+          <div class="hero-stats" id="heroStats"></div>
+        </div>
+        <svg class="hero-art" viewBox="0 0 560 280" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+          <defs>
+            <linearGradient id="ribbonGrad" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="var(--hornet)" stop-opacity="0"/>
+              <stop offset=".35" stop-color="var(--hornet)" stop-opacity=".9"/>
+              <stop offset="1" stop-color="var(--hornet-hi)"/>
+            </linearGradient>
+            <radialGradient id="glowGrad"><stop offset="0" stop-color="var(--hornet)" stop-opacity=".55"/><stop offset="1" stop-color="var(--hornet)" stop-opacity="0"/></radialGradient>
+          </defs>
+          <circle class="art-glow" cx="400" cy="140" r="170" fill="url(#glowGrad)"/>
+          <g class="art-threads">
+            <path d="M-20 60 C 140 10, 300 140, 580 40"/>
+            <path d="M-20 100 C 160 50, 300 190, 580 80"/>
+            <path d="M-20 140 C 120 110, 320 220, 580 120"/>
+            <path d="M-20 190 C 150 150, 340 260, 580 170"/>
+            <path d="M-20 230 C 170 200, 330 290, 580 220"/>
+          </g>
+          <path class="art-ribbon" fill="url(#ribbonGrad)" d="M40 200 C 160 130, 250 250, 370 175 S 520 90, 580 120 L580 146 C 520 120, 450 205, 370 210 S 170 175, 40 214 Z"/>
+          <g class="art-needle"><path d="M498 26 268 246"/><ellipse cx="486" cy="38" rx="2.4" ry="6.5" transform="rotate(44 486 38)"/></g>
+          <g class="art-motes"><circle cx="300" cy="70" r="2"/><circle cx="350" cy="230" r="1.5"/><circle cx="460" cy="190" r="2.5"/><circle cx="520" cy="60" r="1.5"/><circle cx="230" cy="120" r="1.2"/><circle cx="410" cy="40" r="1.8"/></g>
+        </svg>
+        <button class="btn btn-ghost btn-icon hero-refresh" id="refreshCatalog" data-i18n-title="explore.refresh"><i data-ic="refresh"></i></button>
+      </section>
+      <div id="onboarding"></div>
+      <section id="featured" class="featured"></section>
+      <div class="toolbar toolbar-explore">
+        <h2 class="section-title"><span class="ornament"></span><span data-i18n="explore.catalog"></span></h2>
+        <label class="select-wrap"><span class="muted" data-i18n="explore.sortBy"></span>
+          <select id="sort">
+            <option value="downloads" data-i18n="sort.downloads"></option>
+            <option value="rating" data-i18n="sort.rating"></option>
+            <option value="updated" data-i18n="sort.updated"></option>
+            <option value="created" data-i18n="sort.created"></option>
+            <option value="name" data-i18n="sort.name"></option>
+          </select>
+        </label>
+      </div>
+      <div class="explore">
+        <aside class="filters">
+          <h3 class="filter-title" data-i18n="explore.categories"></h3>
+          <div id="categoryList" class="filter-list"></div>
+          <h3 class="filter-title" data-i18n="explore.show"></h3>
+          <div class="filter-list">
+            <label class="check"><input type="checkbox" id="fltInstalled"><span data-i18n="explore.hideInstalled"></span></label>
+            <label class="check"><input type="checkbox" id="setDeprecated"><span data-i18n="explore.deprecated"></span></label>
+            <label class="check"><input type="checkbox" id="setNSFW"><span data-i18n="explore.nsfw"></span></label>
+          </div>
+        </aside>
+        <div class="results">
+          <div id="exploreList" class="cards"></div>
+          <button id="loadMore" class="btn btn-secondary btn-block hidden"></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Installed -->
+    <section id="view-installed" class="view">
+      <header class="page-head">
+        <div class="titles"><h1 data-i18n="installed.title"></h1><p id="installedInfo" class="muted"></p></div>
+        <div class="actions">
+          <button class="btn btn-secondary" id="openPlugins"><i data-ic="folder"></i><span data-i18n="installed.folder"></span></button>
+          <label class="btn btn-secondary"><i data-ic="upload"></i><span data-i18n="installed.addFile"></span><input type="file" id="localFile" accept=".zip,.dll" hidden multiple></label>
+          <div class="menu-wrap">
+            <button class="btn btn-ghost btn-icon" data-menu="installedMenu" data-i18n-title="common.moreActions"><i data-ic="more"></i></button>
+            <div class="menu" id="installedMenu">
+              <button id="enableAll"><i data-ic="power"></i><span data-i18n="installed.enableAll"></span></button>
+              <button id="disableAll"><i data-ic="power"></i><span data-i18n="installed.disableAll"></span></button>
+            </div>
+          </div>
+        </div>
+      </header>
+      <div class="toolbar">
+        <div class="seg seg-scroll" id="instFilter" role="tablist"></div>
+        <label class="search search-sm"><i data-ic="search"></i><input id="searchInstalled" type="search" data-i18n-placeholder="common.filter" autocomplete="off"></label>
+      </div>
+      <div id="orphanNote" class="callout hidden"></div>
+      <div class="table" id="installedTable"></div>
+      <div id="unmanagedNote" class="callout subtle hidden"></div>
+      <div class="dropzone" id="dropHint"><i data-ic="upload"></i><span data-i18n-html="installed.dropHint"></span></div>
+    </section>
+
+    <!-- Updates -->
+    <section id="view-updates" class="view">
+      <header class="page-head">
+        <div class="titles"><h1 data-i18n="updates.title"></h1><p id="updatesInfo" class="muted"></p></div>
+        <div class="actions">
+          <button class="btn btn-secondary" id="checkUpdates"><i data-ic="refresh"></i><span data-i18n="updates.check"></span></button>
+          <button class="btn btn-primary" id="updateAll"><i data-ic="download"></i><span data-i18n="updates.updateAll"></span></button>
+        </div>
+      </header>
+      <div class="table updates" id="updatesTable"></div>
+    </section>
+
+    <!-- Profiles -->
+    <section id="view-profiles" class="view">
+      <header class="page-head">
+        <div class="titles"><h1 data-i18n="profiles.title"></h1><p class="muted" data-i18n="profiles.subtitle"></p></div>
+        <div class="actions"><button class="btn btn-primary" id="newProfile"><i data-ic="plus"></i><span data-i18n="profiles.new"></span></button></div>
+      </header>
+      <div class="import-bar">
+        <i data-ic="link"></i>
+        <input id="importCode" data-i18n-placeholder="profiles.codePlaceholder" spellcheck="false">
+        <button class="btn btn-secondary" id="importCodeBtn" data-i18n="profiles.import"></button>
+        <span class="divider"></span>
+        <label class="btn btn-ghost"><i data-ic="file"></i><span data-i18n="profiles.openFile"></span><input type="file" id="importFile" accept=".r2z,.zip" hidden></label>
+      </div>
+      <div id="profilesList" class="profile-grid"></div>
+    </section>
+
+    <!-- Config -->
+    <section id="view-config" class="view view-fill">
+      <header class="page-head">
+        <div class="titles"><h1 data-i18n="config.title"></h1><p class="muted" data-i18n="config.subtitle"></p></div>
+        <div class="actions"><button class="btn btn-secondary" id="openConfigDir"><i data-ic="folder"></i><span data-i18n="common.openFolder"></span></button></div>
+      </header>
+      <div class="split">
+        <div class="split-list">
+          <label class="search search-sm"><i data-ic="search"></i><input id="configFilter" type="search" data-i18n-placeholder="config.filterFiles"></label>
+          <div id="configList" class="file-list"></div>
+        </div>
+        <div class="split-main" id="configEditor"></div>
+      </div>
+    </section>
+
+    <!-- Logs -->
+    <section id="view-logs" class="view view-fill">
+      <header class="page-head">
+        <div class="titles"><h1 data-i18n="logs.title"></h1><p class="muted mono-path" id="logPath"></p></div>
+        <div class="actions">
+          <button class="btn btn-ghost btn-icon" id="logCopy" data-i18n-title="common.copy"><i data-ic="copy"></i></button>
+          <button class="btn btn-ghost btn-icon" id="logRefresh" data-i18n-title="common.reload"><i data-ic="refresh"></i></button>
+        </div>
+      </header>
+      <div class="toolbar">
+        <div class="seg" role="group"><button data-log="bepinex" class="on">BepInEx</button><button data-log="player">Unity</button></div>
+        <div class="seg" role="group"><button data-level="all" class="on" data-i18n="logs.all"></button><button data-level="warn" data-i18n="logs.warnings"></button><button data-level="error" data-i18n="logs.errors"></button></div>
+        <span class="live"><span class="pulse"></span><span data-i18n="logs.live"></span></span>
+      </div>
+      <pre id="logView" class="console"></pre>
+    </section>
+
+    <!-- Settings -->
+    <section id="view-settings" class="view">
+      <header class="page-head"><div class="titles"><h1 data-i18n="settings.title"></h1></div></header>
+      <div class="settings">
+        <section class="panel">
+          <h2 data-i18n="settings.appearance"></h2>
+          <div class="field">
+            <div class="field-text"><strong data-i18n="settings.language"></strong><span class="muted" data-i18n="settings.languageHint"></span></div>
+            <div class="field-ctl"><select id="setLang"></select></div>
+          </div>
+          <label class="field"><div class="field-text"><strong data-i18n="settings.effects"></strong><span class="muted" data-i18n="settings.effectsHint"></span></div><input type="checkbox" class="switch" id="setFx"></label>
+        </section>
+        <section class="panel">
+          <h2 data-i18n="settings.game"></h2>
+          <div class="field">
+            <div class="field-text"><strong data-i18n="settings.gameFolder"></strong><span class="muted mono-path" id="setGamePath"></span></div>
+            <div class="field-ctl">
+              <button class="btn btn-secondary" id="detectGame" data-i18n="settings.detect"></button>
+              <button class="btn btn-secondary" id="pickGame" data-i18n="settings.choose"></button>
+              <button class="btn btn-ghost btn-icon" id="openGame" data-i18n-title="common.openFolder"><i data-ic="folder"></i></button>
+            </div>
+          </div>
+          <div id="detectResults" class="detect"></div>
+          <div class="field">
+            <div class="field-text"><strong data-i18n="settings.launchWith"></strong><span class="muted" data-i18n="settings.launchHint"></span></div>
+            <div class="field-ctl"><select id="setLaunch"><option value="auto" data-i18n="settings.launchAuto"></option><option value="steam">Steam</option><option value="direct" data-i18n="settings.launchExe"></option></select></div>
+          </div>
+          <div class="field">
+            <div class="field-text"><strong>BepInEx</strong><span class="muted" id="setLoader"></span></div>
+            <div class="field-ctl"><button class="btn btn-secondary" id="reinstallLoader" data-i18n="settings.reinstall"></button></div>
+          </div>
+        </section>
+        <section class="panel">
+          <h2 data-i18n="settings.mods"></h2>
+          <label class="field"><div class="field-text"><strong data-i18n="settings.removeCfg"></strong><span class="muted" data-i18n="settings.removeCfgHint"></span></div><input type="checkbox" class="switch" id="setRemoveCfg"></label>
+          <label class="field"><div class="field-text"><strong data-i18n="settings.autoRefresh"></strong><span class="muted" data-i18n="settings.autoRefreshHint"></span></div><input type="checkbox" class="switch" id="setAutoRefresh"></label>
+          <label class="field"><div class="field-text"><strong data-i18n="settings.protocol"></strong><span class="muted" data-i18n="settings.protocolHint"></span></div><input type="checkbox" class="switch" id="setProtocol"></label>
+        </section>
+        <section class="panel">
+          <h2 data-i18n="settings.data"></h2>
+          <div class="field">
+            <div class="field-text"><strong data-i18n="settings.saves"></strong><span class="muted" data-i18n="settings.savesHint"></span></div>
+            <div class="field-ctl"><button class="btn btn-secondary" id="openSaves"><i data-ic="folder"></i><span data-i18n="common.open"></span></button></div>
+          </div>
+          <div class="field">
+            <div class="field-text"><strong data-i18n="settings.appData"></strong><span class="muted" data-i18n="settings.appDataHint"></span></div>
+            <div class="field-ctl"><button class="btn btn-secondary" id="clearCache" data-i18n="settings.clearCache"></button><button class="btn btn-ghost btn-icon" id="openData" data-i18n-title="common.openFolder"><i data-ic="folder"></i></button></div>
+          </div>
+        </section>
+        <section class="panel panel-danger">
+          <h2 data-i18n="settings.danger"></h2>
+          <div class="field">
+            <div class="field-text"><strong data-i18n="settings.removeAll"></strong><span class="muted" data-i18n="settings.removeAllHint"></span></div>
+            <div class="field-ctl"><button class="btn btn-danger" id="removeAll" data-i18n="settings.removeAllBtn"></button></div>
+          </div>
+        </section>
+        <p class="muted small" id="about"></p>
+      </div>
+    </section>
+  </main>
+
+  <!-- Detail drawer -->
+  <div id="scrim" class="scrim"></div>
+  <aside id="detail" class="drawer" aria-hidden="true"><div id="detailBody"></div></aside>
+
+  <canvas id="themeFx" aria-hidden="true"></canvas>
+  <!-- Overlays -->
+  <div id="task" class="task hidden" role="status" aria-live="polite">
+    <div class="task-row"><span class="spinner"></span><div class="task-text"><strong id="taskTitle"></strong><span id="taskDetail"></span></div></div>
+    <div class="progress"><div id="taskFill"></div></div>
+  </div>
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+  <div id="modal" class="modal hidden" role="dialog" aria-modal="true"><div class="modal-card" id="modalCard"></div></div>
+  <div id="dropOverlay" class="drop-overlay hidden"><div class="drop-box"><i data-ic="upload"></i><strong data-i18n="drop.title"></strong><span data-i18n="drop.hint"></span></div></div>
+</div>
+<script src="vendor/marked.min.js"></script>
+<script src="vendor/purify.min.js"></script>
+<script src="i18n.js"></script>
+<script src="cselect.js"></script>
+<script src="locales/en.js"></script>
+<script src="locales/es.js"></script>
+<script src="locales/fr.js"></script>
+<script src="locales/de.js"></script>
+<script src="locales/it.js"></script>
+<script src="locales/pt-BR.js"></script>
+<script src="locales/ru.js"></script>
+<script src="locales/ja.js"></script>
+<script src="locales/ko.js"></script>
+<script src="locales/zh-CN.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
