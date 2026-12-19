@@ -625,7 +625,7 @@ html.theming *,html.theming *::before,html.theming *::after{transition:none!impo
 }
 @media (max-width:820px){
   :root{--sbw:68px}
-  .brand-text,.nav span,.badge,.launch-meta,.seg-full,.profile-pick,.side-deco,.theme-switch button span{display:none}
+  .brand-text,.nav span,.badge,.launch-meta,.seg-full,.profile-pick,.side-deco,.side-bloom,.theme-switch button span{display:none}
   .theme-switch{margin:4px 10px 10px;grid-template-columns:1fr;grid-template-rows:1fr 1fr;border-radius:14px}
   .theme-switch button{height:28px;border-radius:11px}
   .theme-knob{width:auto;right:3px;height:calc(50% - 3px);bottom:auto;border-radius:11px}
@@ -759,7 +759,7 @@ html.calm body::before,html.calm body::after,html.calm .art-ribbon,html.calm .ar
    Responsive: short windows (480p, 768p laptops with taskbar)
    ===================================================================== */
 @media (max-height:760px){
-  .side-deco{display:none}
+  .side-deco,.side-bloom{display:none}
   .brand{padding:12px 16px 8px}
   .theme-switch{margin:2px 14px 8px}
   .nav button{min-height:32px;padding:4px 11px}
@@ -809,10 +809,12 @@ html.calm body::before,html.calm body::after,html.calm .art-ribbon,html.calm .ar
 [data-style=abismo][data-theme=void] .hero h1{background:linear-gradient(180deg,#fff 30%,#9d98aa);-webkit-background-clip:text;background-clip:text;color:transparent}
 [data-style=abismo] .hero h1::after{width:10px;height:10px;border-radius:50%;margin-top:16px}
 [data-style=abismo] .hero-search,[data-style=abismo] .btn-play{border-radius:999px}
-[data-style=abismo][data-theme=void] .hero{background:#000;background-image:radial-gradient(70% 120% at 90% 50%,rgba(70,45,120,.35),transparent 65%)}
-[data-style=abismo][data-theme=silk] .hero{background-image:var(--texture),radial-gradient(70% 120% at 90% 50%,#fff,transparent 65%),linear-gradient(160deg,#fffaf6,#f3e9e4)}
+/* the Abyss hero has no box: the heading floats over the same darkness/silk as the page */
+[data-style=abismo] .hero{background:transparent!important;border-color:transparent;box-shadow:none;min-height:250px}
+[data-style=abismo] .hero::after{display:none}
+[data-style=abismo] .hero-text{padding-left:4px}
 [data-style=abismo][data-theme=void] body::before{opacity:.55}
-[data-style=abismo] .hero-art{-webkit-mask-image:linear-gradient(90deg,transparent,#000 25%)}
+[data-style=abismo] .hero-art{display:none}
 /* Style picker */
 .field-col{flex-direction:column;align-items:stretch;gap:12px}
 .style-pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
@@ -823,3 +825,7 @@ html.calm body::before,html.calm body::after,html.calm .art-ribbon,html.calm .ar
 .style-opt:hover{border-color:var(--line-3,var(--text-3))}
 .style-opt[aria-checked=true]{border-color:var(--hornet);box-shadow:0 0 0 1px var(--hornet),var(--hornet-glow)}
 .style-opt:focus-visible{outline:2px solid var(--hornet-hi);outline-offset:2px}
+.ph-deco{position:absolute;left:27px;bottom:-13px;width:26px;height:26px;pointer-events:none;overflow:visible}
+[data-style=abismo] .ph-deco{left:30px;width:22px;height:22px;bottom:-11px}
+.side-bloom{position:absolute;left:150px;bottom:236px;width:52px;height:52px;pointer-events:none;overflow:visible;opacity:.9}
+[data-style=abismo] .side-bloom{width:34px;height:34px;left:168px;bottom:244px}

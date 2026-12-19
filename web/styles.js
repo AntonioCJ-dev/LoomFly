@@ -29,6 +29,7 @@ const Deco = (() => {
   const florDefs = id => `<defs>
     <radialGradient id="${id}pg" fx=".5" fy="1"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".55" stop-color="#e6defc" stop-opacity=".55"/><stop offset="1" stop-color="#a493d8" stop-opacity=".15"/></radialGradient>
     <radialGradient id="${id}pg2" fx=".5" fy="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#d8cdfa" stop-opacity=".5"/></radialGradient>
+    <radialGradient id="${id}silkhalo"><stop offset=".6" stop-color="${RED}" stop-opacity=".05"/><stop offset="1" stop-color="${RED}" stop-opacity="0"/></radialGradient>
     <radialGradient id="${id}halo"><stop offset="0" stop-color="#8f7be0" stop-opacity=".32"/><stop offset="1" stop-color="#8f7be0" stop-opacity="0"/></radialGradient></defs>`;
   // Void: a pale flower that glows. Silk: the same flower in satin-stitch embroidery.
   function flower(id, theme, cx, cy, s, rot = 0, glow = true) {
@@ -54,10 +55,9 @@ const Deco = (() => {
   }
   function florHero(t, id = 'fh') {
     return `${florDefs(id)}
-      ${t === 'void' ? `<circle cx="400" cy="140" r="190" fill="url(#${id}halo)"/>` : `<circle cx="400" cy="140" r="150" fill="${RED}" opacity=".045"/>`}
+      ${t === 'void' ? `<circle cx="400" cy="140" r="150" fill="url(#${id}halo)"/>` : `<circle cx="400" cy="140" r="122" fill="url(#${id}silkhalo)"/>`}
       ${t === 'void' ? `<path d="M60 300C150 230 210 300 270 235S350 175 400 140" fill="none" stroke="${RED}" stroke-width="10" stroke-linecap="round" opacity=".07"/><path d="M60 300C150 230 210 300 270 235S350 175 400 140" fill="none" stroke="${RED}" stroke-width="5" stroke-linecap="round" opacity=".12"/>` : ''}<path d="M60 300C150 230 210 300 270 235S350 175 400 140" fill="none" stroke="${RED}" stroke-width="${t === 'void' ? 2.2 : 1.8}"/>
-      <path d="M400 140C460 95 500 155 545 115S590 70 620 76" fill="none" stroke="${RED}" stroke-width="1.4" opacity=".85" ${t === 'silk' ? 'stroke-dasharray="5 4"' : ''}/>
-      ${t === 'silk' ? `<g transform="translate(540 116) rotate(-30)"><path d="M0 0L46-2 48 0 46 2Z" fill="#6f5a55"/><ellipse cx="5" rx="4" ry="1.6" fill="none" stroke="#6f5a55"/></g>` : ''}
+      <path d="M400 140C460 95 500 155 545 115S590 70 640 76" fill="none" stroke="${RED}" stroke-width="1.4" opacity=".85"/>
       ${flower(id, t, 400, 140, 1.05, 8)}
       ${t === 'void' ? flower(id + 'b', t, 250, 236, .36, 20) + flower(id + 'c', t, 520, 40, .28, 40) : ''}`;
   }
@@ -65,10 +65,12 @@ const Deco = (() => {
     const r = rng(7); let s = florDefs('fb');
     if (t === 'void') {
       for (let i = 0; i < 9; i++) s += `<path d="${petal(rr(12, 22, r), rr(4, 7, r))}" transform="translate(${f1(rr(W * .25, W, r))} ${f1(rr(H * .3, H, r))}) rotate(${f1(rr(0, 360, r))})" fill="#efeaff" opacity="${f1(rr(.12, .32, r) * 10) / 10}"/>`;
-      s += `<path d="${tendril([W, H], [W - 240, H - 140], [W - 100, H - 260], [W - 340, H - 340], 60, 0)}" fill="#000" opacity=".55"/>`;
+      s += `<circle cx="${W - 70}" cy="${H - 40}" r="260" fill="url(#fbhalo)"/>${florDefs('fbk')}<g opacity=".42">${flower('fbk', t, W - 70, H - 40, 1.6, 12)}</g>`;
+      s += `<path d="M${W - 70} ${H - 40}C${W - 260} ${H - 120} ${W - 300} ${H - 300} ${W - 520} ${H - 330}" fill="none" stroke="${RED}" stroke-width="1.3" opacity=".5"/>`;
       s += `<path d="${tendril([0, H], [160, H - 100], [40, H - 200], [220, H - 260], 50, 0)}" fill="#000" opacity=".5"/>`;
     } else {
       for (let i = 0; i < 14; i++) s += `<path d="${petal(rr(12, 20, r), rr(4, 7, r))}" transform="translate(${f1(rr(W * .2, W, r))} ${f1(rr(0, H, r))}) rotate(${f1(rr(0, 360, r))})" fill="none" stroke="${RED}" stroke-width=".8" opacity="${f1(rr(.15, .38, r) * 10) / 10}"/>`;
+      s += `<g opacity=".3">${flower('fbk', t, W - 70, H - 40, 1.6, 12)}</g><path d="M${W - 70} ${H - 40}C${W - 260} ${H - 120} ${W - 300} ${H - 300} ${W - 520} ${H - 330}" fill="none" stroke="${RED}" stroke-width="1.2" opacity=".35"/>`;
       s += `<g stroke="${RED}" fill="none" opacity=".045">${[...Array(34)].map((_, i) => `<path d="M${-200 + i * 50} ${H}Q${300 + i * 40} ${H * .45 - i * 5} ${W + 60} ${-100 + i * 20}"/>`).join('')}</g>`;
     }
     return s;
@@ -115,6 +117,27 @@ const Deco = (() => {
     return abyss(id, t, T, [[430, 150, .8]], 'M120 -10C200 90 300 60 360 150S470 280 600 250').replace('</defs>', '</defs>' + glow);
   }
 
+  // Small ornament: a bloom (Flower) or a pair of eyes / pearls (Abyss), drawn in a 0..60 box.
+  function ornament(st, t, id) {
+    if (st === 'flor') return (t === 'void' ? florDefs(id) : '') + flower(id, t, 30, 30, .26, 10);
+    return t === 'void'
+      ? `<ellipse cx="30" cy="30" rx="24" ry="19" fill="#000" stroke="rgba(185,155,255,.45)"/><path d="M15 31Q22 23 28 31 22 35 15 31ZM32 31Q38 23 45 31 38 35 32 31Z" fill="#fff"/>`
+      : `${abDefs(id)}<circle cx="24" cy="30" r="8" fill="url(#${id}pearl)" stroke="rgba(120,80,80,.3)" stroke-width=".6"/><circle cx="39" cy="32" r="5.5" fill="url(#${id}pearl)" stroke="rgba(120,80,80,.3)" stroke-width=".6"/>`;
+  }
+  function decorateChrome(st, t) {
+    document.querySelectorAll('.page-head').forEach((h, i) => {
+      let d = h.querySelector('.ph-deco');
+      if (!d) { d = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); d.setAttribute('class', 'ph-deco'); d.setAttribute('viewBox', '0 0 60 60'); d.setAttribute('aria-hidden', 'true'); h.appendChild(d); }
+      d.innerHTML = ornament(st, t, 'ph' + i);
+    });
+    const side = document.querySelector('.sidebar');
+    if (side) {
+      let b = side.querySelector('.side-bloom');
+      if (!b) { b = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); b.setAttribute('class', 'side-bloom'); b.setAttribute('viewBox', '0 0 60 60'); b.setAttribute('aria-hidden', 'true'); side.querySelector('.side-deco')?.after(b); }
+      b.innerHTML = ornament(st, t, 'sb');
+    }
+  }
+
   /* ------------------------------------------------------------------ public */
   const cur = () => STYLES.includes(document.documentElement.dataset.style) ? document.documentElement.dataset.style : DEFAULT;
   let lastKey = '', bgSize = '';
@@ -126,7 +149,8 @@ const Deco = (() => {
     if (!force && key === lastKey) return;
     lastKey = key;
     if (bg) bg.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMaxYMid slice">${st === 'flor' ? florBg(t, W, H) : abismoBg(t, W, H)}</svg>`;
-    if (hero) hero.innerHTML = st === 'flor' ? florHero(t) : abismoHero(t);
+    if (hero) hero.innerHTML = st === 'flor' ? florHero(t) : '';
+    decorateChrome(st, t);
   }
   // Small preview for the style picker: left half Void, right half Silk.
   function preview(st) {

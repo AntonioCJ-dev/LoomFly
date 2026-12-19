@@ -159,9 +159,10 @@ function startFx(next, x, y, Rmax) {
     const a = rnd() * Math.PI * 2;
     return {a, d: Rmax * (.18 + rnd() * .5), r: 1 + rnd() * 2, delay: rnd() * .25, red: rnd() < .2};
   });
-  const threads = next === 'silk' ? Array.from({length: 8}, (_, i) => {
-    const a = (i / 8) * Math.PI * 2 + rnd() * .4, len = Rmax * (.55 + rnd() * .35);
-    return {p: [x, y, x + Math.cos(a + .7) * len * .35, y + Math.sin(a + .7) * len * .35, x + Math.cos(a - .5) * len * .7, y + Math.sin(a - .5) * len * .7, x + Math.cos(a) * len, y + Math.sin(a) * len], delay: i * .025};
+  // Silk threads: long enough to leave the window, so none of them ends in mid-air.
+  const threads = next === 'silk' ? Array.from({length: 7}, (_, i) => {
+    const a = (i / 7) * Math.PI * 2 + rnd() * .5, len = Rmax * 1.35, bend = (rnd() < .5 ? 1 : -1) * (.35 + rnd() * .3);
+    return {p: [x, y, x + Math.cos(a + bend) * len * .33, y + Math.sin(a + bend) * len * .33, x + Math.cos(a - bend * .6) * len * .66, y + Math.sin(a - bend * .6) * len * .66, x + Math.cos(a) * len, y + Math.sin(a) * len], delay: i * .03, w: i % 3 ? 1.3 : 2};
   }) : [];
   const bez = (p, t) => {
     const u = 1 - t;
@@ -191,19 +192,22 @@ function startFx(next, x, y, Rmax) {
         ctx.lineWidth = 10; ctx.strokeStyle = `rgba(207,36,64,${.18 * fade})`; ctx.stroke();
         ctx.lineWidth = 2.5; ctx.strokeStyle = `rgba(222,48,76,${fade})`; ctx.stroke();
       }
-      // silk threads unfurling from the switch
+      // silk threads unfurling from the switch: drawn in short segments that thin out along the
+      // thread, then the whole thread fades (no tail chasing the head, so nothing stops mid-screen)
       for (const th of threads) {
-        const kt = Math.min(1, Math.max(0, (el / FX_DUR) - th.delay) / .75);
+        const kt = Math.min(1, Math.max(0, (el / FX_DUR) - th.delay) / .8);
         if (kt <= 0) continue;
-        const head = easeOut(kt), tail = Math.max(0, (el - FX_DUR * .55) / (FX_DUR * .7));
-        ctx.beginPath();
-        let first = true;
-        for (let s = Math.min(tail, head); s <= head; s += .04) {
-          const [px, py] = bez(th.p, s);
-          first ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
-          first = false;
+        const head = easeOut(kt), N = 28;
+        const life = el < FX_DUR * .7 ? 1 : Math.max(0, 1 - (el - FX_DUR * .7) / (total - FX_DUR * .7));
+        let [px, py] = bez(th.p, 0);
+        for (let k = 1; k <= N; k++) {
+          const s2 = head * k / N, [qx, qy] = bez(th.p, s2);
+          ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(qx, qy);
+          ctx.lineWidth = th.w * (1 - s2 * .5);
+          ctx.strokeStyle = `rgba(207,36,64,${.85 * life * (1 - s2 * .55)})`;
+          ctx.stroke();
+          px = qx; py = qy;
         }
-        ctx.lineWidth = 1.8; ctx.strokeStyle = `rgba(207,36,64,${.85 * fade})`; ctx.stroke();
       }
       // motes / sparks
       for (const m of motes) {
