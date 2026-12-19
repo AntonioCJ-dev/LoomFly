@@ -78,13 +78,14 @@ const Ambient = (() => {
   // step=false redraws the current instant without moving particles (used while paused)
   function draw(t, step) {
     ctx.clearRect(0, 0, w, h);
+    const sea = document.documentElement.dataset.style === 'sangreazul';
     if (mode === 'void') {
       for (const p of parts) {
         if (step) { p.y += p.vy; p.x += p.vx + Math.sin(t * .6 + p.ph) * .08; }
         if (p.y < -6) { p.y = h + 6; p.x = R() * w; }
         const a = .12 + .5 * Math.sin(t * .7 + p.ph) ** 2;
         ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.283);
-        ctx.fillStyle = p.red ? `rgba(207,36,64,${a})` : `rgba(215,205,235,${a * .45})`;
+        ctx.fillStyle = p.red ? `rgba(207,36,64,${a})` : sea ? `rgba(150,230,255,${a * .6})` : `rgba(215,205,235,${a * .45})`;
         ctx.fill();
       }
     } else {
@@ -264,9 +265,10 @@ async function reveal(apply, origin, fxTheme) {
 }
 function applyStyle(st) {
   Deco.set(st);
+  Ambient.setMode(document.documentElement.dataset.theme);
   $$('#stylePick [data-style-set]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.styleSet === Deco.current())));
 }
-const STYLE_TEXT = {flor: ['style.flor', 'style.florHint'], abismo: ['style.abismo', 'style.abismoHint']};
+const STYLE_TEXT = {flor: ['style.flor', 'style.florHint'], abismo: ['style.abismo', 'style.abismoHint'], aguja: ['style.aguja', 'style.agujaHint'], encaje: ['style.encaje', 'style.encajeHint'], sangreazul: ['style.sangreazul', 'style.sangreazulHint']};
 function renderStylePick() {
   const box = $('#stylePick');
   if (!box) return;
@@ -490,6 +492,7 @@ function setView(v) {
   if (!VIEWS.includes(v)) v = 'explore';
   if (S.view === 'config' && v !== 'config' && S.cfgDirty && !confirm(t('config.discardConfirm'))) return;
   S.view = v;
+  document.documentElement.dataset.view = v;
   CSelect.close();
   $$('.view').forEach(el => el.classList.toggle('on', el.id === 'view-' + v));
   $$('.nav [data-view]').forEach(el => { el.classList.toggle('on', el.dataset.view === v); el.setAttribute('aria-current', el.dataset.view === v ? 'page' : 'false'); });

@@ -31,7 +31,7 @@
 - **Mod settings editor** for BepInEx `.cfg` files, with switches, dropdowns and sliders (or plain text). A backup is written before saving.
 - **Logs**: live BepInEx and Unity logs with warning/error filters.
 - **“Install with Mod Manager”** buttons on the Thunderstore website can open Loomfly (optional).
-- **Two themes and two styles**: *Silk* (light) and *Void* (dark), each drawn in the *Flower* style (default) or the *Abyss* style, with an animated transition. Ambient effects can be turned off for slower PCs.
+- **Two themes and two styles**: *Silk* (light) and *Void* (dark), each drawn in one of five styles — *Flower* (default), *Abyss*, *Needle*, *Lace* and *Corsair* — with their own decoration and controls, and an animated transition. Ambient effects can be turned off for slower PCs.
 - **10 languages**: English, Spanish, French, German, Italian, Brazilian Portuguese, Russian, Japanese, Korean and Simplified Chinese — the languages Silksong itself ships in.
 - **Any screen**: from 640×400 windows to 4K and 21:9 / 32:9 ultrawide monitors. Window size and position are remembered.
 

@@ -28,7 +28,7 @@
 - **Editor de configuración** de los `.cfg` de BepInEx con interruptores, desplegables y deslizadores (o como texto). Guarda una copia antes de escribir.
 - **Registros** de BepInEx y de Unity en directo, con filtros de avisos y errores.
 - **Botón «Install with Mod Manager»** de la web de Thunderstore (opcional).
-- **Dos temas y dos estilos**: *Seda* (claro) y *Vacío* (oscuro), cada uno con el estilo *Flor* (por defecto) o *Abismo*, con transición animada. Los efectos de ambiente se pueden desactivar en PC lentos.
+- **Dos temas y dos estilos**: *Seda* (claro) y *Vacío* (oscuro), cada uno en uno de cinco estilos —*Flor* (por defecto), *Abismo*, *Aguja*, *Encaje* y *Corsario*— con su propia decoración y controles, y transición animada. Los efectos de ambiente se pueden desactivar en PC lentos.
 - **10 idiomas**: los mismos en los que salió Silksong.
 - **Cualquier pantalla**: desde ventanas de 640×400 hasta 4K y ultrapanorámicas 21:9 / 32:9. Recuerda el tamaño y la posición de la ventana.
 

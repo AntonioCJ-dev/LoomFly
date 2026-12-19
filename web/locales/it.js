@@ -7,7 +7,7 @@ I18N.add('it', {
   },
   time: {justNow: 'proprio ora'},
   theme: {label: 'Tema', silk: 'Seta', void: 'Vuoto', silkTip: 'Tema Seta (chiaro)', voidTip: 'Tema Vuoto (scuro)'},
-  style: {flor: 'Fiore', florHint: 'Un fiore pallido che brilla nel Vuoto, ricamato in rosso sulla Seta.', abismo: 'Abisso', abismoHint: 'Viticci d’inchiostro nel Vuoto, nastri di seta nel tema Seta.'},
+  style: {flor: 'Fiore', florHint: 'Un fiore pallido che brilla nel Vuoto, ricamato in rosso sulla Seta.', abismo: 'Abisso', abismoHint: 'Viticci d’inchiostro nel Vuoto, nastri di seta nel tema Seta.', aguja: 'Ago', agujaHint: 'Un ago che trafigge un drappo cremisi nella Seta; un pungiglione largo e luci d’anima nel Vuoto.', encaje: 'Merletto', encajeHint: 'Un ventaglio di merletto, uno stocco e rosari nella Seta; lo stesso merletto strappato che cola inchiostro nel Vuoto.', sangreazul: 'Corsaro', sangreazulHint: 'Una carta nautica e un galeone nella Seta; abissi pieni di linfa vitale nel Vuoto.'},
   nav: {label: 'Sezioni', explore: 'Esplora', installed: 'Installate', updates: 'Aggiornamenti', profiles: 'Profili', config: 'Configurazione', logs: 'Registri', settings: 'Impostazioni'},
   mode: {
     label: 'Modalità di gioco', modded: 'Con mod', vanilla: 'Vanilla',

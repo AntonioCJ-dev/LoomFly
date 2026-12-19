@@ -7,7 +7,7 @@ I18N.add('ko', {
   },
   time: {justNow: '방금'},
   theme: {label: '테마', silk: '비단', void: '공허', silkTip: '비단 테마(밝게)', voidTip: '공허 테마(어둡게)'},
-  style: {flor: '꽃', florHint: '공허에서는 희미하게 빛나는 꽃, 비단에서는 붉은 자수가 됩니다.', abismo: '심연', abismoHint: '공허에서는 먹빛 촉수, 비단에서는 흐르는 리본이 됩니다.'},
+  style: {flor: '꽃', florHint: '공허에서는 희미하게 빛나는 꽃, 비단에서는 붉은 자수가 됩니다.', abismo: '심연', abismoHint: '공허에서는 먹빛 촉수, 비단에서는 흐르는 리본이 됩니다.', aguja: '바늘', agujaHint: '비단에서는 진홍빛 천을 꿰뚫는 바늘, 공허에서는 넓은 못과 영혼의 빛.', encaje: '레이스', encajeHint: '비단에서는 레이스 부채와 레이피어, 묵주. 공허에서는 찢어져 먹물이 흐르는 레이스.', sangreazul: '해적', sangreazulHint: '비단에서는 해도와 갈레온, 공허에서는 생명혈로 가득한 심해.'},
   nav: {label: '메뉴', explore: '둘러보기', installed: '설치됨', updates: '업데이트', profiles: '프로필', config: '모드 설정', logs: '로그', settings: '설정'},
   mode: {
     label: '게임 모드', modded: '모드 사용', vanilla: '바닐라',
