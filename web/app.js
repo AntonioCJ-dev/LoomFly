@@ -54,7 +54,7 @@ function hydrateIcons(root = document) { $$('i[data-ic]', root).forEach(el => { 
 const Ambient = (() => {
   const c = document.getElementById('ambient');
   const ctx = c.getContext('2d');
-  let mode = document.documentElement.dataset.theme || 'void', w = 0, h = 0, parts = [], threads = [], last = 0, paused = false, t0 = performance.now();
+  let mode = document.documentElement.dataset.theme || 'void', w = 0, h = 0, parts = [], threads = [], last = 0, paused = false;
   const R = Math.random;
   function resize() {
     const dpr = 1; // soft background content: full resolution not needed
@@ -64,15 +64,23 @@ const Ambient = (() => {
     parts = Array.from({length: Math.min(70, Math.round(w * h / 22000))}, () => ({x: R() * w, y: R() * h, r: .4 + R() * 1.7, vy: -(.06 + R() * .28), vx: (R() - .5) * .12, ph: R() * 6.28, red: R() < .09}));
     threads = Array.from({length: 7}, (_, i) => ({y0: h * (.1 + i * .13), amp: 18 + R() * 50, f: .6 + R() * 1.1, sp: .08 + R() * .18, ph: R() * 6.28, red: i === 3}));
   }
+  // The clock only advances while running, so a pause (theme change) never makes the scene jump.
+  let clock = 0, tick = performance.now();
   function frame(now) {
     requestAnimationFrame(frame);
-    if (paused || document.hidden || now - last < 33 || document.documentElement.classList.contains('calm')) return;
+    const dt = Math.min(100, now - tick); tick = now;
+    if (paused || document.hidden || document.documentElement.classList.contains('calm')) return;
+    clock += dt;
+    if (now - last < 33) return;
     last = now;
-    const t = (now - t0) / 1000;
+    draw(clock / 1000, true);
+  }
+  // step=false redraws the current instant without moving particles (used while paused)
+  function draw(t, step) {
     ctx.clearRect(0, 0, w, h);
     if (mode === 'void') {
       for (const p of parts) {
-        p.y += p.vy; p.x += p.vx + Math.sin(t * .6 + p.ph) * .08;
+        if (step) { p.y += p.vy; p.x += p.vx + Math.sin(t * .6 + p.ph) * .08; }
         if (p.y < -6) { p.y = h + 6; p.x = R() * w; }
         const a = .12 + .5 * Math.sin(t * .7 + p.ph) ** 2;
         ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.283);
@@ -91,7 +99,7 @@ const Ambient = (() => {
         ctx.stroke();
       }
       for (const p of parts.slice(0, 26)) {
-        p.y += p.vy * .5; p.x += Math.sin(t * .5 + p.ph) * .15;
+        if (step) { p.y += p.vy * .5; p.x += Math.sin(t * .5 + p.ph) * .15; }
         if (p.y < -6) { p.y = h + 6; p.x = R() * w; }
         ctx.beginPath(); ctx.arc(p.x, p.y, p.r * .9, 0, 6.283);
         ctx.fillStyle = `rgba(255,255,255,${.35 + .4 * Math.sin(t + p.ph) ** 2})`;
@@ -101,7 +109,8 @@ const Ambient = (() => {
   }
   return {
     init() { resize(); let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(resize, 150); }); requestAnimationFrame(frame); },
-    setMode(m) { mode = m; },
+    // Draw the new mode at once, so the View Transition captures it and nothing pops in afterwards.
+    setMode(m) { mode = m; if (w && !document.documentElement.classList.contains('calm')) draw(clock / 1000, false); },
     pause(p) { paused = p; },
   };
 })();
