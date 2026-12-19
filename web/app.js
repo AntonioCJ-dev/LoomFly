@@ -492,7 +492,7 @@ function setView(v) {
   if (!VIEWS.includes(v)) v = 'explore';
   if (S.view === 'config' && v !== 'config' && S.cfgDirty && !confirm(t('config.discardConfirm'))) return;
   S.view = v;
-  document.documentElement.dataset.view = v;
+  document.documentElement.dataset.page = v;
   CSelect.close();
   $$('.view').forEach(el => el.classList.toggle('on', el.id === 'view-' + v));
   $$('.nav [data-view]').forEach(el => { el.classList.toggle('on', el.dataset.view === v); el.setAttribute('aria-current', el.dataset.view === v ? 'page' : 'false'); });
