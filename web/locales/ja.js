@@ -7,6 +7,7 @@ I18N.add('ja', {
   },
   time: {justNow: 'たった今'},
   theme: {label: 'テーマ', silk: '絹', void: '虚空', silkTip: '絹テーマ（ライト）', voidTip: '虚空テーマ（ダーク）'},
+  style: {flor: '花', florHint: '虚空では淡く光る花、絹では赤い刺繍になります。', abismo: '深淵', abismoHint: '虚空では墨の触手、絹では流れるリボンになります。'},
   nav: {label: 'セクション', explore: '探す', installed: 'インストール済み', updates: 'アップデート', profiles: 'プロファイル', config: 'MOD の設定', logs: 'ログ', settings: '設定'},
   mode: {
     label: 'ゲームモード', modded: 'MOD あり', vanilla: 'バニラ',
@@ -102,6 +103,7 @@ I18N.add('ja', {
     empty: 'ログはまだありません。MOD を有効にしてゲームを起動すると作成されます。', copied: 'ログをコピーしました', copyFailed: 'コピーできませんでした',
   },
   settings: {
+    style: 'スタイル', styleHint: '両方のテーマに共通する装飾です。',
     title: '設定', appearance: '外観', language: '言語', languageHint: 'Loomfly の表示言語です。',
     effects: '環境エフェクト', effectsHint: 'パーティクル、動く糸、絹と虚空の切り替え演出です。PC の動作が重いときはオフにしてください。',
     effectsOn: '環境エフェクトをオンにしました', effectsOff: '環境エフェクトをオフにしました',

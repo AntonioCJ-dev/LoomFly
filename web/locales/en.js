@@ -7,6 +7,7 @@ I18N.add('en', {
   },
   time: {justNow: 'just now'},
   theme: {label: 'Theme', silk: 'Silk', void: 'Void', silkTip: 'Silk theme (light)', voidTip: 'Void theme (dark)'},
+  style: {flor: 'Flower', florHint: 'A pale flower glowing in the Void, embroidered in red on Silk.', abismo: 'Abyss', abismoHint: 'Ink tendrils in the Void, draped silk ribbons on Silk.'},
   nav: {label: 'Sections', explore: 'Browse', installed: 'Installed', updates: 'Updates', profiles: 'Profiles', config: 'Mod settings', logs: 'Logs', settings: 'Settings'},
   mode: {
     label: 'Game mode', modded: 'Modded', vanilla: 'Vanilla',
@@ -105,6 +106,7 @@ I18N.add('en', {
     empty: 'No log yet. Launch the game with mods to create one.', copied: 'Log copied', copyFailed: 'Couldn’t copy',
   },
   settings: {
+    style: 'Style', styleHint: 'Decoration that goes with both themes.',
     title: 'Settings', appearance: 'Appearance', language: 'Language', languageHint: 'Language of the Loomfly interface.',
     effects: 'Ambient effects', effectsHint: 'Particles, animated threads and the Silk/Void transition. Turn off if your PC struggles.',
     effectsOn: 'Ambient effects on', effectsOff: 'Ambient effects off',

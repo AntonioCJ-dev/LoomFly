@@ -7,6 +7,7 @@ I18N.add('de', {
   },
   time: {justNow: 'gerade eben'},
   theme: {label: 'Design', silk: 'Seide', void: 'Leere', silkTip: 'Design „Seide“ (hell)', voidTip: 'Design „Leere“ (dunkel)'},
+  style: {flor: 'Blume', florHint: 'Eine blasse, leuchtende Blume in der Leere, rot auf Seide gestickt.', abismo: 'Abgrund', abismoHint: 'Tintenranken in der Leere, fließende Seidenbänder im Design „Seide“.'},
   nav: {label: 'Bereiche', explore: 'Entdecken', installed: 'Installiert', updates: 'Updates', profiles: 'Profile', config: 'Mod-Einstellungen', logs: 'Protokolle', settings: 'Einstellungen'},
   mode: {
     label: 'Spielmodus', modded: 'Mit Mods', vanilla: 'Vanilla',
@@ -105,6 +106,7 @@ I18N.add('de', {
     empty: 'Noch kein Protokoll vorhanden. Starte das Spiel mit Mods, um eines zu erzeugen.', copied: 'Protokoll kopiert', copyFailed: 'Kopieren fehlgeschlagen',
   },
   settings: {
+    style: 'Stil', styleHint: 'Verzierung, die zu beiden Designs passt.',
     title: 'Einstellungen', appearance: 'Darstellung', language: 'Sprache', languageHint: 'Sprache der Loomfly-Oberfläche.',
     effects: 'Ambiente-Effekte', effectsHint: 'Partikel, animierte Fäden und der Übergang zwischen Seide und Leere. Schalte sie ab, wenn dein PC ins Schwitzen kommt.',
     effectsOn: 'Ambiente-Effekte aktiviert', effectsOff: 'Ambiente-Effekte deaktiviert',

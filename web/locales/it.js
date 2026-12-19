@@ -7,6 +7,7 @@ I18N.add('it', {
   },
   time: {justNow: 'proprio ora'},
   theme: {label: 'Tema', silk: 'Seta', void: 'Vuoto', silkTip: 'Tema Seta (chiaro)', voidTip: 'Tema Vuoto (scuro)'},
+  style: {flor: 'Fiore', florHint: 'Un fiore pallido che brilla nel Vuoto, ricamato in rosso sulla Seta.', abismo: 'Abisso', abismoHint: 'Viticci d’inchiostro nel Vuoto, nastri di seta nel tema Seta.'},
   nav: {label: 'Sezioni', explore: 'Esplora', installed: 'Installate', updates: 'Aggiornamenti', profiles: 'Profili', config: 'Configurazione', logs: 'Registri', settings: 'Impostazioni'},
   mode: {
     label: 'Modalità di gioco', modded: 'Con mod', vanilla: 'Vanilla',
@@ -105,6 +106,7 @@ I18N.add('it', {
     empty: 'Nessun registro per ora. Avvia il gioco con le mod per crearne uno.', copied: 'Registro copiato', copyFailed: 'Impossibile copiare',
   },
   settings: {
+    style: 'Stile', styleHint: 'Decorazione abbinata a entrambi i temi.',
     title: 'Impostazioni', appearance: 'Aspetto', language: 'Lingua', languageHint: 'Lingua dell’interfaccia di Loomfly.',
     effects: 'Effetti d’atmosfera', effectsHint: 'Particelle, fili animati e la transizione tra Seta e Vuoto. Disattivali se il PC fa fatica.',
     effectsOn: 'Effetti d’atmosfera attivati', effectsOff: 'Effetti d’atmosfera disattivati',

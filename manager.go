@@ -34,6 +34,7 @@ type Settings struct {
 	Accent               string `json:"accent"`
 	Theme                string `json:"theme"`
 	Language             string `json:"language"`
+	Style                string `json:"style"`
 }
 
 type ModRecord struct {
@@ -107,6 +108,7 @@ func NewManager(dataDir string) *Manager {
 			Accent:      "crimson",
 			Theme:       "void",
 			Language:    "en",
+			Style:       "flor",
 		},
 	}
 	m.cat.tr = m.Lerr

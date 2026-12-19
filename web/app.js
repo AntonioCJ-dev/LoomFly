@@ -127,6 +127,7 @@ function applyTheme(t) {
   document.documentElement.dataset.theme = t;
   try { localStorage.setItem('loomfly-theme', t); } catch { /* */ }
   Ambient.setMode(t);
+  Deco.render();
   $$('[data-theme-set]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.themeSet === t)));
 }
 
@@ -213,10 +214,19 @@ function startFx(next, x, y, Rmax) {
 
 let themeBusy = false;
 async function switchTheme(next, origin) {
-  const root = document.documentElement;
-  if (root.dataset.theme === next || themeBusy) return;
+  if (document.documentElement.dataset.theme === next || themeBusy) return;
   api.post('/api/settings', {theme: next}).catch(() => {});
-  if (!document.startViewTransition || reducedMotion()) { applyTheme(next); return; }
+  await reveal(() => applyTheme(next), origin, next);
+}
+async function switchStyle(next, origin) {
+  if (Deco.current() === next || themeBusy) return;
+  api.post('/api/settings', {style: next}).catch(() => {});
+  await reveal(() => applyStyle(next), origin, document.documentElement.dataset.theme);
+}
+// Circular reveal of the new look from the control that was clicked (View Transitions + fx canvas).
+async function reveal(apply, origin, fxTheme) {
+  const root = document.documentElement;
+  if (!document.startViewTransition || reducedMotion()) { apply(); return; }
   themeBusy = true;
   const r = origin?.getBoundingClientRect();
   const x = r ? r.left + r.width / 2 : innerWidth / 2, y = r ? r.top + r.height / 2 : 0;
@@ -227,18 +237,30 @@ async function switchTheme(next, origin) {
   root.style.setProperty('--fx-dur', FX_DUR + 'ms');
   root.classList.add('theming');           // freezes decoration + transitions before the "old" capture
   Ambient.pause(true);
-  const vt = document.startViewTransition(() => applyTheme(next));
+  const vt = document.startViewTransition(apply);
   try {
     await vt.ready;
-    await startFx(next, x, y, Rmax);
+    await startFx(fxTheme, x, y, Rmax);
     await vt.finished;
-  } catch { applyTheme(next); }
+  } catch { apply(); }
   finally {
     root.classList.remove('theming');
     Ambient.pause(false);
     themeBusy = false;
   }
 }
+function applyStyle(st) {
+  Deco.set(st);
+  $$('#stylePick [data-style-set]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.styleSet === Deco.current())));
+}
+const STYLE_TEXT = {flor: ['style.flor', 'style.florHint'], abismo: ['style.abismo', 'style.abismoHint']};
+function renderStylePick() {
+  const box = $('#stylePick');
+  if (!box) return;
+  box.innerHTML = Deco.STYLES.map(st => `<button type="button" class="style-opt" role="radio" data-style-set="${st}" aria-checked="${st === Deco.current()}">${Deco.preview(st)}<b>${esc(t(STYLE_TEXT[st][0]))}</b><span>${esc(t(STYLE_TEXT[st][1]))}</span></button>`).join('');
+  $$('[data-style-set]', box).forEach(b => { b.onclick = () => switchStyle(b.dataset.styleSet, b); });
+}
+
 /* ---------------------------------------------------------------- api */
 const api = {
   async req(method, path, body, raw) {
@@ -391,6 +413,8 @@ async function refreshState() {
     S.prefsSynced = true;
     const th = S.st.settings.theme;
     if ((th === 'silk' || th === 'void') && th !== document.documentElement.dataset.theme) applyTheme(th);
+    const sty = S.st.settings.style;
+    if (Deco.STYLES.includes(sty) && sty !== Deco.current()) applyStyle(sty);
     const lg = S.st.settings.language;
     if (lg && lg !== I18N.lang) setLanguage(lg, false);
   }
@@ -827,6 +851,7 @@ async function loadLog() {
 
 /* -------- settings */
 function renderSettings() {
+  renderStylePick();
   const st = S.st, s = st.settings;
   $('#setGamePath').textContent = st.gameValid ? st.gamePath : (st.gamePath ? `${st.gamePath} ${t('settings.invalid')}` : t('settings.notSet'));
   $('#setLaunch').value = s.launchMode || 'auto';
@@ -1220,6 +1245,7 @@ window.addEventListener('drop', e => { if (!hasFiles(e)) return; e.preventDefaul
   Ambient.init();
   sizeFx();
   addEventListener('resize', debounce(sizeFx, 200));
+  Deco.set(Deco.current());
   applyTheme(document.documentElement.dataset.theme || 'void');
   await refreshState();
   setView('explore');

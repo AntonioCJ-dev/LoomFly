@@ -7,6 +7,7 @@ I18N.add('ko', {
   },
   time: {justNow: '방금'},
   theme: {label: '테마', silk: '비단', void: '공허', silkTip: '비단 테마(밝게)', voidTip: '공허 테마(어둡게)'},
+  style: {flor: '꽃', florHint: '공허에서는 희미하게 빛나는 꽃, 비단에서는 붉은 자수가 됩니다.', abismo: '심연', abismoHint: '공허에서는 먹빛 촉수, 비단에서는 흐르는 리본이 됩니다.'},
   nav: {label: '메뉴', explore: '둘러보기', installed: '설치됨', updates: '업데이트', profiles: '프로필', config: '모드 설정', logs: '로그', settings: '설정'},
   mode: {
     label: '게임 모드', modded: '모드 사용', vanilla: '바닐라',
@@ -102,6 +103,7 @@ I18N.add('ko', {
     empty: '아직 로그가 없습니다. 모드를 켜고 게임을 실행하면 생성됩니다.', copied: '로그를 복사했습니다', copyFailed: '복사하지 못했습니다',
   },
   settings: {
+    style: '스타일', styleHint: '두 테마에 함께 쓰이는 장식입니다.',
     title: '설정', appearance: '화면', language: '언어', languageHint: 'Loomfly 인터페이스 언어입니다.',
     effects: '배경 효과', effectsHint: '입자, 움직이는 실, 비단과 공허 사이의 전환 효과입니다. PC가 버거워하면 끄세요.',
     effectsOn: '배경 효과를 켰습니다', effectsOff: '배경 효과를 껐습니다',

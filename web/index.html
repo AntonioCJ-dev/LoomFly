@@ -11,8 +11,9 @@ try {
   var d = document.documentElement;
   d.dataset.theme = localStorage.getItem('loomfly-theme') || 'void';
   d.lang = localStorage.getItem('loomfly-lang') || 'en';
+  d.dataset.style = localStorage.getItem('loomfly-style') || 'flor';
   if (localStorage.getItem('loomfly-calm') === '1') d.classList.add('calm');
-} catch (e) { document.documentElement.dataset.theme = 'void'; }
+} catch (e) { document.documentElement.dataset.theme = 'void'; document.documentElement.dataset.style = 'flor'; }
 </script>
 </head>
 <body>
@@ -69,6 +70,7 @@ try {
     </div>
   </aside>
 
+  <div id="decoBg" aria-hidden="true"></div>
   <canvas id="ambient" aria-hidden="true"></canvas>
 
   <!-- ============ Main ============ -->
@@ -83,27 +85,7 @@ try {
           <label class="search hero-search"><i data-ic="search"></i><input id="search" type="search" data-i18n-placeholder="explore.searchPlaceholder" autocomplete="off" spellcheck="false"><kbd>Ctrl K</kbd></label>
           <div class="hero-stats" id="heroStats"></div>
         </div>
-        <svg class="hero-art" viewBox="0 0 560 280" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
-          <defs>
-            <linearGradient id="ribbonGrad" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0" stop-color="var(--hornet)" stop-opacity="0"/>
-              <stop offset=".35" stop-color="var(--hornet)" stop-opacity=".9"/>
-              <stop offset="1" stop-color="var(--hornet-hi)"/>
-            </linearGradient>
-            <radialGradient id="glowGrad"><stop offset="0" stop-color="var(--hornet)" stop-opacity=".55"/><stop offset="1" stop-color="var(--hornet)" stop-opacity="0"/></radialGradient>
-          </defs>
-          <circle class="art-glow" cx="400" cy="140" r="170" fill="url(#glowGrad)"/>
-          <g class="art-threads">
-            <path d="M-20 60 C 140 10, 300 140, 580 40"/>
-            <path d="M-20 100 C 160 50, 300 190, 580 80"/>
-            <path d="M-20 140 C 120 110, 320 220, 580 120"/>
-            <path d="M-20 190 C 150 150, 340 260, 580 170"/>
-            <path d="M-20 230 C 170 200, 330 290, 580 220"/>
-          </g>
-          <path class="art-ribbon" fill="url(#ribbonGrad)" d="M40 200 C 160 130, 250 250, 370 175 S 520 90, 580 120 L580 146 C 520 120, 450 205, 370 210 S 170 175, 40 214 Z"/>
-          <g class="art-needle"><path d="M498 26 268 246"/><ellipse cx="486" cy="38" rx="2.4" ry="6.5" transform="rotate(44 486 38)"/></g>
-          <g class="art-motes"><circle cx="300" cy="70" r="2"/><circle cx="350" cy="230" r="1.5"/><circle cx="460" cy="190" r="2.5"/><circle cx="520" cy="60" r="1.5"/><circle cx="230" cy="120" r="1.2"/><circle cx="410" cy="40" r="1.8"/></g>
-        </svg>
+        <svg class="hero-art" id="heroArt" viewBox="0 0 600 280" preserveAspectRatio="xMaxYMid meet" aria-hidden="true"></svg>
         <button class="btn btn-ghost btn-icon hero-refresh" id="refreshCatalog" data-i18n-title="explore.refresh"><i data-ic="refresh"></i></button>
       </section>
       <div id="onboarding"></div>
@@ -234,6 +216,10 @@ try {
             <div class="field-text"><strong data-i18n="settings.language"></strong><span class="muted" data-i18n="settings.languageHint"></span></div>
             <div class="field-ctl"><select id="setLang"></select></div>
           </div>
+          <div class="field field-col">
+            <div class="field-text"><strong data-i18n="settings.style"></strong><span class="muted" data-i18n="settings.styleHint"></span></div>
+            <div class="style-pick" id="stylePick" role="radiogroup" data-i18n-aria="settings.style"></div>
+          </div>
           <label class="field"><div class="field-text"><strong data-i18n="settings.effects"></strong><span class="muted" data-i18n="settings.effectsHint"></span></div><input type="checkbox" class="switch" id="setFx"></label>
         </section>
         <section class="panel">
@@ -313,6 +299,7 @@ try {
 <script src="locales/ja.js"></script>
 <script src="locales/ko.js"></script>
 <script src="locales/zh-CN.js"></script>
+<script src="styles.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -7,6 +7,7 @@ I18N.add('zh-CN', {
   },
   time: {justNow: '刚刚'},
   theme: {label: '主题', silk: '丝绸', void: '虚空', silkTip: '丝绸主题（浅色）', voidTip: '虚空主题（深色）'},
+  style: {flor: '花', florHint: '在虚空中是一朵发光的白花，在丝绸中化作红色刺绣。', abismo: '深渊', abismoHint: '在虚空中是墨色触须，在丝绸中化作飘动的丝带。'},
   nav: {label: '导航', explore: '浏览', installed: '已安装', updates: '更新', profiles: '配置方案', config: '模组设置', logs: '日志', settings: '设置'},
   mode: {
     label: '游戏模式', modded: '加载模组', vanilla: '原版',
@@ -102,6 +103,7 @@ I18N.add('zh-CN', {
     empty: '暂无日志。启用模组并启动游戏后即会生成。', copied: '日志已复制', copyFailed: '无法复制',
   },
   settings: {
+    style: '风格', styleHint: '两种主题共用的装饰。',
     title: '设置', appearance: '外观', language: '语言', languageHint: 'Loomfly 界面使用的语言。',
     effects: '氛围特效', effectsHint: '粒子、飘动的丝线以及丝绸与虚空之间的切换动画。如果电脑运行吃力，可以关闭。',
     effectsOn: '氛围特效已开启', effectsOff: '氛围特效已关闭',

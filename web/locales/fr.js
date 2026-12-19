@@ -8,6 +8,7 @@ I18N.add('fr', {
   },
   time: {justNow: 'à l’instant'},
   theme: {label: 'Thème', silk: 'Soie', void: 'Vide', silkTip: 'Thème Soie (clair)', voidTip: 'Thème Vide (sombre)'},
+  style: {flor: 'Fleur', florHint: 'Une fleur pâle qui luit dans le Vide, brodée de rouge sur la Soie.', abismo: 'Abîme', abismoHint: 'Des vrilles d’encre dans le Vide, des rubans de soie dans le thème Soie.'},
   nav: {label: 'Sections', explore: 'Parcourir', installed: 'Installés', updates: 'Mises à jour', profiles: 'Profils', config: 'Configuration', logs: 'Journaux', settings: 'Paramètres'},
   mode: {
     label: 'Mode de jeu', modded: 'Avec mods', vanilla: 'Vanilla',
@@ -106,6 +107,7 @@ I18N.add('fr', {
     empty: 'Aucun journal pour l’instant. Lancez le jeu avec les mods pour en créer un.', copied: 'Journal copié', copyFailed: 'Copie impossible',
   },
   settings: {
+    style: 'Style', styleHint: 'Décor qui accompagne les deux thèmes.',
     title: 'Paramètres', appearance: 'Apparence', language: 'Langue', languageHint: 'Langue de l’interface de Loomfly.',
     effects: 'Effets d’ambiance', effectsHint: 'Particules, fils animés et transition Soie/Vide. Désactivez-les si votre PC peine.',
     effectsOn: 'Effets d’ambiance activés', effectsOff: 'Effets d’ambiance désactivés',

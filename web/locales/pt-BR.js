@@ -7,6 +7,7 @@ I18N.add('pt-BR', {
   },
   time: {justNow: 'agora mesmo'},
   theme: {label: 'Tema', silk: 'Seda', void: 'Vazio', silkTip: 'Tema Seda (claro)', voidTip: 'Tema Vazio (escuro)'},
+  style: {flor: 'Flor', florHint: 'Uma flor pálida que brilha no Vazio e vira bordado vermelho na Seda.', abismo: 'Abismo', abismoHint: 'Tentáculos de tinta no Vazio e fitas de seda no tema Seda.'},
   nav: {label: 'Seções', explore: 'Explorar', installed: 'Instalados', updates: 'Atualizações', profiles: 'Perfis', config: 'Configurações de mods', logs: 'Logs', settings: 'Configurações'},
   mode: {
     label: 'Modo de jogo', modded: 'Com mods', vanilla: 'Vanilla',
@@ -105,6 +106,7 @@ I18N.add('pt-BR', {
     empty: 'Ainda não há log. Inicie o jogo com mods para gerar um.', copied: 'Log copiado', copyFailed: 'Não foi possível copiar',
   },
   settings: {
+    style: 'Estilo', styleHint: 'Decoração que acompanha os dois temas.',
     title: 'Configurações', appearance: 'Aparência', language: 'Idioma', languageHint: 'Idioma da interface do Loomfly.',
     effects: 'Efeitos de ambiente', effectsHint: 'Partículas, fios animados e a transição entre Seda e Vazio. Desative se o seu PC estiver sofrendo.',
     effectsOn: 'Efeitos de ambiente ativados', effectsOff: 'Efeitos de ambiente desativados',
