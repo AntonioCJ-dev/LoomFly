@@ -7,7 +7,7 @@ I18N.add('ja', {
   },
   time: {justNow: 'たった今'},
   theme: {label: 'テーマ', silk: '絹', void: '虚空', silkTip: '絹テーマ（ライト）', voidTip: '虚空テーマ（ダーク）'},
-  style: {flor: '花', florHint: '虚空では淡く光る花、絹では赤い刺繍になります。', abismo: '深淵', abismoHint: '虚空では墨の触手、絹では流れるリボンになります。', aguja: '針', agujaHint: '絹では深紅の布を貫く針、虚空では幅広の釘と魂の光。', encaje: 'レース', encajeHint: '絹ではレースの扇と細剣とロザリオ、虚空では裂けて墨を滴らせるレース。', sangreazul: '海賊', sangreazulHint: '絹では海図とガレオン船、虚空では生命の血に満ちた深海。'},
+  style: {flor: '花', abismo: '深淵', aguja: '針', encaje: 'レース', sangreazul: '海賊'},
   nav: {label: 'セクション', explore: '探す', installed: 'インストール済み', updates: 'アップデート', profiles: 'プロファイル', config: 'MOD の設定', logs: 'ログ', settings: '設定'},
   mode: {
     label: 'ゲームモード', modded: 'MOD あり', vanilla: 'バニラ',

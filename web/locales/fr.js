@@ -8,7 +8,7 @@ I18N.add('fr', {
   },
   time: {justNow: 'à l’instant'},
   theme: {label: 'Thème', silk: 'Soie', void: 'Vide', silkTip: 'Thème Soie (clair)', voidTip: 'Thème Vide (sombre)'},
-  style: {flor: 'Fleur', florHint: 'Une fleur pâle qui luit dans le Vide, brodée de rouge sur la Soie.', abismo: 'Abîme', abismoHint: 'Des vrilles d’encre dans le Vide, des rubans de soie dans le thème Soie.', aguja: 'Aiguille', agujaHint: 'Une aiguille qui traverse une étoffe pourpre sur la Soie ; un aiguillon large et des lueurs d’âme dans le Vide.', encaje: 'Dentelle', encajeHint: 'Un éventail de dentelle, une rapière et des chapelets sur la Soie ; la même dentelle déchirée, ruisselante d’encre, dans le Vide.', sangreazul: 'Corsaire', sangreazulHint: 'Une carte marine et un galion sur la Soie ; des abysses gorgés de sève vitale dans le Vide.'},
+  style: {flor: 'Fleur', abismo: 'Abîme', aguja: 'Aiguille', encaje: 'Dentelle', sangreazul: 'Corsaire'},
   nav: {label: 'Sections', explore: 'Parcourir', installed: 'Installés', updates: 'Mises à jour', profiles: 'Profils', config: 'Configuration', logs: 'Journaux', settings: 'Paramètres'},
   mode: {
     label: 'Mode de jeu', modded: 'Avec mods', vanilla: 'Vanilla',

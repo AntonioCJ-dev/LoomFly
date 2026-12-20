@@ -7,7 +7,7 @@ I18N.add('en', {
   },
   time: {justNow: 'just now'},
   theme: {label: 'Theme', silk: 'Silk', void: 'Void', silkTip: 'Silk theme (light)', voidTip: 'Void theme (dark)'},
-  style: {flor: 'Flower', florHint: 'A pale flower glowing in the Void, embroidered in red on Silk.', abismo: 'Abyss', abismoHint: 'Ink tendrils in the Void, draped silk ribbons on Silk.', aguja: 'Needle', agujaHint: 'A needle through crimson cloth on Silk; a broad nail and soul light in the Void.', encaje: 'Lace', encajeHint: 'A lace fan, a rapier and rosaries on Silk; the same lace torn and bleeding ink in the Void.', sangreazul: 'Corsair', sangreazulHint: 'A sea chart and a galleon on Silk; drowned depths full of lifeblood in the Void.'},
+  style: {flor: 'Flower', abismo: 'Abyss', aguja: 'Needle', encaje: 'Lace', sangreazul: 'Corsair'},
   nav: {label: 'Sections', explore: 'Browse', installed: 'Installed', updates: 'Updates', profiles: 'Profiles', config: 'Mod settings', logs: 'Logs', settings: 'Settings'},
   mode: {
     label: 'Game mode', modded: 'Modded', vanilla: 'Vanilla',

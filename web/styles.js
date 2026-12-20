@@ -205,22 +205,92 @@ const Deco = (() => {
   /* ------------------------------------------------------------------ Corsair (Captain Blueblood / Plasmidia) */
   function compass(cx, cy, q, col) { let s = `<g fill="none" stroke="${col}"><circle cx="${cx}" cy="${cy}" r="${q}" stroke-width="1.2"/><circle cx="${cx}" cy="${cy}" r="${f1(q * .82)}" stroke-width=".8" stroke-dasharray="2 4"/></g>`;
     for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, l = i % 2 ? q * .55 : q * .95, w = q * .1; s += `<path d="M${cx} ${cy}L${f1(cx + Math.cos(a + 1.57) * w)} ${f1(cy + Math.sin(a + 1.57) * w)}L${f1(cx + Math.cos(a) * l)} ${f1(cy + Math.sin(a) * l)}Z" fill="${col}" opacity="${i % 2 ? .45 : .8}"/>`; } return s; }
-  function ship(x, y, k, hull, sail, trim) { const S = v => f1(v * k); let g = `<g transform="translate(${f1(x)} ${f1(y)})">`;
-    g += `<g stroke="${hull}" stroke-width="${S(3)}" stroke-linecap="round"><line x1="${S(-60)}" y1="0" x2="${S(-60)}" y2="${S(-190)}"/><line x1="${S(20)}" y1="0" x2="${S(20)}" y2="${S(-230)}"/><line x1="${S(95)}" y1="0" x2="${S(95)}" y2="${S(-160)}"/><line x1="${S(-150)}" y1="${S(-20)}" x2="${S(-230)}" y2="${S(-70)}"/></g>`;
-    g += `<g stroke="${hull}" stroke-width="${S(.8)}" opacity=".7" fill="none"><path d="M${S(-230)} ${S(-70)}L${S(-60)} ${S(-190)}L${S(20)} ${S(-230)}L${S(95)} ${S(-160)}L${S(150)} ${S(-20)}"/><path d="M${S(-60)} ${S(-190)}L${S(-120)} ${S(-10)}M${S(20)} ${S(-230)}L${S(-30)} ${S(-10)}M${S(20)} ${S(-230)}L${S(70)} ${S(-10)}"/></g>`;
-    const sp = (mx, top, w, h) => `<path d="M${S(mx - w)} ${S(top)}Q${S(mx)} ${S(top - 8)} ${S(mx + w)} ${S(top)}Q${S(mx + w + 12)} ${S(top + h / 2)} ${S(mx + w)} ${S(top + h)}Q${S(mx)} ${S(top + h + 10)} ${S(mx - w)} ${S(top + h)}Q${S(mx - w + 12)} ${S(top + h / 2)} ${S(mx - w)} ${S(top)}Z" fill="${sail}" stroke="${hull}" stroke-width="${S(1.2)}"/><path d="M${S(mx - w + 4)} ${S(top + h * .62)}Q${S(mx)} ${S(top + h * .62 + 6)} ${S(mx + w - 2)} ${S(top + h * .62)}" stroke="${trim}" stroke-width="${S(5)}" fill="none"/>`;
-    g += sp(-60, -175, 46, 70) + sp(-60, -95, 54, 70) + sp(20, -215, 52, 80) + sp(20, -125, 62, 92) + sp(95, -148, 40, 60) + sp(95, -80, 46, 58);
-    g += `<path d="M${S(-150)} ${S(-20)}L${S(-215)} ${S(-62)}L${S(-120)} ${S(-62)}Z" fill="${sail}" stroke="${hull}" stroke-width="${S(1)}"/>`;
-    g += `<g transform="translate(${S(20)} ${S(-232)})"><path d="M0 0C${S(14)} ${S(-4)} ${S(28)} ${S(6)} ${S(44)} 0L${S(44)} ${S(28)}C${S(28)} ${S(34)} ${S(14)} ${S(24)} 0 ${S(28)}Z" fill="#141a22"/><g stroke="#efe7d6" stroke-width="${S(2)}" stroke-linecap="round"><line x1="${S(10)}" y1="${S(6)}" x2="${S(34)}" y2="${S(24)}"/><line x1="${S(34)}" y1="${S(6)}" x2="${S(10)}" y2="${S(24)}"/></g><circle cx="${S(22)}" cy="${S(15)}" r="${S(4)}" fill="${trim}"/></g>`;
-    g += `<path d="M${S(70)} ${S(-160)}l${S(40)} ${S(-6)}l${S(-12)} ${S(8)}l${S(12)} ${S(8)}Z" fill="${trim}"/>`;
-    g += `<path d="M${S(-170)} ${S(-18)}L${S(150)} ${S(-30)}L${S(160)} ${S(-62)}L${S(190)} ${S(-62)}L${S(178)} ${S(10)}Q${S(150)} ${S(48)} ${S(30)} ${S(50)}L${S(-110)} ${S(44)}Q${S(-150)} ${S(30)} ${S(-170)} ${S(-18)}Z" fill="${hull}"/><path d="M${S(-150)} ${S(6)}L${S(170)} ${S(-6)}" stroke="${trim}" stroke-width="${S(3)}"/>`;
-    for (let i = 0; i < 8; i++) g += `<rect x="${S(-110 + i * 34)}" y="${S(14 - i * .6)}" width="${S(10)}" height="${S(8)}" rx="${S(1.5)}" fill="#e9d9b4" opacity=".75"/>`;
-    return g + '</g>'; }
+  /* Hand-inked helpers: lines wander a little and strokes are drawn twice, slightly offset,
+     the way a pen line is never perfectly clean. Seeded, so every render is identical. */
+  function inkPath(pts, r, amp = 1.2, closed = false) {
+    const P = pts.map(([x, y]) => [x + rr(-amp, amp, r), y + rr(-amp, amp, r)]);
+    if (closed) P.push(P[0], P[1]);
+    let d = `M${f1(P[0][0])} ${f1(P[0][1])}`;
+    for (let i = 1; i < P.length - (closed ? 1 : 0); i++) {
+      const p0 = P[i - 1], p1 = P[i], p2 = P[i + 1] || p1, m = [(p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2];
+      d += i === P.length - 1 ? `L${f1(p1[0])} ${f1(p1[1])}` : `Q${f1(p1[0])} ${f1(p1[1])} ${f1(m[0])} ${f1(m[1])}`;
+    }
+    return d + (closed ? 'Z' : '');
+  }
+  const poly = (pts, r, amp = .8) => 'M' + pts.map(([x, y]) => f1(x + rr(-amp, amp, r)) + ' ' + f1(y + rr(-amp, amp, r))).join('L') + 'Z';
+  const ink = (pts, r, col, w, op = 1, closed = false) => `<path d="${inkPath(pts, r, 1, closed)}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" opacity="${op}"/><path d="${inkPath(pts, r, 1.4, closed)}" fill="none" stroke="${col}" stroke-width="${f1(w * .45)}" stroke-linecap="round" opacity="${f1(op * .55 * 100) / 100}"/>`;
+  const sag = (a, b, depth, n = 8) => [...Array(n + 1)].map((_, i) => { const t = i / n; return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t + Math.sin(t * Math.PI) * depth]; });
+  // A weathered galleon in pen and wash, bow to the left. Drawn in its own 0-centred space, scaled by k.
+  function ship(x, y, k, seed = 31) {
+    const r = rng(seed), INK = '#2b2620', WOOD = '#4a3426', WOOD2 = '#6b4c34', SAIL = ['#f4ecdc', '#efe5d0', '#f7f1e4'];
+    let g = `<g transform="translate(${f1(x)} ${f1(y)}) scale(${k})" stroke-linecap="round">`;
+    // hull, with a raised stern; a wash fill under the ink
+    const hull = [[-222, -34], [-180, -14], [-110, 4], [-10, 12], [92, 8], [160, -6], [188, -22], [196, -70], [182, -76], [148, -68], [112, -50], [40, -42], [-60, -38], [-150, -40], [-205, -50]];
+    g += `<path d="${inkPath(hull, r, .8, true)}" fill="${WOOD}"/>`;
+    g += `<path d="${inkPath([[-170, -12], [-100, 2], [0, 9], [90, 5], [150, -6]], r, .6)}" fill="none" stroke="${WOOD2}" stroke-width="2"/>`;
+    for (let i = 0; i < 3; i++) g += ink([[-196 + i * 8, -28 + i * 9], [-110, -14 + i * 9], [0, -8 + i * 8], [100, -12 + i * 7], [170, -22 + i * 5]], r, '#2a1d15', 1, .55);
+    // hatching on the lower hull
+    for (let i = 0; i < 34; i++) { const hx = -170 + i * 10 + rr(-2, 2, r), top = -6 + Math.abs(hx) * .02; g += `<path d="M${f1(hx)} ${f1(top + rr(0, 3, r))}l${f1(rr(5, 8, r))} ${f1(rr(8, 12, r))}" stroke="#1d140e" stroke-width=".9" opacity=".6"/>`; }
+    // gunports: uneven spacing, some shut
+    for (let i = 0; i < 7; i++) { const gx = -120 + i * 36 + rr(-4, 4, r), gy = -26 + rr(-1.5, 1.5, r), open = r() > .3; g += `<rect x="${f1(gx)}" y="${f1(gy)}" width="${f1(rr(8, 10, r))}" height="${f1(rr(7, 9, r))}" fill="${open ? '#e8d9b8' : '#2a1d15'}" stroke="${INK}" stroke-width=".9" transform="rotate(${f1(rr(-4, 4, r))} ${f1(gx)} ${f1(gy)})"/>`; }
+    g += ink(hull, r, INK, 1.8, .95, true);
+    // stern windows and rail
+    g += `<path d="M156 -60h26M158 -52h22" stroke="#e8d9b8" stroke-width="3" opacity=".8"/>` + ink([[-205, -50], [-150, -46], [-60, -44], [40, -48], [112, -56], [148, -74], [190, -80]], r, INK, 1.1, .8);
+    // masts lean a touch, each a little differently
+    const masts = [[-70, 205, -1.5], [18, 250, .8], [104, 180, 2.2]];
+    const top = m => [m[0] + Math.sin(m[2] * Math.PI / 180) * m[1], -38 - m[1]];
+    masts.forEach(m => { const t = top(m); g += ink([[m[0], -40], [(m[0] + t[0]) / 2, (t[1] - 40) / 2], t], r, '#241b14', 3.2, 1); });
+    g += ink([[-208, -50], [-260, -86]], r, '#241b14', 2.6, 1); // bowsprit
+    // crow's nest on the main mast
+    const mt = top(masts[1]); g += `<path d="${inkPath([[mt[0] - 9, mt[1] + 40], [mt[0] + 9, mt[1] + 40], [mt[0] + 7, mt[1] + 48], [mt[0] - 7, mt[1] + 48]], r, .5, true)}" fill="${WOOD2}" stroke="${INK}" stroke-width="1"/>`;
+    // rigging: sagging stays and shrouds
+    const deckL = [-150, -40], deckR = [150, -62], bow = [-260, -86];
+    [[bow, top(masts[0])], [top(masts[0]), top(masts[1])], [top(masts[1]), top(masts[2])], [top(masts[2]), [192, -82]]].forEach(([a, b2]) => { g += ink(sag(a, b2, 6), r, INK, .7, .7); });
+    masts.forEach(m => { const t = top(m); g += ink(sag([t[0], t[1] + 20], [m[0] - 34, -42], 4), r, INK, .6, .55) + ink(sag([t[0], t[1] + 20], [m[0] + 30, -44], 4), r, INK, .6, .55); });
+    // sails: billowing to leeward, seams, one patched in Hornet red
+    let si = 0;
+    const sail = (cx, ytop, w, h, lean) => { const i = si++, f = SAIL[i % 3], bx = w * .22;
+      const pts = [[cx - w, ytop], [cx + w, ytop + 2], [cx + w + bx, ytop + h * .5], [cx + w + lean, ytop + h], [cx, ytop + h + 8], [cx - w + lean, ytop + h], [cx - w + bx * .6, ytop + h * .5]];
+      let o = `<path d="${inkPath(pts, r, 1.2, true)}" fill="${f}"/>`;
+      for (let j = 1; j < 4; j++) { const sx = cx - w + (2 * w) * j / 4; o += ink([[sx, ytop + 2], [sx + bx * .7, ytop + h * .5], [sx + lean * .8, ytop + h + 3]], r, '#8c7b62', .6, .6); }
+      if (i === 3) { const px = cx - w * .3, py = ytop + h * .35; o += `<path d="M${f1(px)} ${f1(py)}l32 2l-2 26l-31 -2Z" fill="${RED}" opacity=".92"/><path d="M${f1(px + 3)} ${f1(py + 3)}l26 2l-1.6 20l-25 -1.6Z" fill="none" stroke="#fff" stroke-width=".7" stroke-dasharray="2 2.5"/>`; }
+      if (i === 1) o += `<path d="M${f1(cx + w * .4)} ${f1(ytop + h * .7)}l6 4l-3 5" fill="none" stroke="${INK}" stroke-width=".8"/>`;
+      o += ink(pts, r, INK, 1.3, .9, true);
+      o += ink([[cx - w - 6, ytop - 1], [cx + w + 6, ytop + 1]], r, '#241b14', 2.2, 1); // yard
+      return o; };
+    masts.forEach((m, mi) => { const t = top(m), lean = m[2] * 3, H = m[1];
+      const n = mi === 1 ? 3 : 2, seg = (H - 40) / n;
+      for (let j = 0; j < n; j++) { const yt = t[1] + 18 + j * seg, w = (mi === 1 ? 44 : 36) + j * 9; g += sail(t[0] + lean * (j / n) * .4 - (m[2] * j), yt, w, seg - 14, lean * .3); }
+    });
+    // jibs off the bowsprit
+    for (const [pts, f] of [[[[-252, -82], [-100, -196], [-138, -62]], SAIL[2]], [[[-228, -70], [-92, -146], [-116, -54]], SAIL[1]]]) {
+      g += `<path d="${poly(pts, r)}" fill="${f}" stroke="${INK}" stroke-width="1.2" stroke-linejoin="round"/><path d="${poly(pts, r, 1.4)}" fill="none" stroke="${INK}" stroke-width=".5" opacity=".5"/>`;
+      g += ink([[pts[0][0] + 20, pts[0][1] - 8], [(pts[1][0] + pts[2][0]) / 2, (pts[1][1] + pts[2][1]) / 2]], r, '#8c7b62', .6, .6);
+    }
+    // flag on the main: black, crossed harpoons drawn in bone
+    const fx = mt[0], fy = mt[1] - 2;
+    const flag = [[fx, fy], [fx + 22, fy - 4], [fx + 46, fy + 2], [fx + 44, fy + 28], [fx + 22, fy + 24], [fx, fy + 28]];
+    g += `<path d="${inkPath(flag, r, .8, true)}" fill="#17140f"/>` + ink([[fx + 12, fy + 6], [fx + 34, fy + 22]], r, '#efe5cf', 1.6) + ink([[fx + 34, fy + 5], [fx + 12, fy + 21]], r, '#efe5cf', 1.6) + `<circle cx="${f1(fx + 23)}" cy="${f1(fy + 13.5)}" r="3.2" fill="${RED}"/>`;
+    // a long red pennant streaming off the foremast
+    const ft = top(masts[0]); g += `<path d="${inkPath([[ft[0], ft[1]], [ft[0] + 20, ft[1] - 6], [ft[0] + 42, ft[1] + 2], [ft[0] + 64, ft[1] - 4], [ft[0] + 44, ft[1] + 8], [ft[0] + 20, ft[1] + 6], [ft[0], ft[1] + 8]], r, .6, true)}" fill="${RED}"/>`;
+    return g + '</g>';
+  }
+  // Hand-drawn swell: broken crests of uneven length, a few curling over.
+  function sea(x0, x1, y, rows, seed, col) {
+    const r = rng(seed); let s = '';
+    for (let k = 0; k < rows; k++) { let x = x0 + rr(-20, 20, r); const yy = y + k * 22;
+      while (x < x1) { const len = rr(40, 110, r), amp = rr(4, 9, r) - k * .6, curl = r() < .25;
+        const pts = [[x, yy], [x + len * .3, yy - amp], [x + len * .55, yy - amp * .6], [x + len, yy + 1]];
+        s += `<path d="${inkPath(pts, r, .8)}" fill="none" stroke="${col}" stroke-width="${f1(1.5 - k * .18)}" stroke-linecap="round" opacity="${f1((.75 - k * .12) * 100) / 100}"/>`;
+        if (curl) s += `<path d="M${f1(x + len * .3)} ${f1(yy - amp)}q6 -2 6 4q-1 3 -4 2" fill="none" stroke="${col}" stroke-width=".9" opacity="${f1((.6 - k * .1) * 100) / 100}"/>`;
+        x += len + rr(10, 40, r); } }
+    return s;
+  }
   function helm(cx, cy, q, wood, brass) { let g = `<g transform="translate(${cx} ${cy})">`;
     for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; g += `<line x1="0" y1="0" x2="${f1(Math.cos(a) * q * 1.32)}" y2="${f1(Math.sin(a) * q * 1.32)}" stroke="${wood}" stroke-width="${f1(q * .1)}" stroke-linecap="round"/><circle cx="${f1(Math.cos(a) * q * 1.36)}" cy="${f1(Math.sin(a) * q * 1.36)}" r="${f1(q * .08)}" fill="${wood}"/>`; }
     return g + `<circle r="${q}" fill="none" stroke="${wood}" stroke-width="${f1(q * .16)}"/><circle r="${f1(q * .82)}" fill="none" stroke="${brass}" stroke-width="${f1(q * .03)}"/><circle r="${f1(q * .22)}" fill="${wood}"/><circle r="${f1(q * .12)}" fill="${brass}"/></g>`; }
-  const wave = (x0, x1, y) => { let d = `M${f1(x0)} ${y}`; for (let x = x0; x < x1; x += 80) d += 'q40-14 80 0'; return d; };
   const saDefs = id => `<defs><radialGradient id="${id}cell"><stop offset="0" stop-color="#fff"/><stop offset=".25" stop-color="#bff3ff" stop-opacity=".95"/><stop offset=".55" stop-color="#36c2ff" stop-opacity=".55"/><stop offset=".8" stop-color="#1477c4" stop-opacity=".18"/><stop offset="1" stop-color="#0a3d5c" stop-opacity="0"/></radialGradient>
+    <linearGradient id="${id}fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f1ede6" stop-opacity=".9"/><stop offset="1" stop-color="#f1ede6" stop-opacity="0"/></linearGradient>
     <radialGradient id="${id}glow"><stop offset="0" stop-color="#2fb6ff" stop-opacity=".5"/><stop offset=".5" stop-color="#1062a8" stop-opacity=".2"/><stop offset="1" stop-color="#021025" stop-opacity="0"/></radialGradient></defs>`;
   function lifeblood(id, x, y, q, op, r) { const pts = [...Array(8)].map((_, k) => { const a = k / 8 * Math.PI * 2, m = q * rr(.82, 1.15, r); return [Math.cos(a) * m, Math.sin(a) * m]; });
     const mid = (a, b) => f1((a[0] + b[0]) / 2) + ' ' + f1((a[1] + b[1]) / 2);
@@ -235,11 +305,12 @@ const Deco = (() => {
       s += `<path d="M${f1(W * .38)} ${H - 60}C${f1(W * .5)} ${H - 180} ${f1(W * .6)} ${H - 40} ${f1(W * .7)} ${H - 150}S${W - 420} ${H - 330} ${W - 520} ${H - 380}" fill="none" stroke="${RED}" stroke-width="2" stroke-dasharray="2 7" stroke-linecap="round" opacity=".6"/>`;
       s += `<g stroke="${RED}" stroke-width="3.5" stroke-linecap="round" opacity=".7"><line x1="${W - 535}" y1="${H - 395}" x2="${W - 505}" y2="${H - 365}"/><line x1="${W - 505}" y1="${H - 395}" x2="${W - 535}" y2="${H - 365}"/></g>`;
       s += `<g opacity=".3">${helm(W - 70, 70, 120, '#6b4a26', '#b8893b')}</g>`;
-      s += `<path d="${wave(W * .42, W, 250)}" fill="none" stroke="#1f3550" stroke-width="1.6" opacity=".5"/>`;
-      s += ship(W - 320, 236, .78, '#22303f', '#f8f4ec', RED);
-      s += `<path d="${wave(W * .45, W, 262)}" fill="none" stroke="#1f3550" stroke-width="2" opacity=".65"/>`;
+      s += sea(W * .5, W, 238, 1, 8, '#1f3550');
+      s += ship(W - 330, 236, .74);
+      s += `<path d="M${f1(W * .46)} 250L${W} 250L${W} 290L${f1(W * .46)} 290Z" fill="url(#safade)"/>`;
+      s += sea(W * .44, W, 250, 3, 9, '#1f3550');
       s += `<g stroke="#8f6a31" stroke-width="1.6" fill="none" opacity=".5">${[...Array(6)].map((_, i) => `<path d="M${W - 10 - i * 26} -5Q${W - 40 - i * 30} ${60 + i * 8} ${W - 10 - i * 40} ${120 + i * 10}"/>`).join('')}${[...Array(4)].map((_, i) => `<path d="M${W - 170} ${30 + i * 26}Q${W - 90} ${50 + i * 30} ${W - 5} ${24 + i * 26}"/>`).join('')}</g>`;
-      for (let k = 0; k < 6; k++) s += `<path d="${wave(W * .3, W + 80, H * .7 + k * 26)}" fill="none" stroke="#1f3550" stroke-width="${f1(1.6 - k * .15)}" opacity="${f1((.28 - k * .04) * 100) / 100}"/>`;
+      s += `<g opacity=".4">${sea(W * .3, W + 40, H * .72, 5, 12, '#1f3550')}</g>`;
     } else {
       s += `<ellipse cx="${W - 220}" cy="170" rx="560" ry="380" fill="url(#saglow)"/><ellipse cx="${W - 80}" cy="${H - 60}" rx="420" ry="360" fill="url(#saglow)" opacity=".8"/>`;
       s += `<g fill="none" stroke="#5fd6ff" stroke-linecap="round">${[...Array(9)].map((_, i) => { const x0 = W - 40 - i * 46; return `<path d="M${x0} ${H + 10}C${x0 - 80} ${H - 260} ${x0 + 40} ${H - 480} ${W - 200 - i * 30} ${190 + i * 6}" stroke-width="${f1(3 - i * .2)}" opacity="${f1((.45 - i * .03) * 100) / 100}"/>`; }).join('')}</g>`;

@@ -159,8 +159,8 @@ main{position:relative;z-index:1}
 .side-deco{position:absolute;left:0;right:0;bottom:150px;width:100%;height:220px;pointer-events:none;opacity:.9}
 .side-deco path{fill:none;stroke-linecap:round}
 .deco-thread{stroke:var(--deco-thread);stroke-width:1}
-.deco-red{stroke:var(--hornet);stroke-width:1.6;opacity:.55;stroke-dasharray:6 10;animation:threadRun 24s linear infinite}
-@keyframes threadRun{to{stroke-dashoffset:-320}}
+/* static on purpose: animating stroke-dashoffset repainted the sidebar every frame (~6% CPU at idle) */
+.deco-red{stroke:var(--hornet);stroke-width:1.6;opacity:.55;stroke-dasharray:6 10}
 
 .launch{margin-top:auto;padding:12px;display:flex;flex-direction:column;gap:8px;position:relative;z-index:1}
 .launch-card{position:relative;overflow:hidden;background:var(--surface-solid);border:1px solid var(--line);border-radius:var(--r-lg);padding:12px;display:flex;flex-direction:column;gap:10px;box-shadow:var(--shadow-card)}
@@ -522,8 +522,10 @@ main{overflow:auto;min-width:0}
 .cfg-entry.changed .k::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--amber)}
 textarea.raw{width:100%;flex:1;min-height:60vh;border:0;border-radius:0;background:var(--bg-2);font-family:var(--mono);font-size:12.5px;line-height:1.6;resize:none;padding:14px 16px;box-shadow:none!important}
 .live{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--text-3);margin-left:auto}
-.pulse{width:7px;height:7px;border-radius:50%;background:var(--green);animation:pulse 2s infinite}
-@keyframes pulse{0%{box-shadow:0 0 0 0 var(--green-soft)}70%{box-shadow:0 0 0 7px transparent}}
+.pulse{position:relative;width:7px;height:7px;border-radius:50%;background:var(--green)}
+/* ring drawn by a pseudo-element animated with transform/opacity only, so it never triggers repaints */
+.pulse::after{content:"";position:absolute;inset:0;border-radius:50%;background:var(--green);animation:pulse 2s infinite}
+@keyframes pulse{0%{transform:scale(1);opacity:.55}70%,100%{transform:scale(2.6);opacity:0}}
 .console{flex:1;min-height:0;margin:0;background:var(--console);border:1px solid var(--line);border-radius:var(--r-lg);padding:14px 16px;font:12px/1.65 var(--mono);white-space:pre-wrap;word-break:break-word;overflow:auto;color:#cdc6bf;box-shadow:inset 0 2px 12px rgba(0,0,0,.4)}
 .console .e{color:#ff8a93}.console .w{color:#f2b552}.console .dbg{color:#7d7585}
 .console .empty-log{color:#7d7585}
@@ -643,8 +645,10 @@ html.theming *,html.theming *::before,html.theming *::after{transition:none!impo
 }
 /* calm mode: no continuous decoration */
 html.calm #ambient{display:none}
+/* window in the background (e.g. while the game runs): freeze every decorative animation */
+html.asleep *,html.asleep *::before,html.asleep *::after{animation-play-state:paused!important}
 html.calm *,html.calm *::before,html.calm *::after{animation-iteration-count:1!important}
-html.calm body::before,html.calm body::after,html.calm .art-ribbon,html.calm .art-motes circle,html.calm .deco-red,html.calm .pulse{animation:none!important}
+html.calm body::before,html.calm body::after,html.calm .art-ribbon,html.calm .art-motes circle,html.calm .deco-red,html.calm .pulse::after{animation:none!important}
 
 /* =====================================================================
    Custom dropdowns (cselect.js)
@@ -821,7 +825,6 @@ html.calm body::before,html.calm body::after,html.calm .art-ribbon,html.calm .ar
 .style-opt{display:flex;flex-direction:column;gap:8px;padding:8px 8px 12px;border-radius:var(--r-lg);border:1px solid var(--line-2);background:var(--surface-solid);color:var(--text);text-align:left;cursor:pointer;font:inherit;transition:border-color .15s,box-shadow .15s}
 .style-opt svg{width:100%;height:auto;aspect-ratio:16/5;border-radius:calc(var(--r-lg) - 4px);display:block}
 .style-opt b{font-size:13.5px;font-weight:650;padding:0 4px}
-.style-opt span{font-size:12px;color:var(--text-3);padding:0 4px;line-height:1.4}
 .style-opt:hover{border-color:var(--line-3,var(--text-3))}
 .style-opt[aria-checked=true]{border-color:var(--hornet);box-shadow:0 0 0 1px var(--hornet),var(--hornet-glow)}
 .style-opt:focus-visible{outline:2px solid var(--hornet-hi);outline-offset:2px}

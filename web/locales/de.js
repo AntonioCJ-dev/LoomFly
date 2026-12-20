@@ -7,7 +7,7 @@ I18N.add('de', {
   },
   time: {justNow: 'gerade eben'},
   theme: {label: 'Design', silk: 'Seide', void: 'Leere', silkTip: 'Design „Seide“ (hell)', voidTip: 'Design „Leere“ (dunkel)'},
-  style: {flor: 'Blume', florHint: 'Eine blasse, leuchtende Blume in der Leere, rot auf Seide gestickt.', abismo: 'Abgrund', abismoHint: 'Tintenranken in der Leere, fließende Seidenbänder im Design „Seide“.', aguja: 'Nadel', agujaHint: 'Eine Nadel, die purpurnen Stoff durchsticht, im Design „Seide“; ein breiter Stachel und Seelenlicht in der Leere.', encaje: 'Spitze', encajeHint: 'Ein Spitzenfächer, ein Rapier und Rosenkränze im Design „Seide“; dieselbe Spitze zerrissen und tintentriefend in der Leere.', sangreazul: 'Korsar', sangreazulHint: 'Eine Seekarte und eine Galeone im Design „Seide“; versunkene Tiefen voller Lebensblut in der Leere.'},
+  style: {flor: 'Blume', abismo: 'Abgrund', aguja: 'Nadel', encaje: 'Spitze', sangreazul: 'Korsar'},
   nav: {label: 'Bereiche', explore: 'Entdecken', installed: 'Installiert', updates: 'Updates', profiles: 'Profile', config: 'Mod-Einstellungen', logs: 'Protokolle', settings: 'Einstellungen'},
   mode: {
     label: 'Spielmodus', modded: 'Mit Mods', vanilla: 'Vanilla',

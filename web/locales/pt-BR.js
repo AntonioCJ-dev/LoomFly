@@ -7,7 +7,7 @@ I18N.add('pt-BR', {
   },
   time: {justNow: 'agora mesmo'},
   theme: {label: 'Tema', silk: 'Seda', void: 'Vazio', silkTip: 'Tema Seda (claro)', voidTip: 'Tema Vazio (escuro)'},
-  style: {flor: 'Flor', florHint: 'Uma flor pálida que brilha no Vazio e vira bordado vermelho na Seda.', abismo: 'Abismo', abismoHint: 'Tentáculos de tinta no Vazio e fitas de seda no tema Seda.', aguja: 'Agulha', agujaHint: 'Uma agulha atravessando tecido carmesim na Seda; um ferrão largo e luz de almas no Vazio.', encaje: 'Renda', encajeHint: 'Um leque de renda, um florete e rosários na Seda; a mesma renda rasgada, escorrendo tinta, no Vazio.', sangreazul: 'Corsário', sangreazulHint: 'Uma carta náutica e um galeão na Seda; profundezas cheias de seiva vital no Vazio.'},
+  style: {flor: 'Flor', abismo: 'Abismo', aguja: 'Agulha', encaje: 'Renda', sangreazul: 'Corsário'},
   nav: {label: 'Seções', explore: 'Explorar', installed: 'Instalados', updates: 'Atualizações', profiles: 'Perfis', config: 'Configurações de mods', logs: 'Logs', settings: 'Configurações'},
   mode: {
     label: 'Modo de jogo', modded: 'Com mods', vanilla: 'Vanilla',

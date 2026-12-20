@@ -65,14 +65,22 @@ const Ambient = (() => {
     threads = Array.from({length: 7}, (_, i) => ({y0: h * (.1 + i * .13), amp: 18 + R() * 50, f: .6 + R() * 1.1, sp: .08 + R() * .18, ph: R() * 6.28, red: i === 3}));
   }
   // The clock only advances while running, so a pause (theme change) never makes the scene jump.
-  let clock = 0, tick = performance.now();
+  let clock = 0, tick = performance.now(), stepK = 1, asleep = false;
+  // Loomfly in the background (the game has focus): stop drawing entirely until it comes back.
+  addEventListener('blur', () => { asleep = true; document.documentElement.classList.add('asleep'); });
+  addEventListener('focus', () => { asleep = false; document.documentElement.classList.remove('asleep'); wake(); });
+  document.addEventListener('visibilitychange', () => wake());
+  // The loop stops completely when there is nothing to draw (an idle rAF loop still costs a frame per vsync).
+  let running = false;
+  const idle = () => paused || document.hidden || asleep || document.documentElement.classList.contains('calm');
+  function wake() { if (!running && !idle()) { running = true; tick = last = performance.now(); requestAnimationFrame(frame); } }
   function frame(now) {
+    if (idle()) { running = false; return; }
     requestAnimationFrame(frame);
     const dt = Math.min(100, now - tick); tick = now;
-    if (paused || document.hidden || document.documentElement.classList.contains('calm')) return;
     clock += dt;
-    if (now - last < 33) return;
-    last = now;
+    if (now - last < 48) return; // ~20 fps is plenty for slow drifting motes
+    stepK = Math.min(3, (now - last) / 33); last = now;
     draw(clock / 1000, true);
   }
   // step=false redraws the current instant without moving particles (used while paused)
@@ -81,7 +89,7 @@ const Ambient = (() => {
     const sea = document.documentElement.dataset.style === 'sangreazul';
     if (mode === 'void') {
       for (const p of parts) {
-        if (step) { p.y += p.vy; p.x += p.vx + Math.sin(t * .6 + p.ph) * .08; }
+        if (step) { p.y += p.vy * stepK; p.x += (p.vx + Math.sin(t * .6 + p.ph) * .08) * stepK; }
         if (p.y < -6) { p.y = h + 6; p.x = R() * w; }
         const a = .12 + .5 * Math.sin(t * .7 + p.ph) ** 2;
         ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.283);
@@ -100,7 +108,7 @@ const Ambient = (() => {
         ctx.stroke();
       }
       for (const p of parts.slice(0, 26)) {
-        if (step) { p.y += p.vy * .5; p.x += Math.sin(t * .5 + p.ph) * .15; }
+        if (step) { p.y += p.vy * .5 * stepK; p.x += Math.sin(t * .5 + p.ph) * .15 * stepK; }
         if (p.y < -6) { p.y = h + 6; p.x = R() * w; }
         ctx.beginPath(); ctx.arc(p.x, p.y, p.r * .9, 0, 6.283);
         ctx.fillStyle = `rgba(255,255,255,${.35 + .4 * Math.sin(t + p.ph) ** 2})`;
@@ -109,10 +117,11 @@ const Ambient = (() => {
     }
   }
   return {
-    init() { resize(); let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(resize, 150); }); requestAnimationFrame(frame); },
+    init() { resize(); let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(resize, 150); }); wake(); },
     // Draw the new mode at once, so the View Transition captures it and nothing pops in afterwards.
     setMode(m) { mode = m; if (w && !document.documentElement.classList.contains('calm')) draw(clock / 1000, false); },
-    pause(p) { paused = p; },
+    pause(p) { paused = p; if (!p) wake(); },
+    wake,
   };
 })();
 
@@ -268,11 +277,11 @@ function applyStyle(st) {
   Ambient.setMode(document.documentElement.dataset.theme);
   $$('#stylePick [data-style-set]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.styleSet === Deco.current())));
 }
-const STYLE_TEXT = {flor: ['style.flor', 'style.florHint'], abismo: ['style.abismo', 'style.abismoHint'], aguja: ['style.aguja', 'style.agujaHint'], encaje: ['style.encaje', 'style.encajeHint'], sangreazul: ['style.sangreazul', 'style.sangreazulHint']};
+const STYLE_TEXT = {flor: ['style.flor'], abismo: ['style.abismo'], aguja: ['style.aguja'], encaje: ['style.encaje'], sangreazul: ['style.sangreazul']};
 function renderStylePick() {
   const box = $('#stylePick');
   if (!box) return;
-  box.innerHTML = Deco.STYLES.map(st => `<button type="button" class="style-opt" role="radio" data-style-set="${st}" aria-checked="${st === Deco.current()}">${Deco.preview(st)}<b>${esc(t(STYLE_TEXT[st][0]))}</b><span>${esc(t(STYLE_TEXT[st][1]))}</span></button>`).join('');
+  box.innerHTML = Deco.STYLES.map(st => `<button type="button" class="style-opt" role="radio" data-style-set="${st}" aria-checked="${st === Deco.current()}">${Deco.preview(st)}<b>${esc(t(STYLE_TEXT[st][0]))}</b></button>`).join('');
   $$('[data-style-set]', box).forEach(b => { b.onclick = () => switchStyle(b.dataset.styleSet, b); });
 }
 
@@ -1232,7 +1241,7 @@ $('#removeAll').onclick = async () => {
 };
 $('#setLang').onchange = e => setLanguage(e.target.value);
 $('#setFx').onchange = e => {
-  document.documentElement.classList.toggle('calm', !e.target.checked);
+  document.documentElement.classList.toggle('calm', !e.target.checked); Ambient.wake();
   try { localStorage.setItem('loomfly-calm', e.target.checked ? '0' : '1'); } catch { /* */ }
   toast(e.target.checked ? t('settings.effectsOn') : t('settings.effectsOff'));
 };
