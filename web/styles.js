@@ -156,8 +156,8 @@ const Deco = (() => {
   function agujaBg(t, W, H) {
     const r = rng(5); let s = agDefs('ag');
     if (t === 'silk') {
-      s += `<path d="${tendril([W + 40, -40], [W - 160, 120], [W - 60, 330], [W - 300, 520], 240, 30)}" fill="url(#agcloth)" opacity=".92"/><path d="${tendril([W + 60, 60], [W - 90, 240], [W + 10, 420], [W - 160, 640], 150, 18)}" fill="url(#agcloth)" opacity=".75"/>`;
-      s += `<g stroke="rgba(255,255,255,.18)" fill="none">${[0, 1, 2].map(i => `<path d="M${W - 40 - i * 40} -20C${W - 200 - i * 30} 150 ${W - 90 - i * 30} 330 ${W - 300 - i * 20} 500"/>`).join('')}</g>`;
+      s += `<path d="${tendril([W + 40, -40], [W - 170, H * .2], [W - 40, H * .5], [W - 330, H + 80], 240, 120, 40)}" fill="url(#agcloth)" opacity=".92"/><path d="${tendril([W + 60, 60], [W - 90, H * .3], [W + 20, H * .6], [W - 150, H + 80], 150, 80, 40)}" fill="url(#agcloth)" opacity=".75"/>`;
+      s += `<g stroke="rgba(255,255,255,.18)" fill="none">${[0, 1, 2].map(i => `<path d="M${W - 40 - i * 40} -20C${W - 200 - i * 30} ${H * .2} ${W - 70 - i * 30} ${H * .5} ${W - 330 - i * 20} ${H + 60}"/>`).join('')}</g>`;
       s += `<path d="M${W - 175} 66C${W - 120} 40 ${W - 300} 20 ${W - 420} 60S${W - 560} 130 ${W - 640} 60S${W - 760} -10 ${W - 820} 30" fill="none" stroke="${RED}" stroke-width="1.6"/>`;
       s += needle(W - 500, 235, W - 160, 70, 8, '#3b2a2c', '#f7f1e8');
     } else s += palace(W, H);
@@ -368,7 +368,7 @@ const Deco = (() => {
 
   /* ------------------------------------------------------------------ public */
   const cur = () => STYLES.includes(document.documentElement.dataset.style) ? document.documentElement.dataset.style : DEFAULT;
-  let lastKey = '', bgSize = '', shipAnchor = null;
+  let lastKey = '', bgSize = '', shipAnchor = null, keepSea = false;
   function render(force) {
     const root = document.documentElement, st = cur(), t = root.dataset.theme === 'silk' ? 'silk' : 'void';
     const bg = document.getElementById('decoBg'), hero = document.getElementById('heroArt');
@@ -380,16 +380,20 @@ const Deco = (() => {
     if (bg) bg.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMaxYMin slice">${BG[st](t, W, H)}</svg>`;
     // Corsair/Silk: the ship sails on waves drawn by the ambient canvas, so it lives on its own
     // composited layer that the canvas can rock every frame without repainting the background.
+    const kept = keepSea && shipAnchor ? shipAnchor : null;
     shipAnchor = null;
-    if (bg && st === 'sangreazul' && t === 'silk') {
+    if (kept && bg) { bg.appendChild(kept.el); shipAnchor = kept; }
+    else if (bg && st === 'sangreazul' && t === 'silk') {
       const cw = bg.clientWidth, ch = bg.clientHeight, sc = Math.max(cw / W, ch / H), ox = cw - W * sc;
       const k = .9 * sc, ax = ox + (W - 300) * sc, ay = 236 * sc;
+      // the layer spans from a little left of the ship to the right edge, from mast top to below the swell
+      const left = Math.max(0, Math.round(ax - 380 * k)), top = Math.round(ay - 180 * k), lw = cw - left, lh = Math.round(260 * k);
       const el = document.createElement('div');
       el.className = 'ship-layer';
-      el.style.cssText = `left:${(ax - 200 * k).toFixed(1)}px;top:${(ay - 180 * k).toFixed(1)}px;width:${(400 * k).toFixed(1)}px;height:${(200 * k).toFixed(1)}px`;
-      el.innerHTML = `<svg viewBox="-200 -180 400 200" width="100%" height="100%">${ship(0, 0, 1)}</svg>`;
+      el.style.cssText = `left:${left}px;top:${top}px;width:${lw}px;height:${lh}px`;
+      el.innerHTML = `<svg class="ship" viewBox="-200 -180 400 200" style="left:${(ax - left - 200 * k).toFixed(1)}px;width:${(400 * k).toFixed(1)}px;height:${(200 * k).toFixed(1)}px">${ship(0, 0, 1)}</svg><canvas class="swell" width="${lw}" height="${lh}"></canvas>`;
       bg.appendChild(el);
-      shipAnchor = {x: ax, y: ay, k, el};
+      shipAnchor = {x: ax - left, y: ay - top, k, el, ship: el.querySelector('.ship'), cv: el.querySelector('.swell'), w: lw, h: lh};
     }
     if (hero) hero.innerHTML = st === 'flor' ? florHero(t) : '';
     decorateChrome(st, t);
@@ -412,5 +416,5 @@ const Deco = (() => {
   }
   let rt;
   addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => render(), 200); });
-  return {STYLES, DEFAULT, render, preview, set, current: cur, ship: () => shipAnchor};
+  return {STYLES, DEFAULT, render, preview, set, current: cur, ship: () => shipAnchor, keepSea(v) { keepSea = v; }};
 })();

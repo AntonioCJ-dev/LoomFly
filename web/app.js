@@ -83,31 +83,34 @@ const Ambient = (() => {
     stepK = Math.min(3, (now - last) / 33); last = now;
     draw(clock / 1000, true);
   }
-  // Corsair/Silk: hand-drawn swell under the ship, which rides the first wave.
+  // Corsair/Silk: the swell is drawn on the sea layer's own small canvas (styles.js builds it next to
+  // the ship), and the ship rides the first wave. Both live on one composited layer.
   const WAVE = {A: 4.5, k: Math.PI * 2 / 170, w: 1.1};
   function drawSea(t) {
-    const sh = Deco.ship(), x0 = Math.max(0, sh.x - 360 * sh.k), y0 = sh.y + 6 * sh.k;
+    const sh = Deco.ship(); if (!sh) return;
+    const c2 = sh.cv.getContext('2d'), W2 = sh.w, x0 = 0, y0 = sh.y + 6 * sh.k;
     const wy = (x, row) => y0 + row * 9 + Math.sin(x * WAVE.k * (1 + row * .12) + t * WAVE.w * (1 - row * .1) + row * 1.7) * WAVE.A * (1 - row * .15);
-    // water body: hides the hull below the waterline, fades out downwards
-    ctx.beginPath(); ctx.moveTo(x0, wy(x0, 0));
-    for (let x = x0; x <= w + 12; x += 8) ctx.lineTo(x, wy(x, 0));
-    ctx.lineTo(w + 12, y0 + 70); ctx.lineTo(x0, y0 + 70); ctx.closePath();
-    const body = ctx.createLinearGradient(0, y0, 0, y0 + 70);
+    c2.clearRect(0, 0, W2, sh.h);
+    c2.beginPath(); c2.moveTo(x0, wy(x0, 0));
+    for (let x = x0; x <= W2 + 8; x += 8) c2.lineTo(x, wy(x, 0));
+    c2.lineTo(W2 + 8, sh.h); c2.lineTo(x0, sh.h); c2.closePath();
+    const body = c2.createLinearGradient(0, y0, 0, sh.h);
     body.addColorStop(0, 'rgba(241,237,230,.96)'); body.addColorStop(.6, 'rgba(241,237,230,.85)'); body.addColorStop(1, 'rgba(241,237,230,0)');
-    ctx.fillStyle = body; ctx.fill();
+    const side = c2.createLinearGradient(0, 0, 120, 0); // fade the water in from the left edge of the layer
+    c2.save(); c2.fillStyle = body; c2.fill(); c2.globalCompositeOperation = 'destination-out'; c2.fillStyle = side;
+    side.addColorStop(0, 'rgba(0,0,0,1)'); side.addColorStop(1, 'rgba(0,0,0,0)'); c2.fillRect(0, 0, 120, sh.h); c2.restore();
     for (let row = 0; row < 5; row++) {
-      const a = (.62 - row * .1).toFixed(2);
-      const g = ctx.createLinearGradient(x0, 0, x0 + 160, 0); g.addColorStop(0, 'rgba(31,53,80,0)'); g.addColorStop(1, `rgba(31,53,80,${a})`);
-      ctx.beginPath();
-      for (let x = x0; x <= w + 12; x += 6) { const y = wy(x, row); x === x0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); }
-      ctx.strokeStyle = g; ctx.lineWidth = 1.3 - row * .15; ctx.stroke();
+      const g = c2.createLinearGradient(x0, 0, x0 + 160, 0); g.addColorStop(0, 'rgba(31,53,80,0)'); g.addColorStop(1, `rgba(31,53,80,${(.62 - row * .1).toFixed(2)})`);
+      c2.beginPath();
+      for (let x = x0; x <= W2 + 8; x += 6) { const y = wy(x, row); x === x0 ? c2.moveTo(x, y) : c2.lineTo(x, y); }
+      c2.strokeStyle = g; c2.lineWidth = 1.3 - row * .15; c2.stroke();
     }
-    // rock the ship with the first wave under it (transform only: no repaint)
-    const ph = sh.x * WAVE.k + t * WAVE.w, dy = Math.sin(ph) * WAVE.A, ang = Math.atan(Math.cos(ph) * WAVE.A * WAVE.k) * 57.3 * .3; // a gentle roll, not the full wave slope
-    sh.el.style.transform = `translate3d(0,${dy.toFixed(2)}px,0) rotate(${ang.toFixed(2)}deg)`;
+    const ph = sh.x * WAVE.k + t * WAVE.w, dy = Math.sin(ph) * WAVE.A, ang = Math.atan(Math.cos(ph) * WAVE.A * WAVE.k) * 57.3 * .3; // a gentle roll
+    sh.ship.style.transform = `translate3d(0,${dy.toFixed(2)}px,0) rotate(${ang.toFixed(2)}deg)`;
   }
   // step=false redraws the current instant without moving particles (used while paused)
   function draw(t, step) {
+    if (Deco.ship() && document.documentElement.dataset.page === 'explore') drawSea(t);
     ctx.clearRect(0, 0, w, h);
     const sea = document.documentElement.dataset.style === 'sangreazul';
     if (mode === 'void') {
@@ -119,10 +122,8 @@ const Ambient = (() => {
         ctx.fillStyle = p.red ? `rgba(207,36,64,${a})` : sea ? `rgba(150,230,255,${a * .6})` : `rgba(215,205,235,${a * .45})`;
         ctx.fill();
       }
-    } else if (sea && document.documentElement.dataset.page === 'explore' && Deco.ship()) {
-      drawSea(t);
     } else {
-      for (const th of threads) {
+      if (!(sea && document.documentElement.dataset.page === 'explore' && Deco.ship())) for (const th of threads) {
         ctx.beginPath();
         for (let x = -20; x <= w + 20; x += 18) {
           const y = th.y0 + Math.sin(x / w * Math.PI * 2 * th.f + t * th.sp + th.ph) * th.amp + Math.sin(x / 140 + t * .4) * 4;
@@ -283,20 +284,35 @@ async function reveal(apply, origin, fxTheme) {
   root.style.setProperty('--fx-y', y + 'px');
   root.style.setProperty('--fx-r', Rmax + 'px');
   root.style.setProperty('--fx-dur', FX_DUR + 'ms');
-  root.classList.add('theming');           // freezes decoration + transitions before the "old" capture
-  Ambient.pause(true);
-  const vt = document.startViewTransition(apply);
+  root.classList.add('theming');           // freezes CSS decoration + transitions before the "old" capture
+  // The ambient canvas keeps running: the new view is live, so it animates inside the circle.
+  // A sea layer that is about to disappear stays in the page during the reveal and is shown, live,
+  // only outside the circle, so the ship keeps sailing until the new theme reaches it.
+  const seaBefore = Deco.ship();
+  if (seaBefore) {
+    const b = seaBefore.el.getBoundingClientRect();
+    root.style.setProperty('--sea-x', (x - b.left) + 'px'); root.style.setProperty('--sea-y', (y - b.top) + 'px');
+    Deco.keepSea(true);
+  }
+  const vt = document.startViewTransition(() => {
+    apply();
+    const after = Deco.ship();
+    root.classList.toggle('sea-out', !!seaBefore && after === seaBefore && !willHaveSea());
+    if (after && after !== seaBefore) { const b = after.el.getBoundingClientRect(); root.style.setProperty('--sea-x', (x - b.left) + 'px'); root.style.setProperty('--sea-y', (y - b.top) + 'px'); }
+  });
   try {
     await vt.ready;
     await startFx(fxTheme, x, y, Rmax);
     await vt.finished;
-  } catch { apply(); }
+  } catch { /* the transition was skipped: the new state is already applied */ }
   finally {
-    root.classList.remove('theming');
-    Ambient.pause(false);
+    root.classList.remove('theming', 'sea-out');
+    if (seaBefore) { Deco.keepSea(false); if (!willHaveSea()) Deco.render(true); }
     themeBusy = false;
   }
 }
+// Will the current style+theme show the Corsair sea once the reveal is over?
+const willHaveSea = () => Deco.current() === 'sangreazul' && document.documentElement.dataset.theme === 'silk';
 function applyStyle(st) {
   Deco.set(st);
   Ambient.setMode(document.documentElement.dataset.theme);

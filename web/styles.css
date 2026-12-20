@@ -160,7 +160,19 @@
 #decoBg{transition:opacity .4s}
 :is([data-style=aguja],[data-style=encaje],[data-style=sangreazul]):not([data-page=explore]) #decoBg{opacity:.32}
 /* Corsair/Silk: the floating ship layer (rocked by the ambient canvas) and its calm-mode fallback */
-.ship-layer{position:absolute;z-index:1;will-change:transform;transform-origin:50% 90%;pointer-events:none}
+.ship-layer{position:absolute;z-index:1;pointer-events:none}
 html:not(.calm) .static-sea{display:none}
 html.calm .ship-layer{display:none}
 html:not([data-page=explore]) .ship-layer{display:none}
+.ship-layer .ship{position:absolute;top:0;will-change:transform;transform-origin:50% 90%}
+.ship-layer .swell{position:absolute;inset:0;width:100%;height:100%}
+/* During a theme/style reveal the sea is its own live group: it grows in with the circle when it
+   arrives, and when it leaves it keeps sailing outside the circle until the new theme reaches it. */
+@property --hole{syntax:'<length>';inherits:false;initial-value:0px}
+html.theming .ship-layer{view-transition-name:sea}
+::view-transition-group(sea){animation:none}
+::view-transition-old(sea){display:none}
+::view-transition-new(sea){animation:vtRevealSea var(--fx-dur,780ms) cubic-bezier(.65,0,.35,1) both}
+html.sea-out::view-transition-new(sea){animation:vtHideSea var(--fx-dur,780ms) cubic-bezier(.65,0,.35,1) both;-webkit-mask-image:radial-gradient(circle at var(--sea-x) var(--sea-y),transparent var(--hole),#000 calc(var(--hole) + .5px));mask-image:radial-gradient(circle at var(--sea-x) var(--sea-y),transparent var(--hole),#000 calc(var(--hole) + .5px))}
+@keyframes vtRevealSea{from{clip-path:circle(0px at var(--sea-x) var(--sea-y))}to{clip-path:circle(var(--fx-r) at var(--sea-x) var(--sea-y))}}
+@keyframes vtHideSea{from{--hole:0px}to{--hole:var(--fx-r)}}
