@@ -316,8 +316,8 @@ const Deco = (() => {
     // sails: one square sail per mast plus a jib, flat colour, single seam
     const sq = (cx, top, w, h) => { const P = [[cx - w, top], [cx + w, top + 2], [cx + w + 8, top + h * .5], [cx + w, top + h], [cx - w, top + h - 2], [cx - w + 6, top + h * .5]];
       return `<path d="${inkPath(P, r, .9, true)}" fill="${SAIL}" stroke="${INK}" stroke-width="1.3"/>` + ink([[cx + 3, top + 4], [cx + 7, top + h * .5], [cx + 3, top + h - 4]], r, '#9c8b70', .7, .7); };
+    g += `<path d="M-186 -58L-90 -124L-108 -38Z" fill="${SAIL}" stroke="${INK}" stroke-width="1.2"/>`;
     g += sq(-41, -150, 34, 52) + sq(-41, -92, 40, 52) + sq(51, -132, 30, 46) + sq(51, -80, 36, 44);
-    g += `<path d="M-186 -58L-50 -164L-80 -40Z" fill="${SAIL}" stroke="${INK}" stroke-width="1.2"/>`;
     // a single stay from bowsprit to masthead to masthead
     g += ink(sag([-190, -60], [m1[2], m1[3]], 5, 6), r, INK, .7, .7) + ink(sag([m1[2], m1[3]], [m2[2], m2[3]], 4, 6), r, INK, .7, .7);
     // red pennant streaming from the main
@@ -351,9 +351,7 @@ const Deco = (() => {
       s += `<path d="M${f1(W * .38)} ${H - 60}C${f1(W * .5)} ${H - 180} ${f1(W * .6)} ${H - 40} ${f1(W * .7)} ${H - 150}S${W - 420} ${H - 330} ${W - 520} ${H - 380}" fill="none" stroke="${RED}" stroke-width="2" stroke-dasharray="2 7" stroke-linecap="round" opacity=".6"/>`;
       s += `<g stroke="${RED}" stroke-width="3.5" stroke-linecap="round" opacity=".7"><line x1="${W - 535}" y1="${H - 395}" x2="${W - 505}" y2="${H - 365}"/><line x1="${W - 505}" y1="${H - 395}" x2="${W - 535}" y2="${H - 365}"/></g>`;
       s += `<g opacity=".3">${helm(W - 70, 70, 120, '#6b4a26', '#b8893b')}</g>`;
-      s += ship(W - 300, 226, .62);
-      s += sea(W - 300, 232, 300, 5, 9, '#1f3550');
-      s += `<path d="M${W - 230} 236q14 3 28 0M${W - 400} 238q10 2 20 0" fill="none" stroke="#1f3550" stroke-width=".8" opacity=".45"/>`;
+      s += `<g class="static-sea">${ship(W - 300, 236, .9)}${sea(W - 300, 242, 420, 5, 9, '#1f3550')}</g>`;
       s += `<g stroke="#8f6a31" stroke-width="1.6" fill="none" opacity=".5">${[...Array(6)].map((_, i) => `<path d="M${W - 10 - i * 26} -5Q${W - 40 - i * 30} ${60 + i * 8} ${W - 10 - i * 40} ${120 + i * 10}"/>`).join('')}${[...Array(4)].map((_, i) => `<path d="M${W - 170} ${30 + i * 26}Q${W - 90} ${50 + i * 30} ${W - 5} ${24 + i * 26}"/>`).join('')}</g>`;
       s += sea(W - 300, H - 150, 420, 6, 12, '#1f3550');
     } else {
@@ -370,7 +368,7 @@ const Deco = (() => {
 
   /* ------------------------------------------------------------------ public */
   const cur = () => STYLES.includes(document.documentElement.dataset.style) ? document.documentElement.dataset.style : DEFAULT;
-  let lastKey = '', bgSize = '';
+  let lastKey = '', bgSize = '', shipAnchor = null;
   function render(force) {
     const root = document.documentElement, st = cur(), t = root.dataset.theme === 'silk' ? 'silk' : 'void';
     const bg = document.getElementById('decoBg'), hero = document.getElementById('heroArt');
@@ -380,6 +378,19 @@ const Deco = (() => {
     lastKey = key;
     const BG = {flor: florBg, abismo: abismoBg, aguja: agujaBg, encaje: encajeBg, sangreazul: sangreBg};
     if (bg) bg.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMaxYMin slice">${BG[st](t, W, H)}</svg>`;
+    // Corsair/Silk: the ship sails on waves drawn by the ambient canvas, so it lives on its own
+    // composited layer that the canvas can rock every frame without repainting the background.
+    shipAnchor = null;
+    if (bg && st === 'sangreazul' && t === 'silk') {
+      const cw = bg.clientWidth, ch = bg.clientHeight, sc = Math.max(cw / W, ch / H), ox = cw - W * sc;
+      const k = .9 * sc, ax = ox + (W - 300) * sc, ay = 236 * sc;
+      const el = document.createElement('div');
+      el.className = 'ship-layer';
+      el.style.cssText = `left:${(ax - 200 * k).toFixed(1)}px;top:${(ay - 180 * k).toFixed(1)}px;width:${(400 * k).toFixed(1)}px;height:${(200 * k).toFixed(1)}px`;
+      el.innerHTML = `<svg viewBox="-200 -180 400 200" width="100%" height="100%">${ship(0, 0, 1)}</svg>`;
+      bg.appendChild(el);
+      shipAnchor = {x: ax, y: ay, k, el};
+    }
     if (hero) hero.innerHTML = st === 'flor' ? florHero(t) : '';
     decorateChrome(st, t);
   }
@@ -401,5 +412,5 @@ const Deco = (() => {
   }
   let rt;
   addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => render(), 200); });
-  return {STYLES, DEFAULT, render, preview, set, current: cur};
+  return {STYLES, DEFAULT, render, preview, set, current: cur, ship: () => shipAnchor};
 })();

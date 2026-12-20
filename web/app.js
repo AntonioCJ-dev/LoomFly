@@ -83,6 +83,29 @@ const Ambient = (() => {
     stepK = Math.min(3, (now - last) / 33); last = now;
     draw(clock / 1000, true);
   }
+  // Corsair/Silk: hand-drawn swell under the ship, which rides the first wave.
+  const WAVE = {A: 4.5, k: Math.PI * 2 / 170, w: 1.1};
+  function drawSea(t) {
+    const sh = Deco.ship(), x0 = Math.max(0, sh.x - 360 * sh.k), y0 = sh.y + 6 * sh.k;
+    const wy = (x, row) => y0 + row * 9 + Math.sin(x * WAVE.k * (1 + row * .12) + t * WAVE.w * (1 - row * .1) + row * 1.7) * WAVE.A * (1 - row * .15);
+    // water body: hides the hull below the waterline, fades out downwards
+    ctx.beginPath(); ctx.moveTo(x0, wy(x0, 0));
+    for (let x = x0; x <= w + 12; x += 8) ctx.lineTo(x, wy(x, 0));
+    ctx.lineTo(w + 12, y0 + 70); ctx.lineTo(x0, y0 + 70); ctx.closePath();
+    const body = ctx.createLinearGradient(0, y0, 0, y0 + 70);
+    body.addColorStop(0, 'rgba(241,237,230,.96)'); body.addColorStop(.6, 'rgba(241,237,230,.85)'); body.addColorStop(1, 'rgba(241,237,230,0)');
+    ctx.fillStyle = body; ctx.fill();
+    for (let row = 0; row < 5; row++) {
+      const a = (.62 - row * .1).toFixed(2);
+      const g = ctx.createLinearGradient(x0, 0, x0 + 160, 0); g.addColorStop(0, 'rgba(31,53,80,0)'); g.addColorStop(1, `rgba(31,53,80,${a})`);
+      ctx.beginPath();
+      for (let x = x0; x <= w + 12; x += 6) { const y = wy(x, row); x === x0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); }
+      ctx.strokeStyle = g; ctx.lineWidth = 1.3 - row * .15; ctx.stroke();
+    }
+    // rock the ship with the first wave under it (transform only: no repaint)
+    const ph = sh.x * WAVE.k + t * WAVE.w, dy = Math.sin(ph) * WAVE.A, ang = Math.atan(Math.cos(ph) * WAVE.A * WAVE.k) * 57.3 * .3; // a gentle roll, not the full wave slope
+    sh.el.style.transform = `translate3d(0,${dy.toFixed(2)}px,0) rotate(${ang.toFixed(2)}deg)`;
+  }
   // step=false redraws the current instant without moving particles (used while paused)
   function draw(t, step) {
     ctx.clearRect(0, 0, w, h);
@@ -96,6 +119,8 @@ const Ambient = (() => {
         ctx.fillStyle = p.red ? `rgba(207,36,64,${a})` : sea ? `rgba(150,230,255,${a * .6})` : `rgba(215,205,235,${a * .45})`;
         ctx.fill();
       }
+    } else if (sea && document.documentElement.dataset.page === 'explore' && Deco.ship()) {
+      drawSea(t);
     } else {
       for (const th of threads) {
         ctx.beginPath();

@@ -159,3 +159,8 @@
 /* the big scenes of the new styles sit behind the Browse header; on other pages they step back */
 #decoBg{transition:opacity .4s}
 :is([data-style=aguja],[data-style=encaje],[data-style=sangreazul]):not([data-page=explore]) #decoBg{opacity:.32}
+/* Corsair/Silk: the floating ship layer (rocked by the ambient canvas) and its calm-mode fallback */
+.ship-layer{position:absolute;z-index:1;will-change:transform;transform-origin:50% 90%;pointer-events:none}
+html:not(.calm) .static-sea{display:none}
+html.calm .ship-layer{display:none}
+:not([data-page=explore]) .ship-layer{display:none}
