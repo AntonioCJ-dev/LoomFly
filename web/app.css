@@ -1,7 +1,6 @@
 @font-face{font-family:"Geist";src:url(fonts/geist-latin-wght-normal.woff2) format("woff2");font-weight:100 900;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 @font-face{font-family:"Geist";src:url(fonts/geist-latin-ext-wght-normal.woff2) format("woff2");font-weight:100 900;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+2020,U+2113,U+A720-A7FF}
 @font-face{font-family:"Geist";src:url(fonts/geist-cyrillic-wght-normal.woff2) format("woff2");font-weight:100 900;unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
-@font-face{font-family:"Instrument Serif";src:url(fonts/instrument-serif-latin-400-normal.woff2) format("woff2");font-weight:400;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122}
 @font-face{font-family:"Geist Mono";src:url(fonts/geist-mono-latin-wght-normal.woff2) format("woff2");font-weight:100 900}
 
 /* =====================================================================
@@ -801,15 +800,8 @@ html.calm body::before,html.calm body::after,html.calm .art-ribbon,html.calm .ar
 #decoBg>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 .hero-art{overflow:visible}
 /* Flower: serif display type, thread-and-petal motifs */
-[data-style=flor] .hero h1{font-family:"Instrument Serif",var(--font);font-weight:400;font-size:clamp(30px,3.5vw,48px);letter-spacing:0;line-height:1}
 [data-style=flor] .hero h1::after{width:44px;height:2px;margin-top:14px}
-[data-style=flor]:is(:lang(ru),:lang(ja),:lang(ko),:lang(zh-CN)) .hero h1{font-family:var(--font);font-weight:650;font-size:clamp(24px,2.8vw,36px)}
-[data-style=flor] .page-head h1{font-family:"Instrument Serif",var(--font);font-weight:400;font-size:30px;letter-spacing:0;line-height:28.8px}
-[data-style=flor]:is(:lang(ru),:lang(ja),:lang(ko),:lang(zh-CN)) .page-head h1{font-family:var(--font);font-weight:700;font-size:24px}
-[data-style=flor][data-theme=void] .hero{background-image:var(--texture),radial-gradient(80% 120% at 85% 40%,rgba(110,90,200,.22),transparent 60%),linear-gradient(180deg,#110f19,#09080d)}
 /* Abyss: heavy display type, rounded pills, the hero opens onto the dark */
-[data-style=abismo] .hero h1{font-size:clamp(30px,4vw,58px);font-weight:800;letter-spacing:-.05em;line-height:.95}
-[data-style=abismo]:is(:lang(ja),:lang(ko),:lang(zh-CN)) .hero h1{letter-spacing:0}
 [data-style=abismo][data-theme=void] .hero h1{background:linear-gradient(180deg,#fff 30%,#9d98aa);-webkit-background-clip:text;background-clip:text;color:transparent}
 [data-style=abismo] .hero h1::after{width:10px;height:10px;border-radius:50%;margin-top:16px}
 [data-style=abismo] .hero-search,[data-style=abismo] .btn-play{border-radius:999px}

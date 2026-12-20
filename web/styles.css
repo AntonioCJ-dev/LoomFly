@@ -3,7 +3,6 @@
    Knob images are inline SVG data URIs.
    Every style keeps Hornet red (--hornet) as the shared accent.
    ===================================================================== */
-@font-face{font-family:"Cormorant";src:url(fonts/cormorant-garamond-latin-600-normal.woff2) format("woff2");font-weight:600;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122}
 
 /* ---------------------------------------------------------------- FLOWER controls */
 [data-style=flor] .btn:not(.btn-icon){border-radius:14px 4px 14px 4px}
@@ -44,11 +43,6 @@
 [data-style=aguja][data-theme=void]{--bg:#060608;--bg-2:#0a0a0d;--surface:rgba(16,16,20,.82);--surface-solid:#111115;--raised:#17171c;--hover:#1e1e24;--active:#26262d;--line:rgba(235,232,245,.08);--line-2:rgba(235,232,245,.14);--text:#eceaf2;--text-2:#a3a0ad;--text-3:#6b6875}
 [data-style=aguja][data-theme=void] .sidebar{background-image:var(--texture),linear-gradient(180deg,#0c0c10,#060608 70%)}
 [data-style=aguja][data-theme=void] body::before{opacity:.35;filter:grayscale(1)}
-[data-style=aguja] .hero h1,[data-style=aguja] .page-head h1{font-family:"Instrument Serif",var(--font);font-weight:400;letter-spacing:0}
-[data-style=aguja] .hero h1{font-size:clamp(32px,3.6vw,50px);line-height:1}
-[data-style=aguja] .page-head h1{font-size:30px;line-height:28.8px}
-[data-style=aguja]:is(:lang(ru),:lang(ja),:lang(ko),:lang(zh-CN)) :is(.hero h1,.page-head h1){font-family:var(--font);font-weight:700}
-[data-style=aguja]:is(:lang(ru),:lang(ja),:lang(ko),:lang(zh-CN)) .page-head h1{font-size:24px}
 [data-style=aguja] .card,[data-style=aguja] .feat{border-radius:3px 18px 3px 18px}
 [data-style=aguja] .btn:not(.btn-icon){border-radius:0;clip-path:polygon(0 0,calc(100% - 10px) 0,100% 50%,calc(100% - 10px) 100%,0 100%);padding-right:20px}
 [data-style=aguja] .btn-secondary:not(.btn-icon),[data-style=aguja] .btn-danger:not(.btn-icon){isolation:isolate;border:0;background:var(--line-2)}
@@ -79,11 +73,6 @@
 [data-style=encaje][data-theme=void]{--bg:#0b070b;--bg-2:#100a10;--surface:rgba(22,14,22,.82);--surface-solid:#170f17;--raised:#1e141d;--hover:#261a25;--active:#2e202c;--line:rgba(240,215,230,.08);--line-2:rgba(240,215,230,.14);--text:#f1e9ee;--text-2:#b09fac;--text-3:#776771;--lace:#5d4a59}
 [data-style=encaje][data-theme=silk] .sidebar{background-image:var(--texture),linear-gradient(180deg,#fdf9f8,#f6eced)}
 [data-style=encaje][data-theme=void] .sidebar{background-image:var(--texture),linear-gradient(180deg,#130b13,#0b070b 70%)}
-[data-style=encaje] .hero h1,[data-style=encaje] .page-head h1{font-family:"Cormorant",var(--font);font-weight:600;letter-spacing:0}
-[data-style=encaje] .hero h1{font-size:clamp(34px,4vw,56px);line-height:1}
-[data-style=encaje] .page-head h1{font-size:31px;line-height:28.8px}
-[data-style=encaje]:is(:lang(ru),:lang(ja),:lang(ko),:lang(zh-CN)) :is(.hero h1,.page-head h1){font-family:var(--font);font-weight:700}
-[data-style=encaje]:is(:lang(ru),:lang(ja),:lang(ko),:lang(zh-CN)) .page-head h1{font-size:24px}
 [data-style=encaje] .btn:not(.btn-icon),[data-style=encaje] .seg,[data-style=encaje] .seg button,[data-style=encaje] .search{border-radius:999px}
 [data-style=encaje] .btn-icon{border-radius:50%}
 [data-style=encaje] .btn-secondary{border-color:var(--lace);background:var(--surface-solid)}
@@ -111,10 +100,8 @@
 [data-style=sangreazul][data-theme=void] .sidebar{background-image:var(--texture),linear-gradient(180deg,#041019,#02060c 70%)}
 [data-style=sangreazul][data-theme=silk] body::before{opacity:.4}
 [data-style=sangreazul][data-theme=void] body::before{opacity:.25}
-[data-style=sangreazul] .hero h1{font-size:clamp(32px,3.8vw,52px);font-weight:800;letter-spacing:-.045em}
 [data-style=sangreazul][data-theme=silk] .hero h1{color:var(--navy)}
 [data-style=sangreazul][data-theme=void] .hero h1{text-shadow:0 0 24px rgba(70,200,255,.35)}
-[data-style=sangreazul]:is(:lang(ja),:lang(ko),:lang(zh-CN)) .hero h1{letter-spacing:0}
 [data-style=sangreazul] .btn-secondary,[data-style=sangreazul] .btn-primary,[data-style=sangreazul] .btn-play,[data-style=sangreazul] .seg{border:3px solid transparent;border-radius:8px}
 [data-style=sangreazul] .btn-secondary{background:linear-gradient(var(--surface-solid),var(--surface-solid)) padding-box,repeating-linear-gradient(60deg,var(--rope1) 0 3px,var(--rope2) 3px 6px) border-box;box-shadow:0 0 12px -2px var(--rope-glow)}
 [data-style=sangreazul] .btn-secondary:hover{background:linear-gradient(var(--hover),var(--hover)) padding-box,repeating-linear-gradient(60deg,var(--rope1) 0 3px,var(--rope2) 3px 6px) border-box}
@@ -146,10 +133,10 @@
 [data-style=sangreazul] .card,[data-style=sangreazul] .feat{border-radius:8px}
 
 /* ---------------------------------------------------------------- boxless hero for the new styles */
-:is([data-style=aguja],[data-style=encaje],[data-style=sangreazul]) .hero{background:transparent!important;border-color:transparent;box-shadow:none;min-height:250px}
-:is([data-style=aguja],[data-style=encaje],[data-style=sangreazul]) .hero::after{display:none}
+:is([data-style=flor],[data-style=aguja],[data-style=encaje],[data-style=sangreazul]) .hero{background:transparent!important;border-color:transparent;box-shadow:none;min-height:250px}
+:is([data-style=flor],[data-style=aguja],[data-style=encaje],[data-style=sangreazul]) .hero::after{display:none}
 :is([data-style=aguja],[data-style=encaje],[data-style=sangreazul]) .hero-art{display:none}
-:is([data-style=aguja],[data-style=encaje],[data-style=sangreazul]) .hero-text{padding-left:4px}
+:is([data-style=flor],[data-style=aguja],[data-style=encaje],[data-style=sangreazul]) .hero-text{padding-left:4px}
 :is([data-style=aguja],[data-style=encaje]) .hero h1::after{width:44px;height:2px;margin-top:14px}
 [data-style=sangreazul] .hero h1::after{background:repeating-linear-gradient(60deg,var(--rope1) 0 3px,var(--rope2) 3px 6px);height:4px;box-shadow:none}
 /* ornaments for the new styles */

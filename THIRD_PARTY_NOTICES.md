@@ -13,8 +13,6 @@ the [`licenses/`](licenses) folder.
 | [marked](https://github.com/markedjs/marked) (`web/vendor/marked.min.js`) | Rendering mod READMEs and changelogs | MIT | [licenses/marked-MIT.md](licenses/marked-MIT.md) |
 | [DOMPurify](https://github.com/cure53/DOMPurify) (`web/vendor/purify.min.js`) | Sanitizing rendered Markdown | Apache-2.0 or MPL-2.0 | [licenses/DOMPurify-Apache-2.0-OR-MPL-2.0.txt](licenses/DOMPurify-Apache-2.0-OR-MPL-2.0.txt) |
 | [Geist and Geist Mono](https://github.com/vercel/geist-font) (`web/fonts/`) | Interface typeface | SIL Open Font License 1.1 | [licenses/Geist-OFL-1.1.txt](licenses/Geist-OFL-1.1.txt) |
-| [Instrument Serif](https://github.com/Instrument/instrument-serif) (`web/fonts/instrument-serif-*`) | Display type in the Flower and Needle styles | SIL Open Font License 1.1 | [licenses/InstrumentSerif-OFL-1.1.txt](licenses/InstrumentSerif-OFL-1.1.txt) |
-| [Cormorant Garamond](https://github.com/CatharsisFonts/Cormorant) (`web/fonts/cormorant-garamond-*`) | Display type in the Lace style | SIL Open Font License 1.1 | [licenses/CormorantGaramond-OFL-1.1.txt](licenses/CormorantGaramond-OFL-1.1.txt) |
 | [Lucide](https://lucide.dev) icons (paths embedded in `web/app.js`) | Interface icons | ISC | [licenses/Lucide-ISC.txt](licenses/Lucide-ISC.txt) |
 
 ## Services and trademarks
