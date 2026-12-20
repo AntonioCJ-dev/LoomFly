@@ -7,7 +7,7 @@ I18N.add('de', {
   },
   time: {justNow: 'gerade eben'},
   theme: {label: 'Design', silk: 'Seide', void: 'Leere', silkTip: 'Design „Seide“ (hell)', voidTip: 'Design „Leere“ (dunkel)'},
-  style: {flor: 'Blume', abismo: 'Abgrund', aguja: 'Nadel', encaje: 'Spitze', sangreazul: 'Korsar'},
+  style: {flor: 'Blume', abismo: 'Abgrund', aguja: 'Nadel', encaje: 'Spitze', sangreazul: 'Korsar', grimm: 'Grimm', eclipse: 'Finsternis'},
   nav: {label: 'Bereiche', explore: 'Entdecken', installed: 'Installiert', updates: 'Updates', profiles: 'Profile', config: 'Mod-Einstellungen', logs: 'Protokolle', settings: 'Einstellungen'},
   mode: {
     label: 'Spielmodus', modded: 'Mit Mods', vanilla: 'Vanilla',

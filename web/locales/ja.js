@@ -7,7 +7,7 @@ I18N.add('ja', {
   },
   time: {justNow: 'たった今'},
   theme: {label: 'テーマ', silk: '絹', void: '虚空', silkTip: '絹テーマ（ライト）', voidTip: '虚空テーマ（ダーク）'},
-  style: {flor: '花', abismo: '深淵', aguja: '針', encaje: 'レース', sangreazul: '海賊'},
+  style: {flor: '花', abismo: '深淵', aguja: '針', encaje: 'レース', sangreazul: '海賊', grimm: 'グリム', eclipse: '日蝕'},
   nav: {label: 'セクション', explore: '探す', installed: 'インストール済み', updates: 'アップデート', profiles: 'プロファイル', config: 'MOD の設定', logs: 'ログ', settings: '設定'},
   mode: {
     label: 'ゲームモード', modded: 'MOD あり', vanilla: 'バニラ',

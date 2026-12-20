@@ -7,7 +7,7 @@ I18N.add('ko', {
   },
   time: {justNow: '방금'},
   theme: {label: '테마', silk: '비단', void: '공허', silkTip: '비단 테마(밝게)', voidTip: '공허 테마(어둡게)'},
-  style: {flor: '꽃', abismo: '심연', aguja: '바늘', encaje: '레이스', sangreazul: '해적'},
+  style: {flor: '꽃', abismo: '심연', aguja: '바늘', encaje: '레이스', sangreazul: '해적', grimm: '그림', eclipse: '일식'},
   nav: {label: '메뉴', explore: '둘러보기', installed: '설치됨', updates: '업데이트', profiles: '프로필', config: '모드 설정', logs: '로그', settings: '설정'},
   mode: {
     label: '게임 모드', modded: '모드 사용', vanilla: '바닐라',

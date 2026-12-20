@@ -324,7 +324,7 @@ function applyStyle(st) {
   Ambient.setMode(document.documentElement.dataset.theme);
   $$('#stylePick [data-style-set]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.styleSet === Deco.current())));
 }
-const STYLE_TEXT = {flor: ['style.flor'], abismo: ['style.abismo'], aguja: ['style.aguja'], encaje: ['style.encaje'], sangreazul: ['style.sangreazul']};
+const STYLE_TEXT = {flor: ['style.flor'], abismo: ['style.abismo'], aguja: ['style.aguja'], encaje: ['style.encaje'], sangreazul: ['style.sangreazul'], grimm: ['style.grimm'], eclipse: ['style.eclipse']};
 function renderStylePick() {
   const box = $('#stylePick');
   if (!box) return;

@@ -2,7 +2,7 @@
    one for the Silk theme and one for the Void theme; Hornet red is the thread shared by all.
    Output is static SVG regenerated only when the style or theme changes. */
 const Deco = (() => {
-  const STYLES = ['flor', 'abismo', 'aguja', 'encaje', 'sangreazul'];
+  const STYLES = ['flor', 'abismo', 'aguja', 'encaje', 'sangreazul', 'grimm', 'eclipse'];
   const DEFAULT = 'flor';
   const RED = '#b3142f', RED_DEEP = '#8d0f25', RED_HI = '#e0435c';
 
@@ -122,6 +122,8 @@ const Deco = (() => {
     if (st === 'aguja') return t === 'void' ? thornVine([[6, 50], [20, 38], [30, 30], [42, 22], [56, 8]], rng(6), {w: 4}) : needle(8, 50, 52, 10, 5, RED, '#fbf6ee');
     if (st === 'encaje') return enDefs(id) + [[16, 34, 5], [30, 30, 7.5], [44, 34, 5]].map(([x, y, q]) => `<circle cx="${x}" cy="${y}" r="${q}" fill="url(#${id}${t === 'silk' ? 'ros' : 'rosv'})" stroke="${t === 'silk' ? '#b9967a' : '#4a3a46'}" stroke-width=".7"/>`).join('') + `<path d="M8 30Q30 44 52 30" fill="none" stroke="${t === 'silk' ? '#a07e60' : '#6d5a66'}" stroke-width=".8"/>`;
     if (st === 'sangreazul') return t === 'void' ? saDefs(id) + lifeblood(id, 30, 30, 15, .95, rng(4)) : helm(30, 30, 14, '#6b4a26', '#b8893b');
+    if (st === 'grimm') { const q = rng(9); return `<path d="${flameD(30, 50, 40, 12, 3, q)}" fill="${t === 'void' ? '#e01f3d' : '#c8102e'}"/><path d="${flameD(30, 50, 22, 6, 2, q)}" fill="${t === 'void' ? '#ff9a5a' : '#140b0d'}"/>`; }
+    if (st === 'eclipse') return t === 'void' ? `<circle cx="30" cy="30" r="20" fill="none" stroke="#b7a8ff" stroke-width="3" opacity=".45"/><circle cx="30" cy="30" r="15" fill="#000" stroke="#f4f0ff" stroke-width="1.4"/>` : `${[...Array(12)].map((_, i) => { const a = i * Math.PI / 6; return `<path d="M${f1(30 + Math.cos(a) * 15)} ${f1(30 + Math.sin(a) * 15)}L${f1(30 + Math.cos(a) * 26)} ${f1(30 + Math.sin(a) * 26)}" stroke="#d4af5f" stroke-width="2" stroke-linecap="round"/>`; }).join('')}<circle cx="30" cy="30" r="11" fill="#ffe9a8" stroke="#d4af5f" stroke-width="1.4"/>`;
     if (st === 'flor') return (t === 'void' ? florDefs(id) : '') + flower(id, t, 30, 30, .26, 10);
     return t === 'void'
       ? `<ellipse cx="30" cy="30" rx="24" ry="19" fill="#000" stroke="rgba(185,155,255,.45)"/><path d="M15 31Q22 23 28 31 22 35 15 31ZM32 31Q38 23 45 31 38 35 32 31Z" fill="#fff"/>`
@@ -366,6 +368,59 @@ const Deco = (() => {
     return s;
   }
 
+
+  /* ------------------------------------------------------------------ shared bits for Grimm / Eclipse */
+  const gradR = (id, stops) => `<radialGradient id="${id}">${stops.map(([o, c, a]) => `<stop offset="${o}" stop-color="${c}" stop-opacity="${a}"/>`).join('')}</radialGradient>`;
+  const gradL = (id, x2, y2, stops) => `<linearGradient id="${id}" x1="0" y1="0" x2="${x2}" y2="${y2}">${stops.map(([o, c]) => `<stop offset="${o}" stop-color="${c}"/>`).join('')}</linearGradient>`;
+  const flameD = (x, y, h, w, sw, r) => { const a = rr(-.3, .3, r); return `M${f1(x - w)} ${f1(y)}C${f1(x - w)} ${f1(y - h * .45)} ${f1(x + sw - w * .2)} ${f1(y - h * .6)} ${f1(x + sw)} ${f1(y - h)}C${f1(x + sw * .4 + w * .5)} ${f1(y - h * .55 + a * 10)} ${f1(x + w)} ${f1(y - h * .35)} ${f1(x + w)} ${f1(y)}Z`; };
+  const glints = (r, W, H, n, col, id) => { let s = ''; for (let i = 0; i < n; i++) { const x = f1(rr(W * .4, W, r)), y = f1(rr(0, H * .75, r)), k = rr(.6, 2, r); s += `<circle cx="${x}" cy="${y}" r="${f1(k * 3.5)}" fill="url(#${id})" opacity="${f1(rr(.25, .6, r) * 100) / 100}"/><circle cx="${x}" cy="${y}" r="${f1(k * .7)}" fill="${col}"/>`; } return s; };
+
+  /* ------------------------------------------------------------------ Grimm: the scarlet cloak */
+  // Silk: layered red-and-black drapery with the troupe master's spiky hem sweeping in from the corner.
+  // Void: the same drapery catches fire and pairs of red eyes open in its folds.
+  function grimmBg(t, W, H) {
+    const r = rng(222), SCAR = '#e01f3d', BLK = '#140b0d';
+    let s = `<defs>${gradR('gsp' + t, [[0, '#ff6a3d', .9], [1, '#ff6a3d', 0]])}${gradR('gglow' + t, [[0, SCAR, .5], [1, SCAR, 0]])}
+      ${gradL('gc1' + t, 1, 1, t === 'silk' ? [[0, '#7a0a1c'], [.5, '#c8102e'], [1, '#6a0918']] : [[0, '#2a050b'], [.5, '#7e0b1d'], [1, '#22040a']])}${gradL('gc2' + t, 1, 1, [[0, '#0c0607'], [1, '#241316']])}</defs>`;
+    // each layer: a sweeping band whose lower edge is cut into uneven points
+    const tips = [];
+    const layer = (x0, y0, x1, y1, depth, fill, seed) => { const q = rng(seed), n = 16, P = [[W + 30, -20], [x0, -20]];
+      for (let i = 0; i <= n; i++) { const u = i / n, x = x0 + (x1 - x0) * u, y = y0 + (y1 - y0) * u + Math.sin(u * Math.PI) * 60, tip = i % 2;
+        P.push([x + (tip ? rr(-5, 5, q) : 0), y + (tip ? depth * rr(.7, 1.25, q) : rr(-4, 4, q))]); if (tip && seed !== 3) tips.push(P[P.length - 1]); }
+      P.push([W + 30, y1 + 40]); return `<path d="${poly(P, q, .6)}" fill="${fill}" stroke="${t === 'silk' ? BLK : SCAR}" stroke-width="1"/>`; };
+    if (t === 'void') s += `<ellipse cx="${W - 300}" cy="160" rx="300" ry="190" fill="url(#gglow${t})"/>`;
+    s += layer(W - 720, 40, W + 20, 420, 42, `url(#gc2${t})`, 1) + layer(W - 600, 20, W + 20, 330, 46, `url(#gc1${t})`, 2) + layer(W - 420, -10, W + 20, 220, 38, `url(#gc2${t})`, 3);
+    // a few fold lines so the cloth reads as cloth
+    for (let k = 0; k < 4; k++) s += ink([[W - 120 - k * 70, -10], [W - 170 - k * 80, 120], [W - 140 - k * 90, 260]], r, t === 'silk' ? '#e2566c' : '#ff3a4f', .8, t === 'silk' ? .3 : .45);
+    if (t === 'void') {
+      for (const [x, y] of tips) { if (x > W) continue; const h = rr(50, 110, r), w = rr(9, 15, r), sw = rr(-14, 14, r); s += `<path d="${flameD(x, y + 4, h, w, sw, r)}" fill="${SCAR}" opacity=".85"/><path d="${flameD(x, y + 4, h * .55, w * .5, sw * .6, r)}" fill="#ff8a4a" opacity=".9"/>`; }
+      for (const [x, y] of [[W - 330, 140], [W - 120, 260], [W - 480, 230]]) s += `<path d="M${x - 14} ${y}Q${x - 7} ${y - 6} ${x - 1} ${y}Q${x - 7} ${y + 2} ${x - 14} ${y}ZM${x + 1} ${y}Q${x + 7} ${y - 6} ${x + 14} ${y}Q${x + 7} ${y + 2} ${x + 1} ${y}Z" fill="#ff3a4f"/>`;
+      s += glints(r, W, H, 30, '#ffb27a', 'gsp' + t);
+    } else s += glints(r, W, H, 10, '#ffe2b0', 'gsp' + t);
+    return s;
+  }
+
+  /* ------------------------------------------------------------------ Eclipse: the sun and its shadow */
+  // Silk: a great radiant burst with long rays, halo rings and motes of light.
+  // Void: an eclipse — a black disc with a pale corona, its rays become reaching tendrils of void.
+  function eclipseBg(t, W, H) {
+    const r = rng(505), cx = W - 280, cy = 150;
+    let s = `<defs>${gradR('esp' + t, [[0, t === 'silk' ? '#fff1c2' : '#ffffff', .9], [1, '#fff', 0]])}${gradR('esun' + t, [[0, '#ffffff', 1], [.25, '#fff4cf', .95], [.55, '#ffd97a', .45], [1, '#ffd97a', 0]])}${gradR('ecor' + t, [[.55, '#000', 1], [.6, '#f4f0ff', .9], [.68, '#b7a8ff', .35], [1, '#000', 0]])}</defs>`;
+    if (t === 'silk') {
+      for (let i = 0; i < 28; i++) { const a = i / 28 * Math.PI * 2 + rr(-.04, .04, r), L = i % 2 ? rr(260, 380, r) : rr(420, 620, r); s += `<path d="M${cx} ${cy}L${f1(cx + Math.cos(a - .02) * L)} ${f1(cy + Math.sin(a - .02) * L)}L${f1(cx + Math.cos(a + .02) * L)} ${f1(cy + Math.sin(a + .02) * L)}Z" fill="#ffe9a8" opacity="${i % 2 ? .35 : .5}"/>`; }
+      s += `<circle cx="${cx}" cy="${cy}" r="240" fill="url(#esun${t})"/>`;
+      for (const R of [96, 130, 176]) s += ink([...Array(41)].map((_, i) => { const a = i / 40 * Math.PI * 2; return [cx + Math.cos(a) * R, cy + Math.sin(a) * R]; }), r, '#d4af5f', R === 130 ? 1.4 : .9, .7);
+      s += glints(r, W, H, 40, '#fff1c2', 'esp' + t);
+    } else {
+      for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2 + rr(-.1, .1, r), L = rr(220, 460, r), P = [];
+        for (let k = 0; k <= 8; k++) { const u = k / 8, ww = Math.sin(u * 7 + i) * 18 * u; P.push([cx + Math.cos(a) * (110 + L * u) + Math.cos(a + 1.57) * ww, cy + Math.sin(a) * (110 + L * u) + Math.sin(a + 1.57) * ww]); }
+        s += `<path d="${inkPath(P, r, 1.5)}" fill="none" stroke="#000" stroke-width="${f1(rr(10, 22, r))}" stroke-linecap="round"/><path d="${inkPath(P, r, 1)}" fill="none" stroke="#b7a8ff" stroke-width=".8" opacity=".35"/>`; }
+      s += `<circle cx="${cx}" cy="${cy}" r="200" fill="url(#ecor${t})"/><circle cx="${cx}" cy="${cy}" r="112" fill="#000" stroke="#f4f0ff" stroke-width="1.4"/>`;
+      s += glints(r, W, H, 26, '#ffffff', 'esp' + t);
+    }
+    return s;
+  }
+
   /* ------------------------------------------------------------------ public */
   const cur = () => STYLES.includes(document.documentElement.dataset.style) ? document.documentElement.dataset.style : DEFAULT;
   let lastKey = '', bgSize = '', shipAnchor = null, keepSea = false;
@@ -376,7 +431,7 @@ const Deco = (() => {
     const key = st + t + W + 'x' + H;
     if (!force && key === lastKey) return;
     lastKey = key;
-    const BG = {flor: florBg, abismo: abismoBg, aguja: agujaBg, encaje: encajeBg, sangreazul: sangreBg};
+    const BG = {flor: florBg, abismo: abismoBg, aguja: agujaBg, encaje: encajeBg, sangreazul: sangreBg, grimm: grimmBg, eclipse: eclipseBg};
     if (bg) bg.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMaxYMin slice">${BG[st](t, W, H)}</svg>`;
     // Corsair/Silk: the ship sails on waves drawn by the ambient canvas, so it lives on its own
     // composited layer that the canvas can rock every frame without repainting the background.
@@ -400,9 +455,9 @@ const Deco = (() => {
   }
   // Small preview for the style picker: left half Void, right half Silk.
   function preview(st) {
-    const BG = {aguja: agujaBg, encaje: encajeBg, sangreazul: sangreBg};
+    const BG = {aguja: agujaBg, encaje: encajeBg, sangreazul: sangreBg, grimm: grimmBg, eclipse: eclipseBg};
     if (BG[st]) {
-      const half = (t, x) => `<svg x="${x}" width="160" height="100" viewBox="${1200 - 680} 0 640 400" preserveAspectRatio="xMidYMid slice"><rect x="0" y="0" width="1200" height="800" fill="${{aguja: ['#060608', '#f7f1e8'], encaje: ['#0b070b', '#fbf6f5'], sangreazul: ['#020812', '#f1ede6']}[st][t === 'void' ? 0 : 1]}"/>${BG[st](t, 1200, 800).replace(/id="(\w+)"/g, 'id="pv$1"').replace(/url\(#(\w+)\)/g, 'url(#pv$1)')}</svg>`;
+      const half = (t, x) => `<svg x="${x}" width="160" height="100" viewBox="${1200 - 680} 0 640 400" preserveAspectRatio="xMidYMid slice"><rect x="0" y="0" width="1200" height="800" fill="${{aguja: ['#060608', '#f7f1e8'], encaje: ['#0b070b', '#fbf6f5'], sangreazul: ['#020812', '#f1ede6'], grimm: ['#0b0405', '#f7efe6'], eclipse: ['#030304', '#fbf7ec']}[st][t === 'void' ? 0 : 1]}"/>${BG[st](t, 1200, 800).replace(/id="(\w+)"/g, 'id="pv$1"').replace(/url\(#(\w+)\)/g, 'url(#pv$1)')}</svg>`;
       return `<svg viewBox="0 0 320 100" aria-hidden="true">${half('void', 0)}${half('silk', 160)}<line x1="160" y1="0" x2="160" y2="100" stroke="${RED}" stroke-width="2"/></svg>`;
     }
     const half = (t, x) => `<svg x="${x}" width="160" height="100" viewBox="${st === 'flor' ? '240 20 320 200' : '300 20 320 200'}" preserveAspectRatio="xMidYMid slice"><rect x="0" y="0" width="700" height="300" fill="${t === 'void' ? '#0b0a10' : '#f8f2e8'}"/>${st === 'flor' ? florHero(t, 'pv' + st + t) : abismoHero(t, 'pv' + st + t)}</svg>`;

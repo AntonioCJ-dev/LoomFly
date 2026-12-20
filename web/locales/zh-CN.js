@@ -7,7 +7,7 @@ I18N.add('zh-CN', {
   },
   time: {justNow: '刚刚'},
   theme: {label: '主题', silk: '丝绸', void: '虚空', silkTip: '丝绸主题（浅色）', voidTip: '虚空主题（深色）'},
-  style: {flor: '花', abismo: '深渊', aguja: '织针', encaje: '蕾丝', sangreazul: '海盗'},
+  style: {flor: '花', abismo: '深渊', aguja: '织针', encaje: '蕾丝', sangreazul: '海盗', grimm: '格林', eclipse: '日食'},
   nav: {label: '导航', explore: '浏览', installed: '已安装', updates: '更新', profiles: '配置方案', config: '模组设置', logs: '日志', settings: '设置'},
   mode: {
     label: '游戏模式', modded: '加载模组', vanilla: '原版',
