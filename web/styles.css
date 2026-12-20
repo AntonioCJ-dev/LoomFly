@@ -163,4 +163,4 @@
 .ship-layer{position:absolute;z-index:1;will-change:transform;transform-origin:50% 90%;pointer-events:none}
 html:not(.calm) .static-sea{display:none}
 html.calm .ship-layer{display:none}
-:not([data-page=explore]) .ship-layer{display:none}
+html:not([data-page=explore]) .ship-layer{display:none}

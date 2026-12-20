@@ -170,8 +170,8 @@ const easeOut = t => 1 - Math.pow(1 - t, 3);
 function applyTheme(t) {
   document.documentElement.dataset.theme = t;
   try { localStorage.setItem('loomfly-theme', t); } catch { /* */ }
+  Deco.render();      // first: the ambient canvas reads the new ship anchor when it redraws
   Ambient.setMode(t);
-  Deco.render();
   $$('[data-theme-set]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.themeSet === t)));
 }
 
