@@ -39,7 +39,7 @@
   --hornet-glow:0 0 24px -4px rgba(207,36,64,.55);
   --green:#46d695;--green-soft:rgba(70,214,149,.12);
   --amber:#f2b552;--amber-soft:rgba(242,181,82,.12);
-  --shadow-card:0 1px 0 rgba(255,255,255,.03) inset,0 8px 24px -12px rgba(0,0,0,.8);
+  --shadow-card:0 1px 0 rgba(255,255,255,.03) inset,0 6px 14px -8px rgba(0,0,0,.7);
   --shadow-pop:0 0 0 1px rgba(255,255,255,.05),0 24px 48px -12px rgba(0,0,0,.85),0 0 40px -20px rgba(207,36,64,.4);
   --deco-thread:rgba(190,170,220,.10);
   --deco-mote:#d9d2e6;
@@ -68,7 +68,7 @@
   --hornet-glow:0 6px 18px -6px rgba(179,20,47,.45);
   --green:#1d8f5a;--green-soft:rgba(29,143,90,.10);
   --amber:#a86a10;--amber-soft:rgba(200,130,20,.12);
-  --shadow-card:0 1px 0 rgba(255,255,255,.9) inset,0 1px 2px rgba(90,50,30,.06),0 10px 24px -16px rgba(90,50,30,.35);
+  --shadow-card:0 1px 0 rgba(255,255,255,.9) inset,0 1px 2px rgba(90,50,30,.06),0 8px 14px -10px rgba(90,50,30,.3);
   --shadow-pop:0 0 0 1px rgba(80,40,30,.08),0 24px 48px -16px rgba(90,50,30,.35);
   --deco-thread:rgba(150,95,85,.16);
   --deco-mote:#b3142f;
@@ -118,7 +118,7 @@ body::after{display:none}
 }
 /* silk sheen: a narrow band of light moved with transform only (no repaint) */
 [data-theme=silk] body::after{display:block;left:0;top:0;width:15vw;height:25vh;transform-origin:0 0;background:linear-gradient(105deg,transparent 20%,rgba(255,255,255,.55) 50%,transparent 80%);animation:silkSheen 18s ease-in-out infinite alternate;opacity:.8}
-@keyframes voidDrift{to{transform:translate3d(-1vw,1vh,0) scale(4.8)}}
+@keyframes voidDrift{to{transform:translate3d(-14px,9px,0) scale(4.8)}}
 @keyframes silkSheen{from{transform:translate3d(-60vw,0,0) scale(4,4.2)}to{transform:translate3d(160vw,0,0) scale(4,4.2)}}
 #ambient{position:fixed;inset:0 0 0 var(--sbw);width:calc(100% - var(--sbw));height:100%;z-index:-1;pointer-events:none}
 main{position:relative;z-index:1}
@@ -227,7 +227,7 @@ select option{background:var(--surface-solid);color:var(--text)}
 /* =====================================================================
    Pages
    ===================================================================== */
-main{overflow:auto;min-width:0}
+main{overflow:auto;min-width:0;will-change:scroll-position}
 .view{display:none;padding:26px 34px 100px;max-width:1260px;margin:0 auto}
 .view.on{display:block;animation:viewIn .35s var(--ease)}
 @keyframes viewIn{from{opacity:0;transform:translateY(6px)}}
@@ -316,7 +316,7 @@ main{overflow:auto;min-width:0}
 .cat.on .n{color:var(--hornet-hi)}
 
 .cards{display:flex;flex-direction:column;gap:10px}
-.card{content-visibility:auto;contain-intrinsic-size:auto 110px;position:relative;overflow:hidden;display:grid;grid-template-columns:64px 1fr auto;gap:16px;padding:15px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);cursor:pointer;align-items:start;box-shadow:var(--shadow-card);transition:border-color .2s,transform .2s var(--ease),box-shadow .2s}
+.card{position:relative;overflow:hidden;display:grid;grid-template-columns:64px 1fr auto;gap:16px;padding:15px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);cursor:pointer;align-items:start;box-shadow:var(--shadow-card);transition:border-color .2s,transform .2s var(--ease),box-shadow .2s}
 .card::after{content:"";position:absolute;left:0;bottom:0;height:2px;width:100%;background:linear-gradient(90deg,var(--hornet),transparent 70%);transform:scaleX(0);transform-origin:left;transition:transform .45s var(--ease)}
 .card:hover{border-color:var(--line-2);transform:translateY(-1px)}
 .card:hover::after{transform:scaleX(1)}
@@ -824,3 +824,7 @@ html.calm body::before,html.calm body::after,html.calm .art-ribbon,html.calm .ar
 [data-style=abismo] .ph-deco{left:30px;width:22px;height:22px;bottom:-11px}
 .side-bloom{position:absolute;left:150px;bottom:236px;width:52px;height:52px;pointer-events:none;overflow:visible;opacity:.9}
 [data-style=abismo] .side-bloom{width:34px;height:34px;left:168px;bottom:244px}
+
+/* while scrolling: no hover restyling under the moving cursor */
+html.scrolling main{pointer-events:none}
+html.scrolling body::before,html.scrolling body::after{animation-play-state:paused}

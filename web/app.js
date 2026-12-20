@@ -73,10 +73,19 @@ const Ambient = (() => {
   // The loop stops completely when there is nothing to draw (an idle rAF loop still costs a frame per vsync).
   let running = false;
   const idle = () => paused || document.hidden || asleep || document.documentElement.classList.contains('calm');
+  // While a page is being scrolled the scene holds still (the clock does not advance either), so every
+  // frame goes to the scroll itself; hover effects are also switched off until the wheel stops.
+  let scrolling = false, sT;
+  document.getElementById('main').addEventListener('scroll', () => {
+    if (!scrolling) { scrolling = true; document.documentElement.classList.add('scrolling'); }
+    clearTimeout(sT);
+    sT = setTimeout(() => { scrolling = false; document.documentElement.classList.remove('scrolling'); tick = last = performance.now(); }, 220);
+  }, {passive: true});
   function wake() { if (!running && !idle()) { running = true; tick = last = performance.now(); requestAnimationFrame(frame); } }
   function frame(now) {
     if (idle()) { running = false; return; }
     requestAnimationFrame(frame);
+    if (scrolling) { tick = now; return; }
     const dt = Math.min(100, now - tick); tick = now;
     clock += dt;
     if (now - last < 48) return; // ~20 fps is plenty for slow drifting motes
