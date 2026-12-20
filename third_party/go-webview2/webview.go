@@ -56,6 +56,11 @@ type webview struct {
 	m          sync.Mutex
 	bindings   map[string]interface{}
 	dispatchq  []func()
+	// Loomfly: splash painted by the native window until the web page covers it
+	bgColor    uint32 // COLORREF 0x00BBGGRR
+	bgBrush    uintptr
+	splashIcon uintptr
+	splashSize int32
 }
 
 type WindowOptions struct {
@@ -64,6 +69,14 @@ type WindowOptions struct {
 	Height uint
 	IconId uint
 	Center bool
+
+	// Loomfly additions. Background (0x00RRGGBB) is used for the native window and as WebView2's
+	// default background, so nothing flashes black or white while the page loads; the app icon is
+	// drawn in the middle meanwhile. Placement opens the window directly where it will stay.
+	Background   uint32
+	HasPlacement bool
+	X, Y, W, H   int32
+	Maximized    bool
 }
 
 type WebViewOptions struct {
@@ -104,6 +117,9 @@ func NewWithOptions(options WebViewOptions) WebView {
 	chromium.DataPath = options.DataPath
 	chromium.SetPermission(edge.CoreWebView2PermissionKindClipboardRead, edge.CoreWebView2PermissionStateAllow)
 
+	if bg := options.WindowOptions.Background; bg != 0 || options.WindowOptions.HasPlacement {
+		chromium.Background = &edge.COREWEBVIEW2_COLOR{A: 255, R: uint8(bg >> 16), G: uint8(bg >> 8), B: uint8(bg)}
+	}
 	w.browser = chromium
 	w.mainthread, _, _ = w32.Kernel32GetCurrentThreadID.Call()
 	if !w.CreateWithOptions(options.WindowOptions) {
@@ -232,6 +248,20 @@ func wndproc(hwnd, msg, wp, lp uintptr) uintptr {
 			return r
 		case w32.WMSize:
 			w.browser.Resize()
+			_, _, _ = procInvalidateRect.Call(hwnd, 0, 1)
+		case 0x000F: // WM_PAINT: background colour plus the app icon, visible until WebView2 draws
+			var ps paintStruct
+			hdc, _, _ := procBeginPaint.Call(hwnd, uintptr(unsafe.Pointer(&ps)))
+			var rc [4]int32
+			_, _, _ = procGetClientRect.Call(hwnd, uintptr(unsafe.Pointer(&rc)))
+			_, _, _ = procFillRect.Call(hdc, uintptr(unsafe.Pointer(&rc)), w.bgBrush)
+			if w.splashIcon != 0 {
+				x, y := (rc[2]-w.splashSize)/2, (rc[3]-w.splashSize)/2
+				_, _, _ = procDrawIconEx.Call(hdc, uintptr(x), uintptr(y), w.splashIcon, uintptr(w.splashSize), uintptr(w.splashSize), 0, 0, 3)
+			}
+			_, _, _ = procEndPaint.Call(hwnd, uintptr(unsafe.Pointer(&ps)))
+		case 0x0014: // WM_ERASEBKGND: WM_PAINT fills everything
+			return 1
 		case w32.WMActivate:
 			if wp == w32.WAInactive {
 				break
@@ -283,8 +313,23 @@ func (w *webview) CreateWithOptions(opts WindowOptions) bool {
 		icon, _, _ = w32.User32LoadImageW.Call(uintptr(hinstance), uintptr(opts.IconId), 1, 0, 0, w32.LR_DEFAULTSIZE|w32.LR_SHARED)
 	}
 
+	bg := opts.Background
+	w.bgColor = (bg>>16)&0xff | bg&0xff00 | (bg&0xff)<<16
+	w.bgBrush, _, _ = procCreateSolidBrush.Call(uintptr(w.bgColor))
+	if opts.IconId != 0 {
+		dpi := int32(96)
+		if procGetDpiForSystem.Find() == nil {
+			if d, _, _ := procGetDpiForSystem.Call(); d > 0 {
+				dpi = int32(d)
+			}
+		}
+		w.splashSize = 72 * dpi / 96
+		w.splashIcon, _, _ = w32.User32LoadImageW.Call(uintptr(hinstance), uintptr(opts.IconId), 1, uintptr(w.splashSize), uintptr(w.splashSize), 0)
+	}
+
 	className, _ := windows.UTF16PtrFromString("webview")
 	wc := w32.WndClassExW{
+		HbrBackground: windows.Handle(w.bgBrush),
 		CbSize:        uint32(unsafe.Sizeof(w32.WndClassExW{})),
 		HInstance:     hinstance,
 		LpszClassName: className,
@@ -306,7 +351,9 @@ func (w *webview) CreateWithOptions(opts WindowOptions) bool {
 	}
 
 	var posX, posY uint
-	if opts.Center {
+	if opts.HasPlacement {
+		posX, posY, windowWidth, windowHeight = uint(opts.X), uint(opts.Y), uint(opts.W), uint(opts.H)
+	} else if opts.Center {
 		// get screen size
 		screenWidth, _, _ := w32.User32GetSystemMetrics.Call(w32.SM_CXSCREEN)
 		screenHeight, _, _ := w32.User32GetSystemMetrics.Call(w32.SM_CYSCREEN)
@@ -335,7 +382,11 @@ func (w *webview) CreateWithOptions(opts WindowOptions) bool {
 	)
 	setWindowContext(w.hwnd, w)
 
-	_, _, _ = w32.User32ShowWindow.Call(w.hwnd, w32.SWShow)
+	show := uintptr(w32.SWShow)
+	if opts.Maximized {
+		show = 3 // SW_MAXIMIZE: open at the final size, no resize jump after the page loads
+	}
+	_, _, _ = w32.User32ShowWindow.Call(w.hwnd, show)
 	_, _, _ = w32.User32UpdateWindow.Call(w.hwnd)
 	_, _, _ = w32.User32SetFocus.Call(w.hwnd)
 
@@ -481,4 +532,27 @@ func (w *webview) Bind(name string, f interface{}) error {
 	})()`)
 
 	return nil
+}
+
+// Loomfly: GDI calls for the native splash.
+var (
+	modUser32            = windows.NewLazySystemDLL("user32.dll")
+	modGdi32             = windows.NewLazySystemDLL("gdi32.dll")
+	procBeginPaint       = modUser32.NewProc("BeginPaint")
+	procEndPaint         = modUser32.NewProc("EndPaint")
+	procFillRect         = modUser32.NewProc("FillRect")
+	procDrawIconEx       = modUser32.NewProc("DrawIconEx")
+	procGetClientRect    = modUser32.NewProc("GetClientRect")
+	procInvalidateRect   = modUser32.NewProc("InvalidateRect")
+	procGetDpiForSystem  = modUser32.NewProc("GetDpiForSystem")
+	procCreateSolidBrush = modGdi32.NewProc("CreateSolidBrush")
+)
+
+type paintStruct struct {
+	hdc         uintptr
+	fErase      int32
+	rcPaint     [4]int32
+	fRestore    int32
+	fIncUpdate  int32
+	rgbReserved [32]byte
 }

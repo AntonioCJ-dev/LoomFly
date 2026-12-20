@@ -1316,6 +1316,12 @@ window.addEventListener('dragleave', e => { if (!hasFiles(e)) return; dragDepth 
 window.addEventListener('drop', e => { if (!hasFiles(e)) return; e.preventDefault(); dragDepth = 0; $('#dropOverlay').classList.add('hidden'); uploadFiles([...e.dataTransfer.files]); });
 
 /* ---------------------------------------------------------------- boot */
+// The loading screen goes once the first view is drawn (and never stays longer than 5 s).
+function hideSplash() {
+  const sp = document.getElementById('splash'); if (!sp || sp.classList.contains('gone')) return;
+  requestAnimationFrame(() => requestAnimationFrame(() => { sp.classList.add('gone'); setTimeout(() => sp.remove(), 320); }));
+}
+setTimeout(hideSplash, 5000);
 (async function boot() {
   I18N.setLang(I18N.match(document.documentElement.lang));
   $('#setLang').innerHTML = I18N.LANGS.map(l => `<option value="${l.code}">${esc(l.name)}</option>`).join('');
@@ -1332,5 +1338,6 @@ window.addEventListener('drop', e => { if (!hasFiles(e)) return; e.preventDefaul
   setView('explore');
   const needFetch = !S.st.catalogCount || S.st.settings.autoRefresh;
   if (S.st.catalogCount) await loadCatalog(false);
+  hideSplash();
   if (needFetch) await loadCatalog(true);
 })();

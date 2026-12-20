@@ -15,6 +15,7 @@ import (
 )
 
 type Chromium struct {
+	Background            *COREWEBVIEW2_COLOR // Loomfly: default background of the web view
 	hwnd                  uintptr
 	focusOnInit           bool
 	controller            *ICoreWebView2Controller
@@ -189,6 +190,12 @@ func (e *Chromium) CreateCoreWebView2ControllerCompleted(res uintptr, controller
 	}
 	_, _, _ = controller.vtbl.AddRef.Call(uintptr(unsafe.Pointer(controller)))
 	e.controller = controller
+	// Loomfly: paint the app's background colour instead of white until the page has drawn
+	if e.Background != nil {
+		if c2 := controller.GetICoreWebView2Controller2(); c2 != nil {
+			_ = c2.PutDefaultBackgroundColor(*e.Background)
+		}
+	}
 
 	var token _EventRegistrationToken
 	_, _, _ = controller.vtbl.GetCoreWebView2.Call(

@@ -111,17 +111,32 @@ func runWindow(url string, s *Server) {
 	var saved windowState
 	haveSaved := readJSON(statePath, &saved) && saved.W > 0 && saved.H > 0
 
+	// Decide the final placement before the window exists, so it opens there directly.
+	opts := webview2.WindowOptions{
+		Title:      appTitle,
+		Width:      uint(w),
+		Height:     uint(h),
+		IconId:     1,
+		Center:     true,
+		Background: splashColor(s.m.settings.Theme, s.m.settings.Style),
+	}
+	if haveSaved {
+		r := rect{saved.X, saved.Y, saved.X + saved.W, saved.Y + saved.H}
+		if mwa, ok := workAreaFor(r); ok {
+			mw, mh := mwa.Right-mwa.Left, mwa.Bottom-mwa.Top
+			sw, sh := clamp(saved.W, minW, mw), clamp(saved.H, minH, mh)
+			opts.HasPlacement = true
+			opts.X, opts.Y = clamp(saved.X, mwa.Left, mwa.Right-sw), clamp(saved.Y, mwa.Top, mwa.Bottom-sh)
+			opts.W, opts.H = sw, sh
+		}
+		opts.Maximized = saved.Maximized
+	}
+
 	wv := webview2.NewWithOptions(webview2.WebViewOptions{
-		Debug:     os.Getenv("LOOMFLY_DEBUG") != "",
-		AutoFocus: true,
-		DataPath:  filepath.Join(s.m.dataDir, "webview"),
-		WindowOptions: webview2.WindowOptions{
-			Title:  appTitle,
-			Width:  uint(w),
-			Height: uint(h),
-			IconId: 1,
-			Center: true,
-		},
+		Debug:         os.Getenv("LOOMFLY_DEBUG") != "",
+		AutoFocus:     true,
+		DataPath:      filepath.Join(s.m.dataDir, "webview"),
+		WindowOptions: opts,
 	})
 	if wv == nil {
 		// WebView2 runtime missing: fall back to the default browser.
@@ -139,22 +154,6 @@ func runWindow(url string, s *Server) {
 		}
 	}
 	wv.SetSize(int(minW), int(minH), webview2.HintMin)
-
-	// Restore the previous size/position if it still fits on a connected monitor.
-	if haveSaved {
-		r := rect{saved.X, saved.Y, saved.X + saved.W, saved.Y + saved.H}
-		if mwa, ok := workAreaFor(r); ok {
-			mw, mh := mwa.Right-mwa.Left, mwa.Bottom-mwa.Top
-			sw, sh := clamp(saved.W, minW, mw), clamp(saved.H, minH, mh)
-			sx := clamp(saved.X, mwa.Left, mwa.Right-sw)
-			sy := clamp(saved.Y, mwa.Top, mwa.Bottom-sh)
-			const swpNoZOrder, swpNoActivate = 0x0004, 0x0010
-			procSetWindowPos.Call(hwnd, 0, uintptr(sx), uintptr(sy), uintptr(sw), uintptr(sh), swpNoZOrder|swpNoActivate)
-		}
-		if saved.Maximized {
-			procShowWindow.Call(hwnd, 3) // SW_MAXIMIZE
-		}
-	}
 
 	// Persist window placement while the app runs (cheap poll; the window has no resize hook here).
 	stop := make(chan struct{})
@@ -199,4 +198,25 @@ func runWindow(url string, s *Server) {
 	}
 	wv.Navigate(url)
 	wv.Run()
+}
+
+// splashColor is the page background of the saved theme and style (0xRRGGBB), shown by the native
+// window and by WebView2 while the page loads. Keep in step with --bg in web/app.css and styles.css.
+func splashColor(theme, style string) uint32 {
+	silk := theme == "silk"
+	bg := map[string][2]uint32{
+		"aguja":      {0x060608, 0xf2ece3},
+		"encaje":     {0x0b070b, 0xfbf6f5},
+		"sangreazul": {0x020812, 0xf1ede6},
+		"grimm":      {0x0b0405, 0xf7efe6},
+		"eclipse":    {0x030304, 0xfbf7ec},
+	}
+	c, ok := bg[style]
+	if !ok {
+		c = [2]uint32{0x07070a, 0xf2ece3}
+	}
+	if silk {
+		return c[1]
+	}
+	return c[0]
 }

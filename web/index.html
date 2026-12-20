@@ -16,8 +16,19 @@ try {
   if (localStorage.getItem('loomfly-calm') === '1') d.classList.add('calm');
 } catch (e) { document.documentElement.dataset.theme = 'void'; document.documentElement.dataset.style = 'flor'; }
 </script>
+<style>
+/* Loading screen: same colour and centred logo as the native window, so start-up is one calm frame */
+#splash{position:fixed;inset:0;z-index:1000;background:var(--bg);display:grid;place-items:center;transition:opacity .28s ease}
+#splash img{width:72px;height:72px;grid-area:1/1}
+#splash i{grid-area:1/1;width:72px;height:2px;margin-top:118px;border-radius:2px;background:color-mix(in srgb,var(--text) 10%,transparent);overflow:hidden}
+#splash i::after{content:"";display:block;width:40%;height:100%;border-radius:2px;background:var(--hornet,#cf2440);animation:splashRun 1s ease-in-out infinite}
+#splash.gone{opacity:0;pointer-events:none}
+@keyframes splashRun{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
+@media (prefers-reduced-motion:reduce){#splash i::after{animation:none;width:100%}}
+</style>
 </head>
 <body>
+<div id="splash" aria-hidden="true"><img src="icon.svg" alt=""><i></i></div>
 <div id="app">
   <!-- ============ Sidebar ============ -->
   <aside class="sidebar">
