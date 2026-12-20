@@ -297,9 +297,16 @@ async function reveal(apply, origin, fxTheme) {
   const vt = document.startViewTransition(() => {
     apply();
     const after = Deco.ship();
-    root.classList.toggle('sea-out', !!seaBefore && after === seaBefore && !willHaveSea());
+    const seaOut = !!seaBefore && after === seaBefore && !willHaveSea();
+    root.classList.toggle('sea-out', seaOut);
+    // By the end of the reveal the circle covers the leaving sea; hide it just before the transition
+    // hands back to the real page, or it would flash for the few frames until it is removed.
+    if (seaOut) setTimeout(() => { seaBefore.el.style.visibility = 'hidden'; }, FX_DUR - 40);
     if (after && after !== seaBefore) { const b = after.el.getBoundingClientRect(); root.style.setProperty('--sea-x', (x - b.left) + 'px'); root.style.setProperty('--sea-y', (y - b.top) + 'px'); }
   });
+  // drop the kept sea the moment the transition ends (the fx canvas may still be finishing)
+  const dropSea = () => { if (seaBefore) { Deco.keepSea(false); if (!willHaveSea()) Deco.render(true); } };
+  vt.finished.then(dropSea, dropSea);
   try {
     await vt.ready;
     await startFx(fxTheme, x, y, Rmax);
@@ -307,7 +314,6 @@ async function reveal(apply, origin, fxTheme) {
   } catch { /* the transition was skipped: the new state is already applied */ }
   finally {
     root.classList.remove('theming', 'sea-out');
-    if (seaBefore) { Deco.keepSea(false); if (!willHaveSea()) Deco.render(true); }
     themeBusy = false;
   }
 }
