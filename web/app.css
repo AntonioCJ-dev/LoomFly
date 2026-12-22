@@ -471,11 +471,12 @@ html:not(.scrolling) .tr:hover::before,.tr.sel::before{opacity:1}
 .import-bar input{flex:1;border:0;background:none;box-shadow:none!important;font-family:var(--mono);font-size:12.5px;padding:0 4px}
 .divider{width:1px;height:20px;background:var(--line-2)}
 .profile-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
-.pcard{position:relative;overflow:hidden;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:16px;display:flex;flex-direction:column;gap:12px;box-shadow:var(--shadow-card);transition:border-color .2s,transform .2s var(--ease)}
+.pcard{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:16px;display:flex;flex-direction:column;gap:12px;box-shadow:var(--shadow-card);transition:border-color .2s,transform .2s var(--ease)}
 html:not(.scrolling) .pcard:hover{transform:translateY(-2px);border-color:var(--line-2)}
-.pcard::before{content:"";position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--line-2),transparent)}
+.pcard::before{content:"";position:absolute;inset:-1px;border-radius:inherit;pointer-events:none;background:linear-gradient(90deg,var(--line-2),transparent) top/100% 4px no-repeat}
 .pcard.active{border-color:var(--hornet-line)}
-.pcard.active::before{background:linear-gradient(90deg,var(--hornet),transparent);box-shadow:var(--hornet-glow)}
+.pcard:has(.menu.open){z-index:5}
+.pcard.active::before{background:linear-gradient(90deg,var(--hornet),transparent) top/100% 4px no-repeat,linear-gradient(180deg,color-mix(in srgb,var(--hornet) 22%,transparent),transparent) top/100% 22px no-repeat}
 .pcard-head{display:flex;align-items:flex-start;gap:10px}
 .pcard-head .t{flex:1;min-width:0}
 .pcard h3{margin:0;font-size:15px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
