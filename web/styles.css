@@ -144,25 +144,21 @@
 [data-style=encaje] .side-bloom{width:44px;height:44px;left:156px;bottom:240px}
 [data-style=sangreazul] .side-bloom{width:44px;height:44px;left:158px;bottom:240px}
 /* the big scenes of the new styles sit behind the Browse header; on other pages they step back */
-#decoBg{transition:opacity .4s}
+#decoBg{opacity:var(--deco-op,1);transition:opacity .4s}
+.hero-art{opacity:var(--deco-op,1)}
 :is([data-style=aguja],[data-style=encaje],[data-style=sangreazul],[data-style=grimm],[data-style=eclipse]):not([data-page=explore]) #decoBg{opacity:.32}
 /* Corsair/Silk: the floating ship layer (rocked by the ambient canvas) and its calm-mode fallback */
-.ship-layer{position:absolute;z-index:1;pointer-events:none}
+.ship-layer{position:absolute;z-index:0;pointer-events:none}
 html:not(.calm) .static-sea{display:none}
 html.calm .ship-layer{display:none}
 html:not([data-page=explore]) .ship-layer{display:none}
 .ship-layer .ship{position:absolute;top:0;will-change:transform;transform-origin:50% 90%}
 .ship-layer .swell{position:absolute;inset:0;width:100%;height:100%}
-/* During a theme/style reveal the sea is its own live group: it grows in with the circle when it
-   arrives, and when it leaves it keeps sailing outside the circle until the new theme reaches it. */
+/* Keep the sea inside #decoBg/root during view transitions so it never paints above main UI text/controls. */
 @property --hole{syntax:'<length>';inherits:false;initial-value:0px}
-html.theming .ship-layer{view-transition-name:sea}
 ::view-transition-group(sea){animation:none}
 ::view-transition-old(sea){display:none}
-::view-transition-new(sea){animation:vtRevealSea var(--fx-dur,780ms) cubic-bezier(.65,0,.35,1) both}
-html.sea-out::view-transition-new(sea){animation:vtHideSea var(--fx-dur,780ms) cubic-bezier(.65,0,.35,1) both;-webkit-mask-image:radial-gradient(circle at var(--sea-x) var(--sea-y),transparent var(--hole),#000 calc(var(--hole) + .5px));mask-image:radial-gradient(circle at var(--sea-x) var(--sea-y),transparent var(--hole),#000 calc(var(--hole) + .5px))}
-@keyframes vtRevealSea{from{clip-path:circle(0px at var(--sea-x) var(--sea-y))}to{clip-path:circle(var(--fx-r) at var(--sea-x) var(--sea-y))}}
-@keyframes vtHideSea{from{--hole:0px}to{--hole:var(--fx-r)}}
+::view-transition-new(sea){display:none}
 
 /* ---------------------------------------------------------------- GRIMM (the troupe master: gallant in Silk, nightmare in the Void) */
 [data-style=grimm][data-theme=silk]{--bg:#f7efe6;--bg-2:#f1e5d8;--surface:rgba(255,250,244,.88);--surface-solid:#fffaf4;--raised:#fff;--hover:#f6ebe0;--active:#efe0d2;--line:rgba(120,30,40,.12);--line-2:rgba(120,30,40,.2);--text:#24161a;--text-2:#6f5459;--text-3:#a08a8e}
@@ -215,3 +211,70 @@ html.sea-out::view-transition-new(sea){animation:vtHideSea var(--fx-dur,780ms) c
 [data-style=eclipse] .hero h1::after{width:40px;height:2px;background:#d4af5f}
 [data-style=eclipse][data-theme=void] .hero h1::after{background:#f4f0ff}
 [data-style=eclipse] .side-bloom{width:40px;height:40px;left:160px;bottom:244px}
+
+/* =====================================================================
+   Loomfly 2.0: Bind global --hornet accent & button colors to active style
+   Keeps each style's shape/aspect while unifying its color scheme everywhere.
+   ===================================================================== */
+[data-style]{
+  --hornet:var(--t-c);
+  --hornet-hi:var(--t-hi);
+  --hornet-deep:color-mix(in srgb,var(--t-c) 72%,#000);
+  --hornet-soft:var(--t-soft);
+  --hornet-line:color-mix(in srgb,var(--t-c) 46%,transparent);
+  --hornet-glow:0 0 22px -6px color-mix(in srgb,var(--t-c) 65%,transparent);
+}
+
+/* Ensure all primary buttons & play buttons keep their style shape but adopt the active color scheme */
+[data-style] .btn-primary,
+[data-style] .btn-play{
+  background:linear-gradient(135deg,var(--t-hi),var(--t-c))!important;
+  color:var(--t-btn-fg)!important;
+  border-color:transparent!important;
+  box-shadow:0 8px 20px -8px var(--t-c)!important;
+}
+[data-style] .btn-primary:hover,
+[data-style] .btn-play:hover{
+  filter:brightness(1.06);
+}
+[data-style] .btn-secondary{
+  border-color:color-mix(in srgb,var(--t-c) 34%,var(--line))!important;
+}
+[data-style] .btn-secondary:hover{
+  background:var(--t-soft)!important;
+  border-color:color-mix(in srgb,var(--t-c) 56%,transparent)!important;
+  color:var(--text)!important;
+}
+[data-style] .switch:checked{
+  background:var(--t-soft)!important;
+  border-color:color-mix(in srgb,var(--t-c) 60%,transparent)!important;
+  box-shadow:0 0 12px -4px var(--t-c)!important;
+}
+[data-style] .cat.on{
+  background:var(--t-soft)!important;
+  color:var(--t-hi)!important;
+  border-color:color-mix(in srgb,var(--t-c) 36%,transparent)!important;
+}
+[data-style] .tabs button.on{
+  color:var(--t-hi)!important;
+  border-bottom-color:var(--t-hi)!important;
+}
+[data-style] .progress>div{
+  background:linear-gradient(90deg,var(--t-c),var(--t-hi))!important;
+}
+[data-style] .section-title .ornament{
+  background:transparent!important;
+  box-shadow:none!important;
+}
+[data-style] .seg button.on{
+  background:var(--t-soft)!important;
+  color:var(--t-hi)!important;
+}
+[data-style] .badge.accent{
+  background:var(--t-soft)!important;
+  color:var(--t-hi)!important;
+}
+[data-style] .rank{
+  background:linear-gradient(135deg,var(--t-hi),var(--t-c))!important;
+  color:var(--t-btn-fg)!important;
+}

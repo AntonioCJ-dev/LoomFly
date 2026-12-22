@@ -5,12 +5,12 @@
 <h1 align="center">Loomfly</h1>
 
 <p align="center">
-  Gestor de mods para <b>Hollow Knight: Silksong</b>, al estilo de Lumafly.<br>
-  Explora e instala mods de Thunderstore con un clic; las dependencias, los perfiles y las actualizaciones se gestionan solos.
+  Gestor de mods para <b>Hollow Knight</b> y <b>Hollow Knight: Silksong</b>, al estilo de Lumafly.<br>
+  Explora e instala mods con un clic; las dependencias, los perfiles y las actualizaciones se gestionan solos.
 </p>
 
 <p align="center">
-  <a href="../../releases/latest"><b>Descargar para Windows</b></a> ·
+  <a href="../../releases/latest"><b>Descargar</b></a> (Windows, macOS, Linux) ·
   <a href="README.md">English</a>
 </p>
 
@@ -18,47 +18,70 @@
 
 ## Funciones
 
-- **Todos los mods de Silksong en Thunderstore**: búsqueda, categorías, orden, destacados y una ficha con la descripción, los cambios, todas las versiones y las dependencias en ambos sentidos.
-- **Instalación en un clic** con resolución de dependencias. BepInEx (el cargador de mods) se instala solo con el primer mod.
+- **Dos juegos en un solo sitio**: los mods de *Hollow Knight: Silksong* de Thunderstore (con BepInEx) y los de *Hollow Knight* de la lista ModLinks de la comunidad (con el Modding API). Se cambia de juego desde la barra lateral y cada uno guarda sus mods, perfiles y ajustes.
+- **Todos los mods**: búsqueda, categorías, orden, destacados y una ficha con la descripción, los cambios, las versiones y las dependencias en ambos sentidos.
+- **Instalación en un clic** con resolución de dependencias. El cargador de mods (BepInEx o el Modding API) se instala solo con el primer mod.
 - **Activar y desactivar mods sin desinstalarlos.** Al activar un mod se activa lo que necesita; al desactivarlo o quitarlo, avisa si otros dependen de él.
-- **Actualizaciones** de los mods y de BepInEx, una a una o todas a la vez, y limpieza de dependencias sin usar.
+- **Actualizaciones** de los mods y del cargador, una a una o todas a la vez, y limpieza de dependencias sin usar.
 - **Instalar desde archivo**: arrastra un `.zip` o `.dll` (por ejemplo de Nexus Mods) a la ventana.
-- **Perfiles** para cambiar entre grupos de mods. Se comparten con un código que también funciona en **r2modman** y **Gale**, o como archivo `.r2z`.
+- **Perfiles** para cambiar entre grupos de mods. Se comparten con un código (en Silksong también funciona en **r2modman** y **Gale**) o como archivo `.r2z`.
 - **Modo vanilla**: juega sin mods sin desinstalar nada.
-- **Editor de configuración** de los `.cfg` de BepInEx con interruptores, desplegables y deslizadores (o como texto). Guarda una copia antes de escribir.
-- **Registros** de BepInEx y de Unity en directo, con filtros de avisos y errores.
-- **Botón «Install with Mod Manager»** de la web de Thunderstore (opcional).
-- **Dos temas y dos estilos**: *Seda* (claro) y *Vacío* (oscuro), cada uno en uno de cinco estilos —*Flor* (por defecto), *Abismo*, *Aguja*, *Encaje* y *Corsario*— con su propia decoración y controles, y transición animada. Los efectos de ambiente se pueden desactivar en PC lentos.
+- **Editor de configuración** de los `.cfg` y `.json` de los mods con interruptores, desplegables y deslizadores (o como texto). Guarda una copia antes de escribir.
+- **Registros** del cargador y de Unity en directo, con filtros de avisos y errores.
+- **Dos temas y siete estilos**: *Seda* (claro) y *Vacío* (oscuro), cada uno en uno de siete estilos —*Flor* (por defecto), *Abismo*, *Aguja*, *Encaje*, *Corsario*, *Grimm* y *Eclipse*— con su propia decoración, controles y barras de desplazamiento, y transición animada. Los efectos de ambiente se pueden desactivar en PC lentos.
 - **10 idiomas**: los mismos en los que salió Silksong.
+- **Windows, macOS y Linux**, con las versiones de Steam, GOG y Xbox de los juegos, y también Proton, Heroic y Lutris en Linux.
 - **Cualquier pantalla**: desde ventanas de 640×400 hasta 4K y ultrapanorámicas 21:9 / 32:9. Recuerda el tamaño y la posición de la ventana.
+
+| Tema Seda | Ficha de un mod |
+|---|---|
+| ![Tema Seda](docs/screenshot-silk.jpg) | ![Ficha de un mod](docs/screenshot-detail.jpg) |
+| **Mods instalados** | **Perfiles** |
+| ![Mods instalados](docs/screenshot-installed.jpg) | ![Perfiles](docs/screenshot-profiles.jpg) |
+| **Hollow Knight, estilo Grimm** | |
+| ![Mods de Hollow Knight con el estilo Grimm](docs/screenshot-hollowknight.jpg) | |
 
 ## Instalación
 
+### Windows
+
 1. Descarga `Loomfly.exe` de la [última versión](../../releases/latest). Es un único archivo portable, sin instalador.
-2. Ábrelo. Loomfly busca el juego en Steam, GOG y la aplicación de Xbox; si no lo encuentra, elige `Hollow Knight Silksong.exe`.
+2. Ábrelo. Loomfly busca los juegos en Steam, GOG y la aplicación de Xbox; si no encuentra alguno, elige tú su carpeta o su ejecutable.
 3. Instala un mod y pulsa **Jugar**.
 
 **Requisitos:** Windows 10 u 11 con [Microsoft Edge WebView2](https://developer.microsoft.com/microsoft-edge/webview2/) (viene con Windows; si faltara, Loomfly se abre en el navegador).
 
-**«Windows protegió su PC»:** el ejecutable no está firmado, así que SmartScreen puede avisar la primera vez: pulsa *Más información → Ejecutar de todas formas*. Cada versión la compila GitHub Actions a partir del código de este repositorio y se publica con su suma SHA-256.
+**«Windows protegió su PC»:** el ejecutable no está firmado, así que SmartScreen puede avisar la primera vez: pulsa *Más información → Ejecutar de todas formas*. Cada versión la compila GitHub Actions a partir del código de este repositorio y se publica con sus sumas SHA-256.
+
+### macOS y Linux
+
+Descarga `Loomfly-macos-arm64.zip` (Apple Silicon) o `Loomfly-macos-amd64.zip` (Intel), o `Loomfly-linux-amd64.tar.gz` / `Loomfly-linux-arm64.tar.gz`.
+
+- **macOS:** descomprime y mueve **Loomfly.app** a Aplicaciones. No está notarizada por Apple, así que la primera vez haz clic derecho y elige *Abrir*. Si macOS dice que está dañada, ejecuta una vez `xattr -cr /Applications/Loomfly.app`.
+- **Linux:** extrae y ejecuta `./Loomfly`, o `./install.sh` para añadirlo al menú de aplicaciones.
+- Loomfly se abre en su propia ventana si tienes Chrome, Edge, Brave, Chromium o Vivaldi; si no, en tu navegador. Al cerrar la ventana se cierra.
+- Encuentra los juegos en Steam (también Flatpak, Snap y todas las bibliotecas), Heroic, Lutris y `/Applications`; si no, elige la carpeta con el explorador de carpetas de Loomfly.
+- **Silksong, versión nativa de Linux/macOS:** Loomfly arranca el juego con `run_bepinex.sh` de BepInEx. Para iniciarlo con mods también desde Steam, pon en las opciones de lanzamiento `./run_bepinex.sh %command%`.
+- **Silksong con Proton/Wine:** pon en las opciones de lanzamiento `WINEDLLOVERRIDES="winhttp=n,b" %command%` (Loomfly también lo indica). Hollow Knight no necesita nada más.
 
 ### Dónde guarda las cosas
 
-| Qué | Dónde |
-|---|---|
-| Mods | `<juego>\BepInEx\plugins\<Autor-Mod>\` (igual que r2modman y Gale) |
-| Mods desactivados | `<juego>\BepInEx\loomfly_disabled\` |
-| Registro de mods instalados | `<juego>\BepInEx\loomfly-state.json` |
-| Ajustes, perfiles y caché de descargas | `%APPDATA%\Loomfly\` |
+| Qué | Silksong | Hollow Knight |
+|---|---|---|
+| Mods | `<juego>/BepInEx/plugins/<Autor-Mod>/` (igual que r2modman y Gale) | `<juego>/hollow_knight_Data/Managed/Mods/<Mod>/` (igual que Scarab y Lumafly) |
+| Mods desactivados | `<juego>/BepInEx/loomfly_disabled/` | `…/Mods/Disabled/` |
+| Registro de mods instalados | `<juego>/BepInEx/loomfly-state.json` | `…/Mods/loomfly-state.json` |
 
-Para dejar el juego limpio: **Ajustes → Zona peligrosa → Quitar todo el modding**. Las partidas y los perfiles no se tocan.
+Los ajustes, perfiles y la caché de descargas están en `%APPDATA%\Loomfly` en Windows, `~/Library/Application Support/Loomfly` en macOS y `~/.config/Loomfly` en Linux.
+
+Para dejar un juego limpio: **Ajustes → Zona peligrosa → Quitar todo el modding**. Las partidas y los perfiles no se tocan.
 
 ## Compilar, traducir y publicar versiones
 
 Las instrucciones completas están en el [README en inglés](README.md#building-from-source). En resumen:
 
-- **Compilar:** Go 1.26 o posterior y los tres comandos de la sección *Building from source*. Funciona desde Windows, Linux o macOS.
-- **Publicar una versión:** `git tag v1.0.0` y `git push origin v1.0.0`. GitHub compila `Loomfly.exe` y crea la versión automáticamente.
+- **Compilar:** Go 1.26 o posterior y los comandos de la sección *Building from source*. Se compila para los tres sistemas desde Windows, Linux o macOS.
+- **Publicar una versión:** `git tag v2.1.0` y `git push origin v2.1.0`. GitHub compila las descargas de Windows, macOS y Linux y crea la versión automáticamente.
 - **Traducir:** los textos están en `web/locales/` y `i18n_backend.go`; `node scripts/check-i18n.js` comprueba que no falte nada.
 
 ## Licencia

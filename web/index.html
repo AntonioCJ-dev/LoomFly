@@ -12,9 +12,9 @@ try {
   var d = document.documentElement;
   d.dataset.theme = localStorage.getItem('loomfly-theme') || 'void';
   d.lang = localStorage.getItem('loomfly-lang') || 'en';
-  d.dataset.style = localStorage.getItem('loomfly-style') || 'flor';
+  d.dataset.style = localStorage.getItem('loomfly-style') || 'aguja';
   if (localStorage.getItem('loomfly-calm') === '1') d.classList.add('calm');
-} catch (e) { document.documentElement.dataset.theme = 'void'; document.documentElement.dataset.style = 'flor'; }
+} catch (e) { document.documentElement.dataset.theme = 'void'; document.documentElement.dataset.style = 'aguja'; }
 </script>
 <style>
 /* Loading screen: same colour and centred logo as the native window, so start-up is one calm frame */
@@ -33,11 +33,21 @@ try {
   <!-- ============ Sidebar ============ -->
   <aside class="sidebar">
     <div class="brand">
-      <img src="icon.svg" alt="" class="brand-logo">
-      <div class="brand-text"><span class="brand-name">Loomfly</span><span class="brand-sub">Silksong</span></div>
+      <svg class="brand-logo app-icon-svg" viewBox="0 0 64 64" aria-hidden="true">
+        <defs><linearGradient id="lfIconG1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--t-hi)"/><stop offset="1" style="stop-color:var(--t-c)"/></linearGradient></defs>
+        <rect width="64" height="64" rx="15" fill="url(#lfIconG1)"/>
+        <rect x="0.75" y="0.75" width="62.5" height="62.5" rx="14.25" fill="none" stroke="var(--t-btn-fg)" stroke-opacity=".14" stroke-width="1.5"/>
+        <path d="M15 49c6-1 9-7 15-7s7 5 13 5 6-4 7-6" fill="none" stroke="var(--t-btn-fg)" stroke-opacity=".55" stroke-width="3" stroke-linecap="round"/>
+        <path d="M47 13 18 45" stroke="var(--t-btn-fg)" stroke-width="5" stroke-linecap="round"/>
+        <ellipse cx="43.6" cy="16.8" rx="1.6" ry="3.6" transform="rotate(42 43.6 16.8)" style="fill:var(--t-c)"/>
+      </svg>
+      <div class="brand-text"><span class="brand-name">Loomfly <small class="brand-ver" id="brandVer">2.1</small></span><span class="brand-sub" id="brandSub">Silksong</span></div>
     </div>
-    <div class="theme-switch" role="radiogroup" data-i18n-aria="theme.label">
-      <span class="theme-knob" aria-hidden="true"></span>
+    <div class="game-switch seg seg-full" role="radiogroup" aria-label="Game">
+      <button role="radio" data-game-set="silksong" class="on" title="Hollow Knight: Silksong"><span class="gs-full">Silksong</span><span class="gs-short">SS</span></button>
+      <button role="radio" data-game-set="hollowknight" title="Hollow Knight"><span class="gs-full">Hollow Knight</span><span class="gs-short">HK</span></button>
+    </div>
+    <div class="theme-switch seg seg-full" role="radiogroup" data-i18n-aria="theme.label">
       <button role="radio" data-theme-set="silk" data-i18n-title="theme.silkTip"><i data-ic="silk"></i><span data-i18n="theme.silk"></span></button>
       <button role="radio" data-theme-set="void" data-i18n-title="theme.voidTip"><i data-ic="void"></i><span data-i18n="theme.void"></span></button>
     </div>
@@ -63,9 +73,16 @@ try {
     <div class="launch">
       <div class="launch-card">
         <div class="launch-top">
-          <div class="cover" aria-hidden="true"><img src="icon.svg" alt=""></div>
+          <div class="cover" aria-hidden="true"><svg class="app-icon-svg" viewBox="0 0 64 64" style="width:100%;height:100%;display:block">
+            <defs><linearGradient id="lfIconG2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--t-hi)"/><stop offset="1" style="stop-color:var(--t-c)"/></linearGradient></defs>
+            <rect width="64" height="64" rx="15" fill="url(#lfIconG2)"/>
+            <rect x="0.75" y="0.75" width="62.5" height="62.5" rx="14.25" fill="none" stroke="var(--t-btn-fg)" stroke-opacity=".14" stroke-width="1.5"/>
+            <path d="M15 49c6-1 9-7 15-7s7 5 13 5 6-4 7-6" fill="none" stroke="var(--t-btn-fg)" stroke-opacity=".55" stroke-width="3" stroke-linecap="round"/>
+            <path d="M47 13 18 45" stroke="var(--t-btn-fg)" stroke-width="5" stroke-linecap="round"/>
+            <ellipse cx="43.6" cy="16.8" rx="1.6" ry="3.6" transform="rotate(42 43.6 16.8)" style="fill:var(--t-c)"/>
+          </svg></div>
           <div class="launch-meta">
-            <strong>Hollow Knight: Silksong</strong>
+            <strong id="launchGameTitle">Hollow Knight: Silksong</strong>
             <span id="gameStatus" class="status"></span>
           </div>
         </div>
@@ -101,15 +118,21 @@ try {
         <button class="btn btn-ghost btn-icon hero-refresh" id="refreshCatalog" data-i18n-title="explore.refresh"><i data-ic="refresh"></i></button>
       </section>
       <div id="onboarding"></div>
+      <div class="callout subtle hidden platform-note"></div>
       <section id="featured" class="featured"></section>
       <div class="toolbar toolbar-explore">
         <h2 class="section-title"><span class="ornament"></span><span data-i18n="explore.catalog"></span></h2>
-        <label class="select-wrap"><span class="muted" data-i18n="explore.sortBy"></span>
+        <label class="select-wrap"><span class="muted sort-label" data-i18n="explore.sortBy"></span>
+          <span class="hk-info-wrap hidden" id="hkSortInfo" tabindex="0" aria-label="Info">
+            <span class="hk-info-dot">i</span>
+            <span class="hk-info-tip" role="tooltip" data-i18n-html="hk.sortTip"></span>
+          </span>
           <select id="sort">
             <option value="downloads" data-i18n="sort.downloads"></option>
             <option value="rating" data-i18n="sort.rating"></option>
             <option value="updated" data-i18n="sort.updated"></option>
             <option value="created" data-i18n="sort.created"></option>
+            <option value="dependants" data-i18n="hk.sortDependants"></option>
             <option value="name" data-i18n="sort.name"></option>
           </select>
         </label>
@@ -152,6 +175,7 @@ try {
         <div class="seg seg-scroll" id="instFilter" role="tablist"></div>
         <label class="search search-sm"><i data-ic="search"></i><input id="searchInstalled" type="search" data-i18n-placeholder="common.filter" autocomplete="off"></label>
       </div>
+      <div class="callout subtle hidden platform-note"></div>
       <div id="orphanNote" class="callout hidden"></div>
       <div class="table" id="installedTable"></div>
       <div id="unmanagedNote" class="callout subtle hidden"></div>
@@ -211,7 +235,7 @@ try {
         </div>
       </header>
       <div class="toolbar">
-        <div class="seg" role="group"><button data-log="bepinex" class="on">BepInEx</button><button data-log="player">Unity</button></div>
+        <div class="seg" role="group"><button data-log="bepinex" id="logTabPrimary" class="on">BepInEx</button><button data-log="player">Unity</button></div>
         <div class="seg" role="group"><button data-level="all" class="on" data-i18n="logs.all"></button><button data-level="warn" data-i18n="logs.warnings"></button><button data-level="error" data-i18n="logs.errors"></button></div>
         <span class="live"><span class="pulse"></span><span data-i18n="logs.live"></span></span>
       </div>
@@ -250,8 +274,23 @@ try {
             <div class="field-ctl"><select id="setLaunch"><option value="auto" data-i18n="settings.launchAuto"></option><option value="steam">Steam</option><option value="direct" data-i18n="settings.launchExe"></option></select></div>
           </div>
           <div class="field">
-            <div class="field-text"><strong>BepInEx</strong><span class="muted" id="setLoader"></span></div>
+            <div class="field-text"><strong id="setLoaderName">BepInEx</strong><span class="muted" id="setLoader"></span></div>
             <div class="field-ctl"><button class="btn btn-secondary" id="reinstallLoader" data-i18n="settings.reinstall"></button></div>
+          </div>
+        </section>
+        <section class="panel" id="gamesPanel">
+          <h2 data-i18n="settings.allGames"></h2>
+          <div id="gamesConfigList" class="games-cfg-list"></div>
+          <div class="field field-col" id="hkSourcesBox">
+            <div class="field-text"><strong data-i18n="settings.hkSources"></strong><span class="muted" data-i18n="settings.hkSourcesHint"></span></div>
+            <div class="hk-sources-grid">
+              <label class="hk-src-field"><span class="muted small">ModLinks.xml</span><input id="setModLinksURL" type="url" spellcheck="false" placeholder="https://raw.githubusercontent.com/hk-modding/modlinks/main/ModLinks.xml"></label>
+              <label class="hk-src-field"><span class="muted small">ApiLinks.xml</span><input id="setApiLinksURL" type="url" spellcheck="false" placeholder="https://raw.githubusercontent.com/hk-modding/modlinks/main/ApiLinks.xml"></label>
+              <div class="hk-src-actions">
+                <button class="btn btn-secondary btn-sm" id="saveHkSources" data-i18n="common.save"></button>
+                <button class="btn btn-ghost btn-sm" id="resetHkSources" data-i18n="settings.resetDefaults"></button>
+              </div>
+            </div>
           </div>
         </section>
         <section class="panel">

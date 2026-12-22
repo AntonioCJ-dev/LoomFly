@@ -145,6 +145,14 @@ func runWindow(url string, s *Server) {
 		return
 	}
 	defer wv.Destroy()
+	// Keep the native background in the current theme's colour (visible for a frame while resizing).
+	if bg, ok := wv.(interface{ SetBackground(uint32) }); ok {
+		s.onLook.Store(func(theme, style string) {
+			c := splashColor(theme, style)
+			wv.Dispatch(func() { bg.SetBackground(c) })
+		})
+		defer s.onLook.Store(func(string, string) {})
+	}
 	hwnd := uintptr(wv.Window())
 
 	// Minimum size uses the window's real DPI when available (per-monitor aware).

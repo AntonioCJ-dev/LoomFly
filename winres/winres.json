@@ -5,8 +5,8 @@
   "RT_MANIFEST": {
     "#1": {
       "0409": {
-        "identity": { "name": "Loomfly", "version": "1.0.0.0" },
-        "description": "Loomfly - Gestor de mods de Hollow Knight: Silksong",
+        "identity": { "name": "Loomfly", "version": "2.1.0.0" },
+        "description": "Loomfly 2.0 - Gestor de mods de Hollow Knight & Silksong",
         "minimum-os": "win7",
         "execution-level": "as invoker",
         "ui-access": false,
@@ -27,17 +27,17 @@
   "RT_VERSION": {
     "#1": {
       "0000": {
-        "fixed": { "file_version": "1.0.0.0", "product_version": "1.0.0.0" },
+        "fixed": { "file_version": "2.1.0.0", "product_version": "2.1.0.0" },
         "info": {
           "0409": {
             "CompanyName": "Loomfly",
-            "FileDescription": "Loomfly - Gestor de mods de Hollow Knight: Silksong",
-            "FileVersion": "1.0.0",
+            "FileDescription": "Loomfly 2.0 - Gestor de mods de Hollow Knight & Silksong",
+            "FileVersion": "2.1.0",
             "InternalName": "Loomfly",
             "LegalCopyright": "MIT",
             "OriginalFilename": "Loomfly.exe",
-            "ProductName": "Loomfly",
-            "ProductVersion": "1.0.0"
+            "ProductName": "Loomfly 2.0",
+            "ProductVersion": "2.1.0"
           }
         }
       }

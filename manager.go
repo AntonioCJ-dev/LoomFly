@@ -23,18 +23,25 @@ import (
 // ---------------------------------------------------------------- types
 
 type Settings struct {
-	GamePath             string `json:"gamePath"`
-	LaunchMode           string `json:"launchMode"` // auto | steam | direct
-	ShowNSFW             bool   `json:"showNSFW"`
-	ShowDeprecated       bool   `json:"showDeprecated"`
-	ProtocolHandler      bool   `json:"protocolHandler"`
-	RemoveConfigOnRemove bool   `json:"removeConfigOnRemove"`
-	AutoRefresh          bool   `json:"autoRefresh"`
-	ActiveProfile        string `json:"activeProfile"`
-	Accent               string `json:"accent"`
-	Theme                string `json:"theme"`
-	Language             string `json:"language"`
-	Style                string `json:"style"`
+	ActiveGame           string            `json:"activeGame"`
+	GamePath             string            `json:"gamePath"`
+	GamePaths            map[string]string `json:"gamePaths,omitempty"`
+	LaunchMode           string            `json:"launchMode"` // auto | steam | direct
+	LaunchModes          map[string]string `json:"launchModes,omitempty"`
+	ShowNSFW             bool              `json:"showNSFW"`
+	ShowDeprecated       bool              `json:"showDeprecated"`
+	ProtocolHandler      bool              `json:"protocolHandler"`
+	RemoveConfigOnRemove bool              `json:"removeConfigOnRemove"`
+	AutoRefresh          bool              `json:"autoRefresh"`
+	ActiveProfile        string            `json:"activeProfile"`
+	ActiveProfiles       map[string]string `json:"activeProfiles,omitempty"`
+	ModLinksURL          string            `json:"modLinksUrl,omitempty"`
+	ApiLinksURL          string            `json:"apiLinksUrl,omitempty"`
+	SetupDone            bool              `json:"setupDone,omitempty"`
+	Accent               string            `json:"accent"`
+	Theme                string            `json:"theme"`
+	Language             string            `json:"language"`
+	Style                string            `json:"style"`
 }
 
 type ModRecord struct {
@@ -67,7 +74,8 @@ type GameState struct {
 
 type Profile struct {
 	Name    string    `json:"name"`
-	Mods    []string  `json:"mods"` // full names
+	Game    string    `json:"game,omitempty"` // "" treated as silksong
+	Mods    []string  `json:"mods"`           // full names
 	Created time.Time `json:"created"`
 }
 
@@ -89,6 +97,7 @@ type Manager struct {
 	state    GameState
 	profiles []Profile
 	cat      *Catalog
+	cats     map[string]*Catalog
 	client   *http.Client
 
 	taskMu sync.Mutex
@@ -100,27 +109,65 @@ type Manager struct {
 func NewManager(dataDir string) *Manager {
 	m := &Manager{
 		dataDir: dataDir,
-		cat:     NewCatalog(dataDir),
+		cats:    map[string]*Catalog{},
 		client:  &http.Client{Transport: &http.Transport{Proxy: http.ProxyFromEnvironment, ResponseHeaderTimeout: 60 * time.Second, IdleConnTimeout: 90 * time.Second}},
 		settings: Settings{
-			LaunchMode:  "auto",
-			AutoRefresh: true,
-			Accent:      "crimson",
-			Theme:       "void",
-			Language:    "en",
-			Style:       "flor",
+			ActiveGame:     GameSilksong,
+			GamePaths:      map[string]string{},
+			LaunchModes:    map[string]string{},
+			ActiveProfiles: map[string]string{},
+			LaunchMode:     "auto",
+			AutoRefresh:    true,
+			Accent:         "crimson",
+			Theme:          "void",
+			Language:       "en",
+			Style:          "aguja",
 		},
 	}
-	m.cat.tr = m.Lerr
 	_ = os.MkdirAll(dataDir, 0o755)
 	readJSON(filepath.Join(dataDir, "settings.json"), &m.settings)
 	readJSON(filepath.Join(dataDir, "profiles.json"), &m.profiles)
-	_ = m.cat.LoadCache()
-	if m.settings.GamePath == "" {
-		if c := DetectGamePaths(); len(c) > 0 {
-			m.settings.GamePath = c[0]
-			m.saveSettings()
+	if m.settings.GamePaths == nil {
+		m.settings.GamePaths = map[string]string{}
+	}
+	if m.settings.LaunchModes == nil {
+		m.settings.LaunchModes = map[string]string{}
+	}
+	if m.settings.ActiveProfiles == nil {
+		m.settings.ActiveProfiles = map[string]string{}
+	}
+	// Migrate legacy single-game fields.
+	if m.settings.GamePath != "" && m.settings.GamePaths[GameSilksong] == "" {
+		m.settings.GamePaths[GameSilksong] = m.settings.GamePath
+	}
+	if m.settings.ActiveProfile != "" && m.settings.ActiveProfiles[GameSilksong] == "" {
+		m.settings.ActiveProfiles[GameSilksong] = m.settings.ActiveProfile
+	}
+	if !ValidGameID(m.settings.ActiveGame) {
+		m.settings.ActiveGame = GameSilksong
+	}
+	// Initialize per-game catalogs.
+	for _, g := range builtinGames {
+		c := NewCatalogForGame(dataDir, g.ID, g.Backend, m.effectiveCatalogURL(g.ID), m.effectiveApiLinksURL(g.ID))
+		c.tr = m.Lerr
+		_ = c.LoadCache()
+		m.cats[g.ID] = c
+	}
+	m.cat = m.cats[m.activeGameID()]
+	// Auto-detect missing game paths for all supported games.
+	dirty := false
+	for _, g := range builtinGames {
+		if m.settings.GamePaths[g.ID] == "" {
+			if c := DetectGamePathsFor(g.ID); len(c) > 0 {
+				m.settings.GamePaths[g.ID] = c[0]
+				dirty = true
+			}
 		}
+	}
+	m.settings.GamePath = m.gamePathFor(m.activeGameID())
+	m.settings.ActiveProfile = m.activeProfileFor(m.activeGameID())
+	if dirty {
+		m.saveSettings()
 	}
 	m.loadState()
 	return m
@@ -158,6 +205,9 @@ func (m *Manager) stateFile() string {
 	if g == "" {
 		return ""
 	}
+	if m.isHK() {
+		return filepath.Join(hkModsDir(g), "loomfly-state.json")
+	}
 	return filepath.Join(g, "BepInEx", "loomfly-state.json")
 }
 
@@ -193,8 +243,11 @@ func (m *Manager) saveState() {
 	if m.settings.GamePath == "" {
 		return
 	}
-	bep := filepath.Join(m.settings.GamePath, "BepInEx")
-	if st, err := os.Stat(bep); err == nil && st.IsDir() {
+	baseDir := filepath.Join(m.settings.GamePath, "BepInEx")
+	if m.isHK() {
+		baseDir = hkModsDir(m.settings.GamePath)
+	}
+	if st, err := os.Stat(baseDir); err == nil && st.IsDir() {
 		if writeJSON(m.stateFile(), m.state) == nil {
 			_ = os.Remove(m.fallbackStateFile())
 			return
@@ -206,7 +259,12 @@ func (m *Manager) saveState() {
 // reconcile brings the recorded state in line with what is on disk.
 func (m *Manager) reconcile() {
 	g := m.settings.GamePath
-	hasLoader := fileExists(filepath.Join(g, "winhttp.dll")) && dirExists(filepath.Join(g, "BepInEx", "core"))
+	hasLoader := false
+	if m.isHK() {
+		hasLoader = m.hkHasLoader()
+	} else {
+		hasLoader = fileExists(filepath.Join(g, "winhttp.dll")) && dirExists(filepath.Join(g, "BepInEx", "core"))
+	}
 	if !hasLoader {
 		m.state.Loader = nil
 	} else if m.state.Loader == nil {
@@ -295,8 +353,12 @@ func (m *Manager) run(title string, fn func() error) error {
 func fileExists(p string) bool { st, err := os.Stat(p); return err == nil && !st.IsDir() }
 func dirExists(p string) bool  { st, err := os.Stat(p); return err == nil && st.IsDir() }
 
-// FindGameExe returns the game executable inside a folder, or "".
-func FindGameExe(dir string) string {
+// FindGameExe returns the Silksong executable inside a folder, or "".
+func FindGameExe(dir string) string { return FindGameExeFor(GameSilksong, dir) }
+
+// FindGameExeFor returns the specified game's executable inside a folder, or "".
+func FindGameExeFor(gameID, dir string) string {
+	cfg := GetGameConfig(gameID)
 	entries, err := os.ReadDir(dir)
 	if err != nil {
 		return ""
@@ -306,77 +368,148 @@ func FindGameExe(dir string) string {
 		n := e.Name()
 		low := strings.ToLower(n)
 		if e.IsDir() {
+			// macOS: the game is an .app bundle
+			if strings.HasSuffix(low, ".app") && dirExists(filepath.Join(dir, n, "Contents", "Resources", "Data", "Managed")) && nameMatchesGame(gameID, n) {
+				return filepath.Join(dir, n)
+			}
 			continue
 		}
-		if strings.HasSuffix(low, ".exe") && strings.Contains(low, "silksong") {
+		excluded := false
+		for _, ex := range cfg.ExeExclude {
+			if strings.Contains(low, ex) {
+				excluded = true
+				break
+			}
+		}
+		if excluded {
+			continue
+		}
+		matched := false
+		for _, kw := range cfg.ExeKeywords {
+			if strings.Contains(low, kw) {
+				matched = true
+				break
+			}
+		}
+		if matched && strings.HasSuffix(low, ".exe") {
 			return filepath.Join(dir, n)
 		}
-		if runtime.GOOS != "windows" && strings.Contains(low, "silksong") && (strings.HasSuffix(low, ".x86_64") || !strings.Contains(low, ".")) {
+		if runtime.GOOS != "windows" && matched && (strings.HasSuffix(low, ".x86_64") || !strings.Contains(low, ".")) {
 			fallback = filepath.Join(dir, n)
 		}
 	}
 	return fallback
 }
 
-func IsGameDir(dir string) bool {
+func IsGameDir(dir string) bool { return IsGameDirFor(GameSilksong, dir) }
+
+func IsGameDirFor(gameID, dir string) bool {
 	if dir == "" || !dirExists(dir) {
 		return false
 	}
-	if FindGameExe(dir) != "" {
+	if FindGameExeFor(gameID, dir) != "" {
 		return true
+	}
+	cfg := GetGameConfig(gameID)
+	if cfg.ID == GameHollowKnight {
+		return dirExists(filepath.Join(dir, "hollow_knight_Data", "Managed"))
 	}
 	entries, _ := os.ReadDir(dir)
 	for _, e := range entries {
 		if e.IsDir() && strings.HasSuffix(e.Name(), "_Data") && dirExists(filepath.Join(dir, e.Name(), "Managed")) {
-			return true
+			if strings.Contains(strings.ToLower(e.Name()), "silksong") {
+				return true
+			}
 		}
 	}
 	return false
 }
 
-var errNotGameFolder = errors.New("not a Hollow Knight: Silksong folder")
+var errNotGameFolder = errors.New("not a valid game folder")
 
-// NormalizeGamePath accepts the game folder or the .exe and returns the folder.
-func NormalizeGamePath(p string) (string, error) {
+// NormalizeGamePath accepts the Silksong folder or .exe and returns the folder.
+func NormalizeGamePath(p string) (string, error) { return NormalizeGamePathFor(GameSilksong, p) }
+
+// NormalizeGamePathFor accepts the game folder or .exe for gameID and returns the folder.
+func NormalizeGamePathFor(gameID, p string) (string, error) {
 	p = strings.Trim(strings.TrimSpace(p), `"`)
 	if fileExists(p) {
 		p = filepath.Dir(p)
 	}
+	// A path inside or to a macOS .app bundle: the game folder is the one that holds the bundle.
+	if i := strings.Index(strings.ToLower(p), ".app"); i >= 0 && (len(p) == i+4 || p[i+4] == '/' || p[i+4] == '\\') {
+		p = filepath.Dir(p[:i+4])
+	}
 	// Xbox app installs keep the game in a "Content" subfolder.
-	if !IsGameDir(p) && IsGameDir(filepath.Join(p, "Content")) {
+	if !IsGameDirFor(gameID, p) && IsGameDirFor(gameID, filepath.Join(p, "Content")) {
 		p = filepath.Join(p, "Content")
 	}
-	if !IsGameDir(p) {
+	if !IsGameDirFor(gameID, p) {
 		return "", errNotGameFolder
 	}
 	return filepath.Clean(p), nil
 }
 
-func (m *Manager) SetGamePath(p string) error {
+func (m *Manager) SetGamePath(p string) error { return m.SetGamePathFor("", p) }
+
+func (m *Manager) SetGamePathFor(gameID, p string) error {
 	if !m.op.TryLock() {
 		return m.Lerr(nil, "busy")
 	}
 	defer m.op.Unlock()
-	np, err := NormalizeGamePath(p)
+	if gameID == "" || !ValidGameID(gameID) {
+		gameID = m.activeGameID()
+	} else {
+		gameID = GetGameConfig(gameID).ID
+	}
+	np, err := NormalizeGamePathFor(gameID, p)
 	if err != nil {
 		return m.Lerr(nil, "notGameFolder")
 	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	m.settings.GamePath = np
+	m.setGamePathField(gameID, np)
+	m.saveSettings()
+	if gameID == m.activeGameID() {
+		m.loadState()
+	}
+	return nil
+}
+
+// SwitchGame changes the active game between Silksong and Hollow Knight.
+func (m *Manager) SwitchGame(gameID string) error {
+	if !m.op.TryLock() {
+		return m.Lerr(nil, "busy")
+	}
+	defer m.op.Unlock()
+	if !ValidGameID(gameID) {
+		return m.Lerr(nil, "notGameFolder")
+	}
+	id := GetGameConfig(gameID).ID
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.settings.ActiveGame = id
+	m.settings.GamePath = m.gamePathFor(id)
+	m.settings.ActiveProfile = m.activeProfileFor(id)
+	if c, ok := m.cats[id]; ok {
+		m.cat = c
+	}
 	m.saveSettings()
 	m.loadState()
 	return nil
 }
 
 func (m *Manager) requireGame() error {
-	if !IsGameDir(m.settings.GamePath) {
+	if !IsGameDirFor(m.activeGameID(), m.settings.GamePath) {
 		return m.Lerr(nil, "noGameFolder")
 	}
 	return nil
 }
 
 func (m *Manager) disabledRoot() string {
+	if m.isHK() {
+		return hkDisabledDir(m.settings.GamePath)
+	}
 	return filepath.Join(m.settings.GamePath, "BepInEx", "loomfly_disabled")
 }
 
@@ -386,6 +519,14 @@ func isConfigFile(rel string) bool {
 
 // modFilePath returns where a recorded file currently lives on disk.
 func (m *Manager) modFilePath(r *ModRecord, rel string) string {
+	if m.isHK() {
+		if r.Enabled {
+			return filepath.Join(hkManagedDir(m.settings.GamePath), filepath.FromSlash(rel))
+		}
+		// rel is "Mods/<Folder>/..."
+		sub := strings.TrimPrefix(rel, "Mods/")
+		return filepath.Join(hkDisabledDir(m.settings.GamePath), filepath.FromSlash(sub))
+	}
 	if r.Enabled || isConfigFile(rel) {
 		return filepath.Join(m.settings.GamePath, filepath.FromSlash(rel))
 	}
@@ -533,6 +674,9 @@ func extractFile(zf *zip.File, dest string) error {
 	if err != nil {
 		return err
 	}
+	if cerr == nil && zf.Mode()&0o111 != 0 { // keep scripts and native binaries runnable (Linux/macOS)
+		_ = os.Chmod(dest, 0o755)
+	}
 	return cerr
 }
 
@@ -595,6 +739,9 @@ func (m *Manager) InstallLoader() error {
 }
 
 func (m *Manager) installLoader(force bool) error {
+	if m.isHK() {
+		return m.hkInstallLoader(force)
+	}
 	if err := m.requireGame(); err != nil {
 		return err
 	}
@@ -658,6 +805,9 @@ func (m *Manager) installLoader(force bool) error {
 		_ = os.MkdirAll(filepath.Join(m.settings.GamePath, "BepInEx", d), 0o755)
 	}
 	m.state.Loader = &LoaderRecord{Version: v.VersionNumber, Files: files, InstalledAt: time.Now()}
+	if err := prepareRunScript(m.activeGameID(), m.settings.GamePath, bepinexEnabled(m.settings.GamePath)); err != nil {
+		return m.Lerr(err, "writeFailedGame", runScript)
+	}
 	m.taskLog("%s", m.L("loaderInstalled", v.VersionNumber))
 	return nil
 }
@@ -670,6 +820,9 @@ var doorstopEnabledRe = regexp.MustCompile(`(?m)^(\s*enabled\s*=\s*)(true|false)
 
 // ModsActive reports whether the loader is installed and enabled.
 func (m *Manager) ModsActive() bool {
+	if m.isHK() {
+		return m.hkModsActive()
+	}
 	b, err := os.ReadFile(m.doorstopFile())
 	if err != nil {
 		return false
@@ -680,6 +833,9 @@ func (m *Manager) ModsActive() bool {
 
 func (m *Manager) SetModsActive(on bool) error {
 	return m.run(m.L(map[bool]string{true: "taskModsOn", false: "taskVanilla"}[on]), func() error {
+		if m.isHK() {
+			return m.hkSetModsActive(on)
+		}
 		if m.state.Loader == nil {
 			if !on {
 				return nil
@@ -705,13 +861,19 @@ func (m *Manager) SetModsActive(on bool) error {
 			sm := doorstopEnabledRe.FindSubmatch(s)
 			return append(append([]byte{}, sm[1]...), val...)
 		})
-		return os.WriteFile(m.doorstopFile(), out, 0o644)
+		if err := os.WriteFile(m.doorstopFile(), out, 0o644); err != nil {
+			return err
+		}
+		return prepareRunScript(m.activeGameID(), m.settings.GamePath, on) // Linux/macOS launcher script
 	})
 }
 
-// RemoveAllModding deletes BepInEx and every mod, leaving a vanilla game.
+// RemoveAllModding deletes the mod loader and every mod, leaving a vanilla game.
 func (m *Manager) RemoveAllModding() error {
 	return m.run(m.L("taskRemoveAll"), func() error {
+		if m.isHK() {
+			return m.hkRemoveAllModding()
+		}
 		g := m.settings.GamePath
 		if err := m.requireGame(); err != nil {
 			return err
@@ -831,6 +993,23 @@ func (m *Manager) install(fullName, version string, asDep bool) error {
 }
 
 func (m *Manager) installVersion(pkg *TSPackage, ver *TSVersion, asDep bool) error {
+	if m.isHK() {
+		build := gameBuild(GameHollowKnight, m.settings.GamePath)
+		url, sha := linkFor(ver.OSLinks, build, ver.DownloadURL, ver.SHA256)
+		ext := ".zip"
+		if strings.HasSuffix(strings.ToLower(url), ".dll") {
+			ext = ".dll"
+		}
+		zp := filepath.Join(m.dataDir, "cache", pkg.FullName+"-"+ver.VersionNumber+"-"+build+ext)
+		if err := m.download(url, zp, pkg.Name+" "+ver.VersionNumber); err != nil {
+			return err
+		}
+		if sha != "" && !verifyFileSHA256(zp, sha) {
+			_ = os.Remove(zp)
+			return m.Lerr(nil, "corruptPkg", pkg.Name)
+		}
+		return m.hkInstallModArchive(pkg, ver, zp, asDep)
+	}
 	zp := m.cachePath(pkg.FullName, ver.VersionNumber)
 	if err := m.download(ver.DownloadURL, zp, pkg.Name+" "+ver.VersionNumber); err != nil {
 		return err
@@ -890,6 +1069,9 @@ func (m *Manager) InstallLocal(fileName string, data []byte) error {
 		}
 		if err := m.installLoader(false); err != nil {
 			return err
+		}
+		if m.isHK() {
+			return m.hkInstallLocal(fileName, data)
 		}
 		base := strings.TrimSuffix(filepath.Base(fileName), filepath.Ext(fileName))
 		cleanBase := regexp.MustCompile(`[^A-Za-z0-9_.]+`).ReplaceAllString(base, "_")
@@ -1016,6 +1198,19 @@ func (m *Manager) installLocalZip(zr *zip.Reader, fullName string) ([]string, er
 // ---------------------------------------------------------------- remove / enable
 
 func (m *Manager) removeFiles(r *ModRecord, removeConfig bool) {
+	if m.isHK() {
+		dirs := map[string]bool{}
+		for _, f := range r.Files {
+			p := m.modFilePath(r, f)
+			_ = os.Remove(p)
+			dirs[filepath.Dir(p)] = true
+		}
+		stop := hkModsDir(m.settings.GamePath)
+		for d := range dirs {
+			removeEmptyDirs(d, stop)
+		}
+		return
+	}
 	dirs := map[string]bool{}
 	for _, f := range r.Files {
 		if isConfigFile(f) && !removeConfig {
@@ -1126,6 +1321,27 @@ func (m *Manager) RemoveOrphans() error {
 }
 
 func (m *Manager) moveFiles(r *ModRecord, enable bool) error {
+	if m.isHK() {
+		for _, f := range r.Files {
+			live := filepath.Join(hkManagedDir(m.settings.GamePath), filepath.FromSlash(f))
+			sub := strings.TrimPrefix(f, "Mods/")
+			stored := filepath.Join(hkDisabledDir(m.settings.GamePath), filepath.FromSlash(sub))
+			src, dst := live, stored
+			if enable {
+				src, dst = stored, live
+			}
+			if !fileExists(src) {
+				continue
+			}
+			_ = os.MkdirAll(filepath.Dir(dst), 0o755)
+			_ = os.Remove(dst)
+			if err := os.Rename(src, dst); err != nil {
+				return m.Lerr(err, "moveFailed", filepath.Base(f))
+			}
+			removeEmptyDirs(filepath.Dir(src), hkModsDir(m.settings.GamePath))
+		}
+		return nil
+	}
 	for _, f := range r.Files {
 		if isConfigFile(f) {
 			continue
@@ -1238,6 +1454,9 @@ func (m *Manager) updates() []UpdateInfo {
 func (m *Manager) LoaderUpdate() string {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
+	if m.isHK() {
+		return m.hkLoaderUpdate()
+	}
 	if m.state.Loader == nil || m.state.Loader.External {
 		return ""
 	}
@@ -1269,12 +1488,28 @@ func (m *Manager) UpdateAll() error {
 func (m *Manager) Profiles() []Profile {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
-	return append([]Profile(nil), m.profiles...)
+	cur := m.activeGameID()
+	out := []Profile{}
+	for _, p := range m.profiles {
+		g := p.Game
+		if g == "" {
+			g = GameSilksong
+		}
+		if g == cur {
+			out = append(out, p)
+		}
+	}
+	return out
 }
 
 func (m *Manager) profileIndex(name string) int {
+	cur := m.activeGameID()
 	for i, p := range m.profiles {
-		if strings.EqualFold(p.Name, name) {
+		g := p.Game
+		if g == "" {
+			g = GameSilksong
+		}
+		if g == cur && strings.EqualFold(p.Name, name) {
 			return i
 		}
 	}
@@ -1316,7 +1551,7 @@ func (m *Manager) CreateProfile(name string, empty bool) (string, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	name = m.uniqueProfileName(name)
-	p := Profile{Name: name, Created: time.Now(), Mods: []string{}}
+	p := Profile{Name: name, Game: m.activeGameID(), Created: time.Now(), Mods: []string{}}
 	if !empty {
 		p.Mods = m.enabledList()
 	}
@@ -1430,7 +1665,12 @@ func (m *Manager) applyModSet(wanted []string, versions map[string]string, after
 
 // ---------------------------------------------------------------- config files
 
-func (m *Manager) configDir() string { return filepath.Join(m.settings.GamePath, "BepInEx", "config") }
+func (m *Manager) configDir() string {
+	if m.isHK() {
+		return unityDataDir(GameHollowKnight, m.settings.GamePath)
+	}
+	return filepath.Join(m.settings.GamePath, "BepInEx", "config")
+}
 
 type ConfigFile struct {
 	Path  string `json:"path"`
@@ -1511,9 +1751,15 @@ func (m *Manager) ReadLog(kind string, maxLines int) (string, string) {
 	var p string
 	switch kind {
 	case "player":
-		p = PlayerLogPath()
+		p = unityPlayerLog(m.activeGameID(), m.settings.GamePath)
 	default:
-		p = filepath.Join(m.settings.GamePath, "BepInEx", "LogOutput.log")
+		if m.isHK() {
+			if d := unityDataDir(GameHollowKnight, m.settings.GamePath); d != "" {
+				p = filepath.Join(d, "ModLog.txt")
+			}
+		} else {
+			p = filepath.Join(m.settings.GamePath, "BepInEx", "LogOutput.log")
+		}
 	}
 	b, err := os.ReadFile(p)
 	if err != nil {
@@ -1528,10 +1774,13 @@ func (m *Manager) ReadLog(kind string, maxLines int) (string, string) {
 
 // ---------------------------------------------------------------- unmanaged plugins
 
-// Unmanaged lists folders/dlls in BepInEx/plugins that Loomfly doesn't track.
+// Unmanaged lists folders/dlls in the mods folder that Loomfly doesn't track.
 func (m *Manager) Unmanaged() []string {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
+	if m.isHK() {
+		return m.hkUnmanaged()
+	}
 	known := map[string]bool{}
 	for _, r := range m.state.Mods {
 		for _, f := range r.Files {

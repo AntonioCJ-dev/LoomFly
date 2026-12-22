@@ -28,9 +28,10 @@ jobs:
           unformatted=$(gofmt -l $(git ls-files '*.go' | grep -v '^third_party/'))
           if [ -n "$unformatted" ]; then echo "Run gofmt on:"; echo "$unformatted"; exit 1; fi
 
-      - name: Vet (Linux and Windows)
+      - name: Vet (Linux, macOS and Windows)
         run: |
           go vet ./...
+          GOOS=darwin go vet ./...
           GOOS=windows go vet ./...
 
       - name: Tests
@@ -42,17 +43,24 @@ jobs:
       - name: Check JavaScript syntax
         run: for f in web/*.js web/locales/*.js; do node --check "$f"; done
 
-      - name: Build Windows executable
+      - name: Build executables (Windows, Linux, macOS)
         env:
           VERSION: 0.0.0-dev+${{ github.sha }}
         run: |
+          mkdir -p dist
           go install github.com/tc-hib/go-winres@v0.3.3
           go-winres make --arch amd64 --in winres/winres.json --out rsrc
-          GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath \
-            -ldflags "-H windowsgui -s -w -X main.appVersion=${VERSION:0:20}" -o dist/Loomfly.exe .
+          GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build \
+            -ldflags "-H windowsgui -X main.appVersion=${VERSION:0:20}" -o dist/Loomfly.exe .
+          GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build \
+            -ldflags "-X main.appVersion=${VERSION:0:20}" -o dist/Loomfly-linux-amd64 .
+          GOOS=darwin GOARCH=arm64 CGO_ENABLED=0 go build \
+            -ldflags "-X main.appVersion=${VERSION:0:20}" -o dist/Loomfly-macos-arm64 .
+          GOOS=darwin GOARCH=amd64 CGO_ENABLED=0 go build \
+            -ldflags "-X main.appVersion=${VERSION:0:20}" -o dist/Loomfly-macos-amd64 .
 
       - uses: actions/upload-artifact@v4
         with:
           name: Loomfly-${{ github.sha }}
-          path: dist/Loomfly.exe
+          path: dist/*
           if-no-files-found: error

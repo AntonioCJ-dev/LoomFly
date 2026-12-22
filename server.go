@@ -3,6 +3,7 @@ package main
 import (
 	"embed"
 	"encoding/json"
+	"errors"
 	"io"
 	"io/fs"
 	"net"
@@ -10,8 +11,11 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"runtime"
 	"sort"
 	"strings"
+	"sync/atomic"
+	"time"
 )
 
 //go:embed web
@@ -24,6 +28,13 @@ type Server struct {
 	token   string
 	addr    string
 	onFocus func()
+	// onLook is called with the saved theme and style when they change (the native window repaints its
+	// background to match, so resizing never shows a strip of the old colour).
+	onLook atomic.Value // func(theme, style string)
+	// Linux/macOS: the page pings while it is open and says goodbye when closed, so Loomfly can quit
+	// with its window (unix nanoseconds; 0 = never).
+	lastPing atomic.Int64
+	byeAt    atomic.Int64
 }
 
 type slimPkg struct {
@@ -92,8 +103,10 @@ func (s *Server) catalog() []slimPkg {
 func (s *Server) state() map[string]any {
 	m := s.m
 	m.mu.RLock()
+	activeID := m.activeGameID()
+	gameInfo := GetGameConfig(activeID)
 	g := m.settings.GamePath
-	valid := IsGameDir(g)
+	valid := IsGameDirFor(activeID, g)
 	mods := make([]*ModRecord, 0, len(m.state.Mods))
 	for _, r := range m.state.Mods {
 		mods = append(mods, r)
@@ -103,26 +116,61 @@ func (s *Server) state() map[string]any {
 	orph := m.orphans()
 	loader := m.state.Loader
 	settings := m.settings
-	profiles := append([]Profile(nil), m.profiles...)
+	settings.ActiveGame = activeID
+	settings.GamePath = g
+	settings.ActiveProfile = m.activeProfileFor(activeID)
+	// Build games summary for UI switcher & settings.
+	allGames := AllGames()
+	gamesOut := make([]map[string]any, 0, len(allGames))
+	for _, gc := range allGames {
+		gp := m.gamePathFor(gc.ID)
+		gamesOut = append(gamesOut, map[string]any{
+			"id":          gc.ID,
+			"name":        gc.Name,
+			"shortName":   gc.ShortName,
+			"subtitle":    gc.Subtitle,
+			"backend":     gc.Backend,
+			"steamAppId":  gc.SteamAppID,
+			"loaderName":  gc.LoaderName,
+			"sourceName":  gc.SourceName,
+			"websiteUrl":  gc.WebsiteURL,
+			"catalogUrl":  m.effectiveCatalogURL(gc.ID),
+			"apiLinksUrl": m.effectiveApiLinksURL(gc.ID),
+			"gamePath":    gp,
+			"gameValid":   IsGameDirFor(gc.ID, gp),
+			"store":       DetectStore(gp),
+			"launchMode":  m.launchModeFor(gc.ID),
+		})
+	}
 	m.mu.RUnlock()
 	return map[string]any{
 		"version":        appVersion,
+		"activeGame":     activeID,
+		"gameInfo":       gameInfo,
+		"games":          gamesOut,
 		"settings":       settings,
 		"gamePath":       g,
 		"gameValid":      valid,
-		"gameExe":        FindGameExe(g),
+		"gameExe":        FindGameExeFor(activeID, g),
 		"loader":         loader,
 		"loaderUpdate":   m.LoaderUpdate(),
 		"modsActive":     valid && m.ModsActive(),
 		"installed":      mods,
 		"updates":        ups,
 		"orphans":        orph,
-		"profiles":       profiles,
+		"profiles":       m.Profiles(),
 		"catalogFetched": m.cat.Fetched(),
 		"catalogCount":   len(m.cat.All()),
 		"protocolIsUs":   ProtocolHandlerIsUs(),
 		"unmanaged":      m.Unmanaged(),
 		"platform":       platformName(),
+		"run": map[string]any{ // how this install runs: decides the setup hints shown on Linux/macOS
+			"host":   runtime.GOOS,
+			"build":  gameBuild(activeID, g),
+			"wine":   valid && runsThroughWine(activeID, g),
+			"native": valid && nativeUnixBuild(activeID, g),
+			"store":  DetectStore(g),
+		},
 	}
 }
 
@@ -131,6 +179,7 @@ func (s *Server) packageDetail(name string) (map[string]any, error) {
 	if p == nil {
 		return nil, s.m.Lerr(nil, "pkgNotFoundShort")
 	}
+	s.m.cat.enrichFromGitHub(p)
 	dependants := []string{}
 	for _, o := range s.m.cat.All() {
 		if l := o.Latest(); l != nil {
@@ -182,6 +231,7 @@ type req struct {
 	Code    string `json:"code"`
 	What    string `json:"what"`
 	URL     string `json:"url"`
+	Game    string `json:"game"`
 	Active  bool   `json:"active"`
 	Vanilla bool   `json:"vanilla"`
 }
@@ -229,6 +279,15 @@ func decode(r *http.Request) req {
 func (s *Server) routes(mux *http.ServeMux) {
 	m := s.m
 	mux.HandleFunc("GET /api/state", func(w http.ResponseWriter, r *http.Request) { writeJSONResp(w, s.state()) })
+	mux.HandleFunc("POST /api/ping", func(w http.ResponseWriter, r *http.Request) {
+		s.lastPing.Store(time.Now().UnixNano())
+		s.byeAt.Store(0)
+		reply(w, nil, nil)
+	})
+	mux.HandleFunc("POST /api/bye", func(w http.ResponseWriter, r *http.Request) {
+		s.byeAt.Store(time.Now().UnixNano())
+		reply(w, nil, nil)
+	})
 	mux.HandleFunc("GET /api/task", func(w http.ResponseWriter, r *http.Request) { writeJSONResp(w, m.Task()) })
 	mux.HandleFunc("GET /api/catalog", func(w http.ResponseWriter, r *http.Request) {
 		writeJSONResp(w, map[string]any{"packages": s.catalog(), "categories": m.cat.Categories(), "fetched": m.cat.Fetched()})
@@ -271,40 +330,90 @@ func (s *Server) routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/loader/install", func(w http.ResponseWriter, r *http.Request) { reply(w, nil, m.InstallLoader()) })
 	mux.HandleFunc("POST /api/loader/remove-all", func(w http.ResponseWriter, r *http.Request) { reply(w, nil, m.RemoveAllModding()) })
 	mux.HandleFunc("POST /api/mods-active", func(w http.ResponseWriter, r *http.Request) { q := decode(r); reply(w, nil, m.SetModsActive(q.Active)) })
-	mux.HandleFunc("POST /api/game/path", func(w http.ResponseWriter, r *http.Request) { q := decode(r); reply(w, nil, m.SetGamePath(q.Path)) })
+	mux.HandleFunc("POST /api/game/switch", func(w http.ResponseWriter, r *http.Request) {
+		q := decode(r)
+		reply(w, nil, m.SwitchGame(q.Game))
+	})
+	mux.HandleFunc("POST /api/game/path", func(w http.ResponseWriter, r *http.Request) {
+		q := decode(r)
+		reply(w, nil, m.SetGamePathFor(q.Game, q.Path))
+	})
 	mux.HandleFunc("POST /api/game/pick", func(w http.ResponseWriter, r *http.Request) {
-		p := PickGameExe(m.L("pickExeTitle"), m.L("allFiles"))
+		q := decode(r)
+		gid := q.Game
+		if gid == "" {
+			gid = m.activeGameID()
+		}
+		if !hasNativePicker() { // macOS/Linux: the page shows its own folder browser
+			reply(w, map[string]bool{"cancelled": true, "browse": true}, nil)
+			return
+		}
+		p := PickGameExeFor(gid, m.L("pickExeTitle"), m.L("allFiles"))
 		if p == "" {
 			reply(w, map[string]bool{"cancelled": true}, nil)
 			return
 		}
-		reply(w, nil, m.SetGamePath(p))
+		reply(w, nil, m.SetGamePathFor(gid, p))
+	})
+	// Folder browser for systems without a native picker: lists sub-folders and marks game folders.
+	mux.HandleFunc("GET /api/fs", func(w http.ResponseWriter, r *http.Request) {
+		gid := r.URL.Query().Get("game")
+		if !ValidGameID(gid) {
+			gid = m.activeGameID()
+		}
+		writeJSONResp(w, browseDir(gid, r.URL.Query().Get("path")))
 	})
 	mux.HandleFunc("GET /api/game/detect", func(w http.ResponseWriter, r *http.Request) {
-		writeJSONResp(w, map[string]any{"paths": DetectGamePaths()})
+		gid := r.URL.Query().Get("game")
+		if gid == "" {
+			gid = m.activeGameID()
+		}
+		writeJSONResp(w, map[string]any{"paths": DetectGamePathsFor(gid)})
 	})
 	mux.HandleFunc("POST /api/launch", func(w http.ResponseWriter, r *http.Request) {
 		if err := m.requireGame(); err != nil {
 			writeErr(w, err)
 			return
 		}
-		reply(w, nil, LaunchGame(m.settings.GamePath, m.settings.LaunchMode))
+		gid := m.activeGameID()
+		err := LaunchGameFor(gid, m.settings.GamePath, m.launchModeFor(gid))
+		if errors.Is(err, errUseLauncher) {
+			err = m.Lerr(nil, "launchFromLauncher")
+		}
+		reply(w, nil, err)
 	})
 	mux.HandleFunc("POST /api/open", func(w http.ResponseWriter, r *http.Request) {
 		q := decode(r)
-		g := m.settings.GamePath
+		gid := q.Game
+		if gid == "" {
+			gid = m.activeGameID()
+		}
+		g := m.gamePathFor(gid)
+		isHK := GetGameConfig(gid).Backend == BackendModLinks
 		var target string
 		switch q.What {
 		case "game":
 			target = g
 		case "plugins":
-			target = filepath.Join(g, "BepInEx", "plugins")
+			if isHK {
+				target = hkModsDir(g)
+			} else {
+				target = filepath.Join(g, "BepInEx", "plugins")
+			}
 		case "config":
-			target = filepath.Join(g, "BepInEx", "config")
+			if isHK {
+				target = unityDataDir(gid, m.gamePathFor(gid))
+			} else {
+				target = filepath.Join(g, "BepInEx", "config")
+			}
 		case "bepinex":
-			target = filepath.Join(g, "BepInEx")
+			if isHK {
+				target = hkManagedDir(g)
+			} else {
+				target = filepath.Join(g, "BepInEx")
+			}
 		case "saves":
-			target = SavesPath()
+			target = unityDataDir(gid, m.gamePathFor(gid))
 		case "data":
 			target = m.dataDir
 		case "mod":
@@ -358,7 +467,7 @@ func (s *Server) routes(mux *http.ServeMux) {
 		var merged map[string]json.RawMessage
 		_ = json.Unmarshal(cur, &merged)
 		for k, v := range patch {
-			if k == "gamePath" || (k == "activeProfile" && string(v) != `""`) {
+			if k == "gamePath" || k == "activeGame" || (k == "activeProfile" && string(v) != `""`) {
 				continue
 			}
 			merged[k] = v
@@ -366,10 +475,30 @@ func (s *Server) routes(mux *http.ServeMux) {
 		b, _ := json.Marshal(merged)
 		var ns Settings
 		_ = json.Unmarshal(b, &ns)
+		if ns.GamePaths == nil {
+			ns.GamePaths = map[string]string{}
+		}
+		if ns.LaunchModes == nil {
+			ns.LaunchModes = map[string]string{}
+		}
+		if ns.ActiveProfiles == nil {
+			ns.ActiveProfiles = map[string]string{}
+		}
 		protoChanged := ns.ProtocolHandler != m.settings.ProtocolHandler
 		m.settings = ns
+		if m.settings.ActiveProfile == "" {
+			m.setActiveProfileField(m.activeGameID(), "")
+		}
+		// Keep Hollow Knight catalog URLs updated if user changed them.
+		if hkCat, ok := m.cats[GameHollowKnight]; ok {
+			hkCat.SetURLs(m.effectiveCatalogURL(GameHollowKnight), m.effectiveApiLinksURL(GameHollowKnight))
+		}
 		m.saveSettings()
+		theme, style := m.settings.Theme, m.settings.Style
 		m.mu.Unlock()
+		if f, ok := s.onLook.Load().(func(string, string)); ok && f != nil {
+			f(theme, style)
+		}
 		var err error
 		if protoChanged {
 			err = SetProtocolHandler(ns.ProtocolHandler)

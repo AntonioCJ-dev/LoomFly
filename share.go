@@ -272,8 +272,8 @@ func (m *Manager) ImportProfileZip(data []byte, fallbackName string) (string, er
 			dest := filepath.Join(m.settings.GamePath, filepath.FromSlash("BepInEx/config/"+p[len("bepinex/config/"):]))
 			_ = extractFile(f, dest)
 		}
-		m.profiles = append(m.profiles, Profile{Name: name, Mods: m.enabledList(), Created: time.Now()})
-		m.settings.ActiveProfile = name
+		m.profiles = append(m.profiles, Profile{Name: name, Game: m.activeGameID(), Mods: m.enabledList(), Created: time.Now()})
+		m.setActiveProfileField(m.activeGameID(), name)
 		m.saveSettings()
 		m.saveProfiles()
 		finalName = name

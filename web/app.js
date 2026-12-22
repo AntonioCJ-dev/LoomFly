@@ -19,6 +19,7 @@ const ICONS = {
   search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
   download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>',
   heart: '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
+  chevronUp: '<path d="m18 15-6-6-6 6"/>',
   folder: '<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',
   trash: '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
   refresh: '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
@@ -56,13 +57,24 @@ const Ambient = (() => {
   const ctx = c.getContext('2d');
   let mode = document.documentElement.dataset.theme || 'void', w = 0, h = 0, parts = [], threads = [], last = 0, paused = false;
   const R = Math.random;
+  // The canvas is allocated once at screen size and only its visible part is drawn, so resizing the
+  // window never reallocates or stretches it: the scene simply follows the new size frame by frame.
+  let bw = 0, bh = 0;
+  function measure() {
+    w = Math.max(1, innerWidth - c.getBoundingClientRect().left); h = Math.max(1, innerHeight);
+    for (const th of threads) th.y0 = h * th.fy;
+  }
   function resize() {
-    const dpr = 1; // soft background content: full resolution not needed
-    w = c.clientWidth; h = c.clientHeight;
-    c.width = w * dpr; c.height = h * dpr;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    parts = Array.from({length: Math.min(70, Math.round(w * h / 22000))}, () => ({x: R() * w, y: R() * h, r: .4 + R() * 1.7, vy: -(.06 + R() * .28), vx: (R() - .5) * .12, ph: R() * 6.28, red: R() < .09}));
-    threads = Array.from({length: 7}, (_, i) => ({y0: h * (.1 + i * .13), amp: 18 + R() * 50, f: .6 + R() * 1.1, sp: .08 + R() * .18, ph: R() * 6.28, red: i === 3}));
+    const needW = Math.max(innerWidth, screen.width || 0), needH = Math.max(innerHeight, screen.height || 0);
+    if (needW > bw || needH > bh) {
+      bw = needW; bh = needH;
+      c.width = bw; c.height = bh; c.style.width = bw + 'px'; c.style.height = bh + 'px';
+    }
+    measure();
+    if (!parts.length) {
+      parts = Array.from({length: Math.min(70, Math.round(w * h / 22000))}, () => ({x: R() * w, y: R() * h, r: .4 + R() * 1.7, vy: -(.06 + R() * .28), vx: (R() - .5) * .12, ph: R() * 6.28, red: R() < .09}));
+      threads = Array.from({length: 7}, (_, i) => ({fy: .1 + i * .13, y0: h * (.1 + i * .13), amp: 18 + R() * 50, f: .6 + R() * 1.1, sp: .08 + R() * .18, ph: R() * 6.28, red: i === 3}));
+    }
   }
   // The clock only advances while running, so a pause (theme change) never makes the scene jump.
   let clock = 0, tick = performance.now(), stepK = 1, asleep = false;
@@ -121,6 +133,9 @@ const Ambient = (() => {
   function draw(t, step) {
     if (Deco.ship() && document.documentElement.dataset.page === 'explore') drawSea(t);
     ctx.clearRect(0, 0, w, h);
+    const cs = getComputedStyle(document.documentElement);
+    const cMain = hexToRgbStr(cs.getPropertyValue('--t-c'), '179,20,47');
+    const cHi = hexToRgbStr(cs.getPropertyValue('--t-hi'), '207,36,64');
     const sea = document.documentElement.dataset.style === 'sangreazul';
     if (mode === 'void') {
       for (const p of parts) {
@@ -128,7 +143,7 @@ const Ambient = (() => {
         if (p.y < -6) { p.y = h + 6; p.x = R() * w; }
         const a = .12 + .5 * Math.sin(t * .7 + p.ph) ** 2;
         ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.283);
-        ctx.fillStyle = p.red ? `rgba(207,36,64,${a})` : sea ? `rgba(150,230,255,${a * .6})` : `rgba(215,205,235,${a * .45})`;
+        ctx.fillStyle = p.red ? `rgba(${cHi},${a})` : sea ? `rgba(150,230,255,${a * .6})` : `rgba(215,205,235,${a * .45})`;
         ctx.fill();
       }
     } else {
@@ -138,8 +153,8 @@ const Ambient = (() => {
           const y = th.y0 + Math.sin(x / w * Math.PI * 2 * th.f + t * th.sp + th.ph) * th.amp + Math.sin(x / 140 + t * .4) * 4;
           x === -20 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
         }
-        ctx.strokeStyle = th.red ? 'rgba(179,20,47,.22)' : 'rgba(150,100,90,.10)';
-        ctx.lineWidth = th.red ? 1.4 : 1;
+        ctx.strokeStyle = th.red ? `rgba(${cMain},.30)` : `rgba(${cMain},.11)`;
+        ctx.lineWidth = th.red ? 1.45 : 1;
         ctx.stroke();
       }
       for (const p of parts.slice(0, 26)) {
@@ -152,7 +167,19 @@ const Ambient = (() => {
     }
   }
   return {
-    init() { resize(); let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(resize, 150); }); wake(); },
+    init() {
+      resize();
+      // While the window is being resized: no CSS transitions and off-screen list items skip layout
+      // (html.resizing), and the scene is redrawn at the new size every frame instead of pausing.
+      let rt, rf = 0;
+      addEventListener('resize', () => {
+        document.documentElement.classList.add('resizing');
+        if (!rf) rf = requestAnimationFrame(() => { rf = 0; resize(); if (!running) draw(clock / 1000, false); });
+        clearTimeout(rt);
+        rt = setTimeout(() => document.documentElement.classList.remove('resizing'), 200);
+      });
+      wake();
+    },
     // Draw the new mode at once, so the View Transition captures it and nothing pops in afterwards.
     setMode(m) { mode = m; if (w && !document.documentElement.classList.contains('calm')) draw(clock / 1000, false); },
     pause(p) { paused = p; if (!p) wake(); },
@@ -182,7 +209,11 @@ function applyTheme(t) {
   try { localStorage.setItem('loomfly-theme', t); } catch { /* */ }
   Deco.render();      // first: the ambient canvas reads the new ship anchor when it redraws
   Ambient.setMode(t);
-  $$('[data-theme-set]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.themeSet === t)));
+  $$('[data-theme-set]').forEach(b => {
+    const on = b.dataset.themeSet === t;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-checked', String(on));
+  });
 }
 
 // Effect layer: one canvas, redrawn per frame. Only strokes and small dots (no filters).
@@ -196,9 +227,17 @@ function sizeFx() {
   FX.ctx = FX.c.getContext('2d');
   FX.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
+function hexToRgbStr(hex, fallback) {
+  const m = String(hex || '').trim().match(/^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i);
+  if (!m) return fallback;
+  return `${parseInt(m[1], 16)},${parseInt(m[2], 16)},${parseInt(m[3], 16)}`;
+}
 function startFx(next, x, y, Rmax) {
   if (!FX.ctx || FX.W !== innerWidth || FX.H !== innerHeight) sizeFx();
   const {ctx, W, H} = FX;
+  const cs = getComputedStyle(document.documentElement);
+  const cMain = hexToRgbStr(cs.getPropertyValue('--t-c'), '207,36,64');
+  const cHi = hexToRgbStr(cs.getPropertyValue('--t-hi'), '222,48,76');
   const rnd = Math.random;
   const motes = Array.from({length: next === 'void' ? 34 : 22}, () => {
     const a = rnd() * Math.PI * 2;
@@ -228,17 +267,16 @@ function startFx(next, x, y, Rmax) {
         if (re <= 1) continue;
         ctx.beginPath(); ctx.arc(x, y, re, 0, 6.2832);
         ctx.lineWidth = 1.2;
-        ctx.strokeStyle = next === 'void' ? `rgba(130,90,180,${.75 * fade * (1 - ke * .6)})` : `rgba(255,250,242,${.9 * fade * (1 - ke * .5)})`;
+        ctx.strokeStyle = next === 'void' ? `rgba(${cHi},${.52 * fade * (1 - ke * .6)})` : `rgba(255,250,242,${.9 * fade * (1 - ke * .5)})`;
         ctx.stroke();
       }
-      // the crimson ring: wide soft stroke + crisp core (cheap "glow")
+      // accent ring: wide soft stroke + crisp core in the target style's color
       if (R > 1) {
         ctx.beginPath(); ctx.arc(x, y, R, 0, 6.2832);
-        ctx.lineWidth = 10; ctx.strokeStyle = `rgba(207,36,64,${.18 * fade})`; ctx.stroke();
-        ctx.lineWidth = 2.5; ctx.strokeStyle = `rgba(222,48,76,${fade})`; ctx.stroke();
+        ctx.lineWidth = 10; ctx.strokeStyle = `rgba(${cMain},${.20 * fade})`; ctx.stroke();
+        ctx.lineWidth = 2.5; ctx.strokeStyle = `rgba(${cHi},${fade})`; ctx.stroke();
       }
-      // silk threads unfurling from the switch: drawn in short segments that thin out along the
-      // thread, then the whole thread fades (no tail chasing the head, so nothing stops mid-screen)
+      // silk threads unfurling from the switch in the target style's color
       for (const th of threads) {
         const kt = Math.min(1, Math.max(0, (el / FX_DUR) - th.delay) / .8);
         if (kt <= 0) continue;
@@ -249,7 +287,7 @@ function startFx(next, x, y, Rmax) {
           const s2 = head * k / N, [qx, qy] = bez(th.p, s2);
           ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(qx, qy);
           ctx.lineWidth = th.w * (1 - s2 * .5);
-          ctx.strokeStyle = `rgba(207,36,64,${.85 * life * (1 - s2 * .55)})`;
+          ctx.strokeStyle = `rgba(${cMain},${.88 * life * (1 - s2 * .55)})`;
           ctx.stroke();
           px = qx; py = qy;
         }
@@ -260,7 +298,7 @@ function startFx(next, x, y, Rmax) {
         if (km <= 0) continue;
         const e = easeOut(km), a = km < .2 ? km / .2 : 1 - (km - .2) / .8;
         ctx.beginPath(); ctx.arc(x + Math.cos(m.a) * m.d * e, y + Math.sin(m.a) * m.d * e, m.r, 0, 6.2832);
-        ctx.fillStyle = m.red ? `rgba(222,48,76,${a})` : next === 'void' ? `rgba(205,195,225,${a * .8})` : `rgba(255,255,255,${a})`;
+        ctx.fillStyle = m.red ? `rgba(${cHi},${a})` : next === 'void' ? `rgba(205,195,225,${a * .8})` : `rgba(255,255,255,${a})`;
         ctx.fill();
       }
       if (el < total) requestAnimationFrame(draw);
@@ -295,27 +333,11 @@ async function reveal(apply, origin, fxTheme) {
   root.style.setProperty('--fx-dur', FX_DUR + 'ms');
   root.classList.add('theming');           // freezes CSS decoration + transitions before the "old" capture
   // The ambient canvas keeps running: the new view is live, so it animates inside the circle.
-  // A sea layer that is about to disappear stays in the page during the reveal and is shown, live,
-  // only outside the circle, so the ship keeps sailing until the new theme reaches it.
-  const seaBefore = Deco.ship();
-  if (seaBefore) {
-    const b = seaBefore.el.getBoundingClientRect();
-    root.style.setProperty('--sea-x', (x - b.left) + 'px'); root.style.setProperty('--sea-y', (y - b.top) + 'px');
-    Deco.keepSea(true);
-  }
+  // The ship stays inside #decoBg/root so the circular reveal wipes it in/out cleanly behind the UI.
+  Deco.keepSea(false);
   const vt = document.startViewTransition(() => {
     apply();
-    const after = Deco.ship();
-    const seaOut = !!seaBefore && after === seaBefore && !willHaveSea();
-    root.classList.toggle('sea-out', seaOut);
-    // By the end of the reveal the circle covers the leaving sea; hide it just before the transition
-    // hands back to the real page, or it would flash for the few frames until it is removed.
-    if (seaOut) setTimeout(() => { seaBefore.el.style.visibility = 'hidden'; }, FX_DUR - 40);
-    if (after && after !== seaBefore) { const b = after.el.getBoundingClientRect(); root.style.setProperty('--sea-x', (x - b.left) + 'px'); root.style.setProperty('--sea-y', (y - b.top) + 'px'); }
   });
-  // drop the kept sea the moment the transition ends (the fx canvas may still be finishing)
-  const dropSea = () => { if (seaBefore) { Deco.keepSea(false); if (!willHaveSea()) Deco.render(true); } };
-  vt.finished.then(dropSea, dropSea);
   try {
     await vt.ready;
     await startFx(fxTheme, x, y, Rmax);
@@ -334,11 +356,60 @@ function applyStyle(st) {
   $$('#stylePick [data-style-set]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.styleSet === Deco.current())));
 }
 const STYLE_TEXT = {flor: ['style.flor'], abismo: ['style.abismo'], aguja: ['style.aguja'], encaje: ['style.encaje'], sangreazul: ['style.sangreazul'], grimm: ['style.grimm'], eclipse: ['style.eclipse']};
+const _stylePreviewCache = new Map();
+function buildStylePreviewImg(st) {
+  if (_stylePreviewCache.has(st)) return _stylePreviewCache.get(st);
+  let raw = Deco.preview(st);
+  if (!/xmlns=/.test(raw)) raw = raw.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ');
+  const uri = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(raw);
+  const img = document.createElement('img');
+  img.alt = '';
+  img.width = 320;
+  img.height = 100;
+  img.decoding = 'async';
+  img.src = uri;
+  // Pre-rasterize into a lightweight 320×100 PNG bitmap in memory so opening Settings is literally 0 ms.
+  const ready = new Image();
+  ready.onload = () => {
+    try {
+      const cv = document.createElement('canvas');
+      cv.width = 320; cv.height = 100;
+      cv.getContext('2d').drawImage(ready, 0, 0, 320, 100);
+      img.src = cv.toDataURL('image/png');
+    } catch { /* keep SVG data-uri fallback */ }
+  };
+  ready.src = uri;
+  _stylePreviewCache.set(st, img);
+  return img;
+}
 function renderStylePick() {
   const box = $('#stylePick');
   if (!box) return;
-  box.innerHTML = Deco.STYLES.map(st => `<button type="button" class="style-opt" role="radio" data-style-set="${st}" aria-checked="${st === Deco.current()}">${Deco.preview(st)}<b>${esc(t(STYLE_TEXT[st][0]))}</b></button>`).join('');
-  $$('[data-style-set]', box).forEach(b => { b.onclick = () => switchStyle(b.dataset.styleSet, b); });
+  const cur = Deco.current();
+  if (box.dataset.built === '1') {
+    $$('[data-style-set]', box).forEach(b => {
+      b.setAttribute('aria-checked', String(b.dataset.styleSet === cur));
+      const lbl = b.querySelector('b');
+      if (lbl) lbl.textContent = t(STYLE_TEXT[b.dataset.styleSet][0]);
+    });
+    return;
+  }
+  box.dataset.built = '1';
+  box.innerHTML = '';
+  for (const st of Deco.STYLES) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'style-opt';
+    b.setAttribute('role', 'radio');
+    b.dataset.styleSet = st;
+    b.setAttribute('aria-checked', String(st === cur));
+    b.appendChild(buildStylePreviewImg(st));
+    const lbl = document.createElement('b');
+    lbl.textContent = t(STYLE_TEXT[st][0]);
+    b.appendChild(lbl);
+    b.onclick = () => switchStyle(st, b);
+    box.appendChild(b);
+  }
 }
 
 /* ---------------------------------------------------------------- api */
@@ -379,27 +450,50 @@ function bytes(n) {
   try { return new Intl.NumberFormat(I18N.lang, {style: 'unit', unit, unitDisplay: 'short', maximumFractionDigits: mb >= 1 ? 1 : 0}).format(val); }
   catch { return val.toFixed(1) + (mb >= 1 ? ' MB' : ' KB'); }
 }
+function thumbHue(name) {
+  const s = String(name || '');
+  let h = 0;
+  for (let i = 0; i < s.length; i++) h = ((h << 5) - h + s.charCodeAt(i)) | 0;
+  return Math.abs(h) % 360;
+}
 function thumb(src, name, cls = '') {
   const letter = esc((pretty(name) || '?').trim()[0] || '?').toUpperCase();
-  if (src) return `<img class="thumb ${cls}" src="${esc(src)}" alt="" loading="lazy" decoding="async" data-letter="${letter}">`;
-  return `<div class="thumb ph ${cls}">${letter}</div>`;
+  const hue = thumbHue(name);
+  if (src) return `<img class="thumb ${cls}" src="${esc(src)}" alt="" loading="lazy" decoding="async" data-letter="${letter}" data-hue="${hue}">`;
+  return `<div class="thumb ph ph-crest ${cls}" style="--ph-h:${hue}">${letter}</div>`;
 }
 document.addEventListener('error', e => {
   const el = e.target;
   if (el.tagName === 'IMG' && el.classList.contains('thumb')) {
     const d = document.createElement('div');
-    d.className = el.className + ' ph';
+    d.className = el.className + ' ph ph-crest';
+    d.style.setProperty('--ph-h', el.dataset.hue || thumbHue(el.dataset.letter));
     d.textContent = el.dataset.letter || '?';
     el.replaceWith(d);
   }
 }, true);
 
-function toast(msg, kind = 'ok', ms = 4200) {
+function toast(msg, kind = 'ok', ms = 4200, kicker = '') {
   const el = document.createElement('div');
-  el.className = 'toast ' + (kind === 'ok' ? '' : kind);
-  el.innerHTML = ic(kind === 'ok' ? 'checkCircle' : 'alert') + `<span>${esc(msg)}</span>`;
+  const cls = kind === 'ok' ? 'ok' : kind;
+  el.className = 'toast crest ' + cls;
+  el.style.setProperty('--toast-ms', ms + 'ms');
+  const iconName = (kind === 'launch' || kind === 'vanilla') ? 'play' : kind === 'ok' ? 'checkCircle' : 'alert';
+  el.innerHTML = `<svg class="toast-svg" viewBox="0 0 150 92" fill="none" aria-hidden="true">
+      <path d="M10 18 C 55 8, 95 50, 155 26" stroke="var(--toast-thread)" stroke-width="1.2"/>
+      <path d="M25 50 C 70 25, 110 72, 155 44" stroke="var(--t-c)" stroke-width="1.5" opacity=".62"/>
+      <path d="M0 78 C 60 58, 105 90, 155 70" stroke="var(--toast-thread)" stroke-width="1"/>
+    </svg>
+    <div class="toast-inner">
+      <div class="toast-seal">${ic(iconName)}</div>
+      <div class="toast-body">
+        ${kicker ? `<span class="toast-kicker">${esc(kicker)}</span>` : ''}
+        <span class="toast-msg">${esc(msg)}</span>
+      </div>
+    </div>
+    <div class="toast-bar"></div>`;
   $('#toasts').append(el);
-  setTimeout(() => { el.style.transition = 'opacity .2s'; el.style.opacity = '0'; setTimeout(() => el.remove(), 200); }, ms);
+  setTimeout(() => { el.style.transition = 'opacity .22s, transform .22s'; el.style.opacity = '0'; el.style.transform = 'translateY(6px)'; setTimeout(() => el.remove(), 220); }, ms);
 }
 
 function modal({title, body = '', actions = []}) {
@@ -498,8 +592,23 @@ async function refreshState() {
     const lg = S.st.settings.language;
     if (lg && lg !== I18N.lang) setLanguage(lg, false);
   }
+  syncGameTerms();
   renderChrome();
   renderView();
+}
+// Translations are written for Silksong (Thunderstore + BepInEx); other games swap in their own words.
+let termsFor = null;
+function syncGameTerms() {
+  const gi = gameInfo();
+  if (termsFor === gi.id) return;
+  termsFor = gi.id;
+  I18N.setTerms(gi.backend === 'modlinks' ? [
+    ['BepInExPack_Silksong', gi.loaderName], ['BepInEx/plugins', 'Mods'], ['BepInEx 5', gi.loaderName],
+    ['BepInEx', gi.loaderName], ['Thunderstore', gi.sourceName], ['Hollow Knight: Silksong', gi.name],
+  ] : null, ['profiles.uploading', 'profiles.codeText', 'profiles.codePlaceholder', 'profiles.codeTextLoomfly', 'settings.protocol', 'settings.protocolHint', 'settings.about']);
+  I18N.apply();
+  const ic = $('#importCode');
+  if (ic) ic.dataset.i18nPlaceholder = gi.backend === 'modlinks' ? 'profiles.codePlaceholderLoomfly' : 'profiles.codePlaceholder', ic.placeholder = t(ic.dataset.i18nPlaceholder);
 }
 async function loadCatalog(refresh) {
   if (refresh) {
@@ -528,10 +637,44 @@ function setLanguage(code, persist = true) {
   if (S.selected && $('#detail').classList.contains('open')) openDetail(S.selected);
 }
 
+const gameInfo = () => S.st?.gameInfo || {id: 'silksong', name: 'Hollow Knight: Silksong', shortName: 'Silksong', subtitle: 'Silksong', backend: 'bepinex', loaderName: 'BepInEx', sourceName: 'Thunderstore'};
+const isHK = () => gameInfo().backend === 'modlinks';
+
+async function switchGame(gameId) {
+  if (!S.st || S.st.activeGame === gameId) return;
+  try {
+    await api.post('/api/game/switch', {game: gameId});
+  } catch (e) {
+    toast(e.message, 'err');
+    return;
+  }
+  S.cat = ''; S.q = ''; S.qi = ''; S.page = 1; S.selected = null;
+  S.sort = gameId === 'hollowknight' ? 'dependants' : 'downloads';
+  if ($('#sort')) $('#sort').value = S.sort;
+  S.cfgPath = null; S.cfgDirty = false; S.cfgText = '';
+  if ($('#search')) $('#search').value = '';
+  if ($('#searchInstalled')) $('#searchInstalled').value = '';
+  closeDetail();
+  await refreshState();
+  await loadCatalog(false);
+  if (!S.catalog.length || S.st.settings.autoRefresh) {
+    await loadCatalog(true);
+  }
+}
+
 /* ---------------------------------------------------------------- chrome */
 function renderChrome() {
   const st = S.st;
   if (!st) return;
+  const gi = gameInfo();
+  const bs = $('#brandSub'); if (bs) bs.textContent = gi.subtitle || gi.shortName;
+  const lt = $('#launchGameTitle'); if (lt) lt.textContent = gi.name;
+  const lp = $('#logTabPrimary'); if (lp) lp.textContent = isHK() ? 'ModLog' : 'BepInEx';
+  $$('[data-game-set]').forEach(b => {
+    const on = b.dataset.gameSet === (st.activeGame || 'silksong');
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-checked', on ? 'true' : 'false');
+  });
   $('#cntInstalled').textContent = st.installed.length || '';
   const nUp = st.updates.length + (st.loaderUpdate ? 1 : 0);
   $('#cntUpdates').textContent = nUp || '';
@@ -545,12 +688,27 @@ function renderChrome() {
   const gs = $('#gameStatus');
   const on = st.installed.filter(r => r.enabled).length;
   if (!st.gameValid) gs.innerHTML = `<span class="dot bad"></span>${esc(t('status.notFound'))}`;
-  else if (!st.loader) gs.innerHTML = `<span class="dot warn"></span>${esc(t('status.noLoader'))}`;
+  else if (!st.loader) gs.innerHTML = `<span class="dot warn"></span>${esc(isHK() ? t('status.noLoader').replace('BepInEx', gi.loaderName) : t('status.noLoader'))}`;
   else if (!st.modsActive) gs.innerHTML = `<span class="dot"></span>${esc(t('status.vanilla'))}`;
   else gs.innerHTML = `<span class="dot ok"></span>${esc(t('status.active', {count: on}))}`;
   gs.title = st.gamePath || '';
+  // badge shows the running version (major.minor); development builds keep the default
+  const mv = /^v?(\d+\.\d+)/.exec(st.version || ''); if (mv) $('#brandVer').textContent = mv[1];
+  renderPlatformNotes();
 }
 
+// Linux/macOS: what the user still has to set outside Loomfly for BepInEx mods to load.
+function renderPlatformNotes() {
+  const run = S.st?.run || {}, bep = gameInfo().backend === 'bepinex' && S.st?.gameValid;
+  let text = '', code = '';
+  if (bep && run.wine && run.store === 'steam') { text = t('platform.proton'); code = 'WINEDLLOVERRIDES="winhttp=n,b" %command%'; }
+  else if (bep && run.wine) { text = t('platform.wine'); code = 'WINEDLLOVERRIDES="winhttp=n,b"'; }
+  else if (bep && run.native && run.store === 'steam') { text = t('platform.native'); code = './run_bepinex.sh %command%'; }
+  $$('.platform-note').forEach(el => {
+    el.classList.toggle('hidden', !text);
+    if (text) el.innerHTML = `<span>${ic('alert')} ${esc(text)}</span><code class="pn-code">${esc(code)}</code><button class="btn btn-secondary btn-sm" data-act="copyText" data-text="${esc(code)}">${esc(t('common.copy'))}</button>`;
+  });
+}
 /* ---------------------------------------------------------------- views */
 const VIEWS = ['explore', 'installed', 'updates', 'profiles', 'config', 'logs', 'settings'];
 function setView(v) {
@@ -587,6 +745,29 @@ function renderCategories() {
   $('#categoryList').innerHTML = [['', t('explore.all'), base.length], ...cats.map(c => [c, catName(c), counts[c]])]
     .map(([v, label, n]) => `<button class="cat ${S.cat === v ? 'on' : ''}" data-cat="${esc(v)}"><span class="cat-name">${esc(label)}</span><span class="n">${I18N.num(n)}</span></button>`).join('');
 }
+function syncSortOptions() {
+  const sel = $('#sort');
+  const info = $('#hkSortInfo');
+  const hk = isHK();
+  if (info) info.classList.toggle('hidden', !hk);
+  if (!sel) return;
+  for (const opt of sel.options) {
+    if (['downloads', 'rating', 'updated', 'created'].includes(opt.value)) {
+      opt.hidden = hk;
+      opt.disabled = hk;
+    } else if (opt.value === 'dependants') {
+      opt.hidden = false;
+      opt.disabled = false;
+    }
+  }
+  if (hk && !['dependants', 'name'].includes(S.sort)) {
+    S.sort = 'dependants';
+    sel.value = S.sort;
+  } else if (!hk && !['downloads', 'rating', 'updated', 'created', 'dependants', 'name'].includes(S.sort)) {
+    S.sort = 'downloads';
+    sel.value = S.sort;
+  }
+}
 function filteredCatalog() {
   const q = S.q.trim().toLowerCase();
   const im = installedMap();
@@ -594,13 +775,15 @@ function filteredCatalog() {
     (!S.cat || p.categories.includes(S.cat)) &&
     (!S.hideInstalled || !im.has(p.fullName.toLowerCase())) &&
     (!q || pretty(p.name).toLowerCase().includes(q) || p.owner.toLowerCase().includes(q) || p.description.toLowerCase().includes(q)));
+  const byName = (a, b) => pretty(a.name).localeCompare(pretty(b.name), I18N.lang);
   const cmp = {
-    downloads: (a, b) => b.downloads - a.downloads,
-    rating: (a, b) => b.rating - a.rating,
-    updated: (a, b) => b.updated.localeCompare(a.updated),
-    created: (a, b) => b.created.localeCompare(a.created),
-    name: (a, b) => pretty(a.name).localeCompare(pretty(b.name), I18N.lang),
-  }[S.sort];
+    downloads: (a, b) => (b.downloads - a.downloads) || (b.dependants - a.dependants) || byName(a, b),
+    rating: (a, b) => (b.rating - a.rating) || (b.dependants - a.dependants) || byName(a, b),
+    updated: (a, b) => (b.updated || '').localeCompare(a.updated || '') || byName(a, b),
+    created: (a, b) => (b.created || '').localeCompare(a.created || '') || byName(a, b),
+    dependants: (a, b) => (b.dependants - a.dependants) || byName(a, b),
+    name: byName,
+  }[S.sort] || byName;
   list.sort(cmp);
   if (q) list.sort((a, b) => (pretty(b.name).toLowerCase().startsWith(q) ? 1 : 0) - (pretty(a.name).toLowerCase().startsWith(q) ? 1 : 0));
   return list;
@@ -614,6 +797,10 @@ function cardHTML(p, rec, up) {
   const tags = p.categories.slice(0, 3).map(c => `<span class="pill ghost">${esc(catName(c))}</span>`);
   if (p.deprecated) tags.unshift(`<span class="pill red">${esc(t('badge.deprecated'))}</span>`);
   if (p.deps.length) tags.push(`<span class="pill ghost" title="${esc(t('explore.depsTip', {count: p.deps.length}))}">${ic('gitBranch')}${I18N.num(p.deps.length)}</span>`);
+  const statsHTML = isHK() && !p.downloads && !p.updated
+    ? `<span title="Versión">${ic('package')}<strong>${esc(p.version || '—')}</strong></span>${p.dependants ? `<span title="Usado por">${ic('gitBranch')}${I18N.num(p.dependants)}</span>` : ''}`
+    : `<span title="${esc(t('explore.downloadsTip'))}">${ic('download')}<strong>${I18N.compact(p.downloads)}</strong></span>
+        <span title="${esc(t('explore.updatedTip'))}">${ic('history')}${esc(I18N.ago(p.updated))}</span>`;
   return `<article class="card ${S.selected === p.fullName ? 'sel' : ''}" data-open="${esc(p.fullName)}">
     ${thumb(p.icon, p.name)}
     <div class="card-body">
@@ -623,18 +810,20 @@ function cardHTML(p, rec, up) {
     </div>
     <div class="card-side">
       <div class="stats">
-        <span title="${esc(t('explore.downloadsTip'))}">${ic('download')}<strong>${I18N.compact(p.downloads)}</strong></span>
-        <span title="${esc(t('explore.updatedTip'))}">${ic('history')}${esc(I18N.ago(p.updated))}</span>
+        ${statsHTML}
       </div>
       ${cardAction(p, rec, up)}
     </div>
   </article>`;
 }
 function onboardingHTML() {
-  const st = S.st;
+  const st = S.st, gi = gameInfo();
   const step1 = st.gameValid, step2 = !!st.loader;
+  const title = isHK() ? t('onboard.title').replace(/Silksong/g, gi.shortName) : t('onboard.title');
+  const step2Title = isHK() ? t('onboard.step2').replace('BepInEx', gi.loaderName) : t('onboard.step2');
+  const installBtn = isHK() ? t('onboard.installLoader').replace('BepInEx', gi.loaderName) : t('onboard.installLoader');
   return `<section class="onboard">
-    <div class="onboard-intro"><h2>${esc(t('onboard.title'))}</h2><p>${esc(t('onboard.text'))}</p></div>
+    <div class="onboard-intro"><h2>${esc(title)}</h2><p>${esc(t('onboard.text').replace('Thunderstore', gi.sourceName))}</p></div>
     <div class="onboard-steps">
       <div class="step ${step1 ? 'done' : 'current'}"><span class="step-n">${step1 ? ic('check') : '1'}</span><div>
         <strong>${esc(t('onboard.step1'))}</strong>
@@ -642,9 +831,9 @@ function onboardingHTML() {
         ${step1 ? '' : `<div class="row-btns"><button class="btn btn-primary btn-sm" data-act="detect">${esc(t('onboard.searchAgain'))}</button><button class="btn btn-secondary btn-sm" data-act="pick">${esc(t('onboard.pickExe'))}</button></div><div class="detect" id="welcomeDetect"></div>`}
       </div></div>
       <div class="step ${step2 ? 'done' : step1 ? 'current' : ''}"><span class="step-n">${step2 ? ic('check') : '2'}</span><div>
-        <strong>${esc(t('onboard.step2'))}</strong>
+        <strong>${esc(step2Title)}</strong>
         <p>${esc(t('onboard.step2Text'))}</p>
-        ${step2 ? '' : `<div class="row-btns"><button class="btn ${step1 ? 'btn-primary' : 'btn-secondary'} btn-sm" data-act="loader" ${step1 ? '' : 'disabled'}>${esc(t('onboard.installLoader'))}</button></div>`}
+        ${step2 ? '' : `<div class="row-btns"><button class="btn ${step1 ? 'btn-primary' : 'btn-secondary'} btn-sm" data-act="loader" ${step1 ? '' : 'disabled'}>${esc(installBtn)}</button></div>`}
       </div></div>
     </div>
   </section>`;
@@ -655,15 +844,25 @@ function renderFeatured() {
   const im = installedMap();
   const cutoff = Date.now() - 60 * 86400e3;
   const pool = visibleCatalog().filter(p => !p.deprecated && !p.categories.includes('Libraries') && !p.categories.includes('Modpacks') && p.description);
-  let picks = pool.filter(p => new Date(p.updated) > cutoff).sort((a, b) => b.rating - a.rating || b.downloads - a.downloads).slice(0, 4);
-  if (picks.length < 4) picks = [...pool].sort((a, b) => b.rating - a.rating).slice(0, 4);
-  const labels = [t('explore.featuredTop'), t('explore.featuredRising'), t('explore.featuredPopular'), t('explore.featuredPick')];
+  let picks;
+  if (isHK()) {
+    picks = [...pool].sort((a, b) => (b.dependants - a.dependants) || pretty(a.name).localeCompare(pretty(b.name), I18N.lang)).slice(0, 4);
+  } else {
+    picks = pool.filter(p => new Date(p.updated) > cutoff).sort((a, b) => b.rating - a.rating || b.downloads - a.downloads).slice(0, 4);
+    if (picks.length < 4) picks = [...pool].sort((a, b) => b.rating - a.rating).slice(0, 4);
+  }
+  const labels = isHK()
+    ? [t('explore.featuredPopular'), t('explore.featuredPick'), t('explore.featuredTop'), t('explore.featuredRising')]
+    : [t('explore.featuredTop'), t('explore.featuredRising'), t('explore.featuredPopular'), t('explore.featuredPick')];
   el.innerHTML = `<h2 class="section-title"><span class="ornament"></span>${esc(t('explore.featured'))}</h2><div class="feat-grid">${picks.map((p, i) => {
     const rec = im.get(p.fullName.toLowerCase());
+    const byLine = isHK() && !p.downloads
+      ? `${p.owner}${p.version ? ` · v${p.version}` : ''}`
+      : t('explore.byDownloads', {owner: p.owner, downloads: I18N.compact(p.downloads)});
     return `<article class="feat" data-open="${esc(p.fullName)}">
       <div class="feat-bg" style="background-image:url('${esc(p.icon)}')"></div>
       <div class="feat-top">${thumb(p.icon, p.name)}<span class="rank">${esc(labels[i])}</span></div>
-      <div><h3>${esc(pretty(p.name))}</h3><span class="by">${esc(t('explore.byDownloads', {owner: p.owner, downloads: I18N.compact(p.downloads)}))}</span></div>
+      <div><h3>${esc(pretty(p.name))}</h3><span class="by">${esc(byLine)}</span></div>
       <p>${esc(p.description)}</p>
       <div class="feat-act">${rec ? `<span class="pill green">${ic('check')}${esc(t('badge.installed'))}</span>` : `<button class="btn btn-primary btn-sm" data-act="install" data-name="${esc(p.fullName)}">${ic('download')}${esc(t('common.install'))}</button>`}</div>
     </article>`;
@@ -671,6 +870,7 @@ function renderFeatured() {
 }
 function renderExplore() {
   const st = S.st;
+  syncSortOptions();
   $('#onboarding').innerHTML = (!st.gameValid || (!st.loader && !st.installed.length)) ? onboardingHTML() : '';
   $('#setDeprecated').checked = st.settings.showDeprecated;
   $('#setNSFW').checked = st.settings.showNSFW;
@@ -684,7 +884,10 @@ function renderExplore() {
   }
   renderCategories();
   const items = filteredCatalog();
-  $('#catalogInfo').textContent = t('explore.catalogInfo', {when: I18N.ago(st.catalogFetched)});
+  const gi = gameInfo();
+  $('#catalogInfo').textContent = t('explore.catalogInfo', {when: I18N.ago(st.catalogFetched)})
+    .replace('Thunderstore', gi.sourceName)
+    .replace('Hollow Knight: Silksong', gi.name);
   const nUp = st.updates.length + (st.loaderUpdate ? 1 : 0);
   $('#heroStats').innerHTML = `<div><b>${I18N.num(visibleCatalog().length)}</b><span>${esc(t('explore.statMods'))}</span></div>
     <div><b>${I18N.num(st.installed.length)}</b><span>${esc(t('explore.statInstalled'))}</span></div>
@@ -731,7 +934,7 @@ function renderInstalled() {
         const up = um.get(r.fullName.toLowerCase());
         const origin = r.local ? `<span class="pill">${ic('file')}${esc(t('installed.srcFile'))}</span>`
           : r.dependency ? `<span class="pill ghost" title="${esc(t('installed.srcDependencyTip'))}">${ic('gitBranch')}${esc(t('installed.srcDependency'))}</span>`
-          : `<span class="pill ghost">${ic('box')}Thunderstore</span>`;
+          : `<span class="pill ghost">${ic('box')}${esc(gameInfo().sourceName)}</span>`;
         const ver = up ? `<span class="arrow"><span class="from">${esc(up.from)}</span>→<span class="to">${esc(up.to)}</span></span>` : `<span class="ver">${r.version === 'local' ? '—' : esc(r.version)}</span>`;
         const legacy = r.local && /^Instalado desde (.+)$/.exec(r.description || '');
         const desc = r.local && r.description?.startsWith('local:') ? t('installed.fromFile', {file: r.description.slice(6)}) : legacy ? t('installed.fromFile', {file: legacy[1]}) : (r.description || '');
@@ -768,7 +971,7 @@ function renderUpdates() {
   const tb = $('#updatesTable');
   if (!total) { tb.innerHTML = emptyState('checkCircle', t('updates.upToDateTitle'), t('updates.upToDateText')); return; }
   let h = `<div class="thead"><span>${esc(t('installed.colMod'))}</span><span>${esc(t('installed.colVersion'))}</span><span>${esc(t('updates.colReleased'))}</span><span></span></div>`;
-  if (st.loaderUpdate) h += `<div class="tr"><div class="cell-mod"><div class="thumb thumb-sm ph">B</div><div class="t"><span class="name">BepInEx</span><span class="sub">${esc(t('updates.loader'))}</span></div></div>
+  if (st.loaderUpdate) h += `<div class="tr"><div class="cell-mod"><div class="thumb thumb-sm ph">${esc(gameInfo().loaderName[0] || 'B')}</div><div class="t"><span class="name">${esc(gameInfo().loaderName)}</span><span class="sub">${esc(t('updates.loader'))}</span></div></div>
     <div class="cell-ver"><span class="arrow"><span class="from">${esc(st.loader.version)}</span>→<span class="to">${esc(st.loaderUpdate)}</span></span></div><div class="cell-src muted">—</div>
     <div class="cell-end"><button class="btn btn-primary btn-sm" data-act="loader">${esc(t('common.update'))}</button></div></div>`;
   h += ups.map(u => {
@@ -930,12 +1133,84 @@ async function loadLog() {
   logTimer = setTimeout(loadLog, 3000);
 }
 
+const storeLabel = s => ({steam: 'Steam', xbox: 'Xbox / Game Pass', gog: 'GOG', other: 'Local'})[s] || '';
+
+function renderGamesSetupList(games) {
+  return (games || []).map(g => {
+    const active = g.id === S.st?.activeGame;
+    const statusDot = g.gameValid ? 'ok' : 'bad';
+    const stTag = g.gameValid && g.store ? `<span class="pill store-${esc(g.store)}">${esc(storeLabel(g.store))}</span>` : '';
+    const pathTxt = g.gamePath ? esc(g.gamePath) + (g.gameValid ? '' : ` ${esc(t('settings.invalid'))}`) : esc(t('settings.notSet'));
+    return `<div class="game-cfg-card ${active ? 'active' : ''}">
+      <div class="game-cfg-meta">
+        <div class="game-cfg-title">
+          <span class="dot ${statusDot}"></span>
+          <strong>${esc(g.name)}</strong>
+          ${stTag}
+          <span class="pill ghost">${esc(g.sourceName)}</span>
+          ${active ? `<span class="pill green">${ic('check')}${esc(t('profiles.activeBadge'))}</span>` : ''}
+        </div>
+        <span class="muted mono-path small">${pathTxt}</span>
+      </div>
+      <div class="game-cfg-actions">
+        ${active ? '' : `<button class="btn btn-secondary btn-sm" data-act="switchGame" data-game="${esc(g.id)}">${esc(t('common.change'))}</button>`}
+        <button class="btn btn-secondary btn-sm" data-act="pickGameFor" data-game="${esc(g.id)}">${esc(t('settings.choose'))}</button>
+        <button class="btn btn-ghost btn-sm btn-icon" data-act="openGameFor" data-game="${esc(g.id)}" title="${esc(t('common.openFolder'))}">${ic('folder')}</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function maybeShowFirstRunSetup() {
+  if (S.st?.settings?.setupDone) return;
+  const games = S.st?.games || [];
+  if (!games.length) return;
+  const onPick = async e => {
+    const btn = e.target.closest('[data-setup-pick]');
+    if (!btn) return;
+    const gid = btn.dataset.setupPick;
+    try {
+      const r = await pickGameFolder(gid);
+      if (r && !r.cancelled) {
+        await refreshState();
+        const box = $('#setupGamesList');
+        if (box) box.innerHTML = renderSetupModalCards(S.st?.games || []);
+        toast(t('settings.gameSet'));
+      }
+    } catch (err) { toast(err.message, 'err'); }
+  };
+  const renderSetupModalCards = gs => gs.map(g => {
+    const statusDot = g.gameValid ? 'ok' : 'bad';
+    const stTag = g.gameValid && g.store ? `<span class="pill store-${esc(g.store)}">${esc(storeLabel(g.store))}</span>` : '';
+    const pathTxt = g.gamePath ? esc(g.gamePath) + (g.gameValid ? '' : ` ${esc(t('settings.invalid'))}`) : esc(t('settings.notSet'));
+    return `<div class="game-cfg-card">
+      <div class="game-cfg-meta">
+        <div class="game-cfg-title"><span class="dot ${statusDot}"></span><strong>${esc(g.name)}</strong>${stTag}</div>
+        <span class="muted mono-path small">${pathTxt}</span>
+      </div>
+      <div class="game-cfg-actions">
+        <button class="btn btn-secondary btn-sm" type="button" data-setup-pick="${esc(g.id)}">${esc(t('settings.choose'))}</button>
+      </div>
+    </div>`;
+  }).join('');
+  document.addEventListener('click', onPick);
+  await modal({
+    title: t('setup.title'),
+    body: `<p class="muted small" style="margin-bottom:12px">${t('setup.body')}</p>
+      <div id="setupGamesList" class="games-cfg-list">${renderSetupModalCards(games)}</div>`,
+    actions: [{label: t('setup.later'), value: false}, {label: t('common.done'), value: true, primary: true}],
+  });
+  document.removeEventListener('click', onPick);
+  await saveSetting({setupDone: true});
+}
+
 /* -------- settings */
 function renderSettings() {
   renderStylePick();
-  const st = S.st, s = st.settings;
+  const st = S.st, s = st.settings, gi = gameInfo();
   $('#setGamePath').textContent = st.gameValid ? st.gamePath : (st.gamePath ? `${st.gamePath} ${t('settings.invalid')}` : t('settings.notSet'));
-  $('#setLaunch').value = s.launchMode || 'auto';
+  $('#setLaunch').value = (s.launchModes && s.launchModes[st.activeGame]) || s.launchMode || 'auto';
+  const sln = $('#setLoaderName'); if (sln) sln.textContent = gi.loaderName;
   $('#setLoader').textContent = st.loader
     ? (st.loader.external ? t('settings.loaderExternal') : t('settings.loaderVersion', {v: st.loader.version, when: I18N.ago(st.loader.installedAt)}))
     : t('settings.loaderMissing');
@@ -945,6 +1220,13 @@ function renderSettings() {
   $('#setFx').checked = !document.documentElement.classList.contains('calm');
   $('#setLang').value = I18N.lang;
   $('#about').textContent = t('settings.about', {v: st.version});
+  // Per-game cards in Settings
+  const gl = $('#gamesConfigList');
+  if (gl && Array.isArray(st.games)) {
+    gl.innerHTML = renderGamesSetupList(st.games);
+  }
+  const ml = $('#setModLinksURL'); if (ml) ml.value = s.modLinksUrl || '';
+  const al = $('#setApiLinksURL'); if (al) al.value = s.apiLinksUrl || '';
 }
 async function saveSetting(patch) {
   try { await api.post('/api/settings', patch); } catch (e) { toast(e.message, 'err'); }
@@ -966,9 +1248,16 @@ async function openDetail(fullName) {
   if (S.selected !== fullName) return;
   const p = d.package, v = p.versions[0];
   v.dependencies = v.dependencies || [];
+  const total = p.versions.reduce((a, x) => a + x.downloads, 0);
+  const cached = S.byName.get(p.full_name.toLowerCase());
+  if (cached && isHK()) {
+    if (total > 0) cached.downloads = total;
+    if (p.rating_score > 0) cached.rating = p.rating_score;
+    if (v.file_size > 0) cached.size = v.file_size;
+    if (v.date_created) cached.updated = v.date_created;
+  }
   const rec = installedMap().get(p.full_name.toLowerCase());
   const up = updateMap().get(p.full_name.toLowerCase());
-  const total = p.versions.reduce((a, x) => a + x.downloads, 0);
   const cats = (p.categories || []).filter(c => !c.startsWith('(Deprecated'));
   const deps = v.dependencies.filter(x => !/-BepInExPack/i.test(x));
   let actions;
@@ -994,16 +1283,16 @@ async function openDetail(fullName) {
     <p class="d-desc">${esc(v.description)}</p>
     <div class="d-actions">${actions}</div>
     <div class="d-stats">
-      <div><span>${esc(t('detail.downloads'))}</span><b>${I18N.compact(total)}</b></div>
-      <div><span>${esc(t('detail.rating'))}</span><b>${I18N.num(p.rating_score)}</b></div>
+      <div><span>${esc(t('detail.downloads'))}</span><b>${isHK() && !total ? '—' : I18N.compact(total)}</b></div>
+      <div><span>${esc(t('detail.rating'))}</span><b>${isHK() && !p.rating_score ? '—' : I18N.num(p.rating_score)}</b></div>
       <div><span>${esc(t('detail.version'))}</span><b>${esc(v.version_number)}</b></div>
-      <div><span>${esc(t('detail.size'))}</span><b>${esc(bytes(v.file_size))}</b></div>
+      <div><span>${esc(t('detail.size'))}</span><b>${isHK() && !v.file_size ? '—' : esc(bytes(v.file_size))}</b></div>
     </div>
     <div class="d-links">
-      <button class="btn btn-ghost btn-sm" data-url="${esc(p.package_url)}">${ic('external')}Thunderstore</button>
-      ${v.website_url ? `<button class="btn btn-ghost btn-sm" data-url="${esc(v.website_url)}">${ic('globe')}${esc(t('detail.website'))}</button>` : ''}
+      ${p.package_url ? `<button class="btn btn-ghost btn-sm" data-url="${esc(p.package_url)}">${ic('external')}${esc(gameInfo().sourceName)}</button>` : ''}
+      ${v.website_url && v.website_url !== p.package_url ? `<button class="btn btn-ghost btn-sm" data-url="${esc(v.website_url)}">${ic('globe')}${esc(t('detail.website'))}</button>` : ''}
       ${p.donation_link ? `<button class="btn btn-ghost btn-sm" data-url="${esc(p.donation_link)}">${ic('heart')}${esc(t('detail.support'))}</button>` : ''}
-      <span class="muted small d-updated">${esc(t('detail.updated', {when: I18N.ago(v.date_created)}))}</span>
+      ${v.date_created ? `<span class="muted small d-updated">${esc(t('detail.updated', {when: I18N.ago(v.date_created)}))}</span>` : ''}
     </div>
     <div class="tabs" role="tablist">
       <button class="on" data-tab="readme">${esc(t('detail.tabReadme'))}</button>
@@ -1072,6 +1361,10 @@ function refreshDetail() { if (S.selected && $('#detail').classList.contains('op
 
 /* ---------------------------------------------------------------- mod operations */
 async function doInstall(name, version) {
+  if (!S.st?.gameValid) {
+    toast(`Configura primero la carpeta de ${gameInfo().name} en Ajustes para poder instalar mods.`, 'warn', 5200, gameInfo().shortName);
+    return;
+  }
   const p = S.byName.get(name.toLowerCase());
   const label = pretty(p?.name || modName(name));
   await act(() => api.post('/api/install', {name, version: version || ''}), t('ops.installed', {name: label})).catch(() => {});
@@ -1121,8 +1414,59 @@ async function detectGame(targetSel) {
   box.innerHTML = paths.length ? paths.map(p => `<button class="btn btn-secondary" data-act="usepath" data-path="${esc(p)}">${esc(p)}</button>`).join('')
     : `<span class="muted small">${esc(t('settings.notDetected'))}</span>`;
 }
+// Choose the game folder. Windows opens its own file dialog; macOS and Linux get this in-app browser.
+async function pickGameFolder(gid) {
+  const r = await api.post('/api/game/pick', gid ? {game: gid} : {});
+  if (!r?.browse) return r;
+  const path = await browseFolder(gid || S.st?.activeGame || 'silksong');
+  if (!path) return {cancelled: true};
+  await api.post('/api/game/path', gid ? {game: gid, path} : {path});
+  await refreshState();
+  return {ok: true};
+}
+function browseFolder(gid) {
+  return new Promise(resolve => {
+    const game = (S.st?.games || []).find(g => g.id === gid)?.name || gameInfo().name;
+    const el = document.createElement('div');
+    el.className = 'fp-overlay';
+    el.innerHTML = `<div class="fp" role="dialog" aria-modal="true" aria-labelledby="fpTitle">
+      <h2 id="fpTitle">${esc(t('picker.title', {game}))}</h2><p class="muted small">${esc(t('picker.hint'))}</p>
+      <div class="fp-bar"><button class="btn btn-secondary btn-sm" data-fp="up">${ic('chevronUp')} ${esc(t('picker.up'))}</button>
+        <input class="fp-path" aria-label="${esc(t('picker.path'))}" spellcheck="false"></div>
+      <div class="fp-places"></div><div class="fp-list" role="listbox"></div>
+      <div class="fp-foot"><span class="fp-state small"></span><span class="grow"></span>
+        <button class="btn btn-secondary" data-fp="cancel">${esc(t('common.cancel'))}</button>
+        <button class="btn btn-primary" data-fp="use">${esc(t('picker.use'))}</button></div></div>`;
+    document.body.append(el);
+    let cur = null;
+    const done = v => { el.remove(); document.removeEventListener('keydown', onKey, true); resolve(v); };
+    const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); done(null); } };
+    document.addEventListener('keydown', onKey, true);
+    const go = async path => {
+      const d = await api.get('/api/fs?game=' + encodeURIComponent(gid) + '&path=' + encodeURIComponent(path || '')).catch(() => null);
+      if (!d) return;
+      cur = d;
+      $('.fp-path', el).value = d.path;
+      $('[data-fp=up]', el).disabled = !d.parent;
+      $('.fp-places', el).innerHTML = (d.places || []).map(p => `<button class="pill" data-path="${esc(p.path)}" title="${esc(p.path)}">${esc(p.name)}</button>`).join('');
+      $('.fp-list', el).innerHTML = d.dirs.length ? d.dirs.map(x => `<button class="fp-item${x.game ? ' is-game' : ''}" role="option" data-path="${esc(x.path)}">${ic('folder')}<span>${esc(x.name)}</span>${x.game ? `<span class="pill">${esc(t('picker.gameTag'))}</span>` : ''}</button>`).join('')
+        : `<p class="muted small">${esc(t('picker.empty'))}</p>`;
+      $('.fp-state', el).textContent = d.isGame ? '' : t('picker.notGame');
+      $('[data-fp=use]', el).disabled = !d.isGame;
+    };
+    el.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) { if (e.target === el) done(null); return; }
+      if (b.dataset.path) return go(b.dataset.path);
+      if (b.dataset.fp === 'up' && cur?.parent) return go(cur.parent);
+      if (b.dataset.fp === 'cancel') return done(null);
+      if (b.dataset.fp === 'use' && cur?.isGame) return done(cur.path);
+    });
+    $('.fp-path', el).addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') go(e.target.value.trim()); }); // keys stay out of a dialog underneath
+    go('').then(() => $('.fp-list button', el)?.focus());
+  });
+}
 async function pickGame() {
-  const r = await act(() => api.post('/api/game/pick')).catch(() => null);
+  const r = await act(() => pickGameFolder()).catch(() => null);
   if (r && !r.cancelled) toast(t('settings.gameSet'));
 }
 async function shareProfile(name) {
@@ -1132,7 +1476,7 @@ async function shareProfile(name) {
     S.closeModal?.(null);
     let copied = true;
     try { await navigator.clipboard.writeText(code); } catch { copied = false; }
-    await modal({title: t('profiles.codeTitle'), body: `<p>${copied ? esc(t('profiles.codeCopied')) + ' ' : ''}${esc(t('profiles.codeText'))}</p><div class="code-out"><span>${esc(code)}</span></div>`, actions: [{label: t('common.done'), value: true, primary: true}]});
+    await modal({title: t('profiles.codeTitle'), body: `<p>${copied ? esc(t('profiles.codeCopied')) + ' ' : ''}${esc(t(isHK() ? 'profiles.codeTextLoomfly' : 'profiles.codeText'))}</p><div class="code-out"><span>${esc(code)}</span></div>`, actions: [{label: t('common.done'), value: true, primary: true}]});
   } catch (e) { S.closeModal?.(null); toast(e.message, 'err'); }
 }
 async function renameProfile(old) {
@@ -1185,6 +1529,14 @@ document.addEventListener('click', async e => {
       case 'loader': return act(() => api.post('/api/loader/install'), t('ops.loaderInstalled')).catch(() => {});
       case 'detect': return detectGame('#welcomeDetect');
       case 'pick': return pickGame();
+      case 'switchGame': return switchGame(tg.dataset.game);
+      case 'copyText': return navigator.clipboard.writeText(tg.dataset.text).then(() => toast(t('platform.copied')), () => {});
+      case 'pickGameFor': {
+        const r = await act(() => pickGameFolder(tg.dataset.game)).catch(() => null);
+        if (r && !r.cancelled) toast(t('settings.gameSet'));
+        return;
+      }
+      case 'openGameFor': return api.post('/api/open', {what: 'game', game: tg.dataset.game}).catch(err => toast(err.message, 'err'));
       case 'usepath': return act(() => api.post('/api/game/path', {path: tg.dataset.path}), t('settings.gameSet')).then(() => { $('#detectResults').innerHTML = ''; }).catch(() => {});
       case 'newProfile': return newProfile();
       case 'papply': return act(() => api.post('/api/profile/apply', {name: n}), t('profiles.activated', {name: n})).catch(() => {});
@@ -1232,7 +1584,37 @@ document.addEventListener('keydown', e => {
 document.addEventListener('change', e => { if (e.target.dataset.act === 'toggle') doToggle(e.target.dataset.name, e.target.checked, e.target); });
 
 $('#scrim').onclick = closeDetail;
+$$('[data-game-set]').forEach(b => b.onclick = () => switchGame(b.dataset.gameSet));
 $$('[data-theme-set]').forEach(b => b.onclick = () => switchTheme(b.dataset.themeSet, b));
+
+// Smart viewport-clamped positioning for the HK ModLinks info tooltip (never clips at any zoom/resolution).
+(() => {
+  const wrap = $('#hkSortInfo'), tip = wrap?.querySelector('.hk-info-tip');
+  if (!wrap || !tip) return;
+  const place = () => {
+    const r = wrap.getBoundingClientRect();
+    const tw = Math.min(320, innerWidth - 24);
+    tip.style.width = tw + 'px';
+    const th = tip.offsetHeight || 150;
+    const gap = 10, pad = 12;
+    let left = r.right - tw + 12;
+    left = Math.max(pad, Math.min(left, innerWidth - tw - pad));
+    let top = r.bottom + gap;
+    if (top + th > innerHeight - pad) {
+      top = Math.max(pad, r.top - th - gap);
+    }
+    tip.style.left = Math.round(left) + 'px';
+    tip.style.top = Math.round(top) + 'px';
+  };
+  const show = () => { place(); tip.classList.add('open'); };
+  const hide = () => { tip.classList.remove('open'); };
+  wrap.addEventListener('mouseenter', show);
+  wrap.addEventListener('mouseleave', hide);
+  wrap.addEventListener('focusin', show);
+  wrap.addEventListener('focusout', hide);
+  addEventListener('scroll', hide, {passive: true, capture: true});
+  addEventListener('resize', () => { if (tip.classList.contains('open')) place(); });
+})();
 $('#newProfile').onclick = newProfile;
 $('#importCodeBtn').onclick = async () => {
   const code = $('#importCode').value.trim();
@@ -1248,8 +1630,11 @@ $('#profileSelect').onchange = async e => {
   await act(() => api.post('/api/profile/apply', {name}), t('profiles.activated', {name})).catch(() => {});
 };
 $('#play').onclick = async () => {
-  try { await api.post('/api/launch'); toast(S.st.modsActive ? t('ops.launchingModded') : t('ops.launchingVanilla')); }
-  catch (e) { toast(e.message, 'err'); }
+  try {
+    await api.post('/api/launch');
+    const modded = !!S.st.modsActive;
+    toast(modded ? t('ops.launchingModded') : t('ops.launchingVanilla'), modded ? 'launch' : 'vanilla', 4200, modded ? t('mode.modded') : t('mode.vanilla'));
+  } catch (e) { toast(e.message, 'err'); }
 };
 $$('[data-mode]').forEach(b => b.onclick = () => {
   const on = b.dataset.mode === 'on';
@@ -1292,7 +1677,10 @@ $('#openData').onclick = () => api.post('/api/open', {what: 'data'}).catch(e => 
 $('#clearCache').onclick = async () => { try { await api.post('/api/clear-cache'); toast(t('settings.cacheCleared')); } catch (e) { toast(e.message, 'err'); } };
 $('#reinstallLoader').onclick = () => act(() => api.post('/api/loader/install'), t('settings.reinstalled')).catch(() => {});
 $('#removeAll').onclick = async () => {
-  if (!await confirmBox(t('settings.removeAllTitle'), t('settings.removeAllConfirm'), t('settings.removeAllBtn'), true)) return;
+  // Items in the mods folder that Loomfly didn't install are deleted too: say so, by name.
+  const un = S.st?.unmanaged || [];
+  const extra = un.length ? ' ' + t('settings.removeAllUnmanaged', {count: un.length, list: I18N.list(un.slice(0, 6)) + (un.length > 6 ? '…' : '')}) : '';
+  if (!await confirmBox(t('settings.removeAllTitle'), t('settings.removeAllConfirm') + extra, t('settings.removeAllBtn'), true)) return;
   act(() => api.post('/api/loader/remove-all'), t('settings.removeAllDone')).catch(() => {});
 };
 $('#setLang').onchange = e => setLanguage(e.target.value);
@@ -1301,7 +1689,22 @@ $('#setFx').onchange = e => {
   try { localStorage.setItem('loomfly-calm', e.target.checked ? '0' : '1'); } catch { /* */ }
   toast(e.target.checked ? t('settings.effectsOn') : t('settings.effectsOff'));
 };
-$('#setLaunch').onchange = e => saveSetting({launchMode: e.target.value});
+$('#setLaunch').onchange = e => {
+  const lm = {...(S.st.settings.launchModes || {}), [S.st.activeGame]: e.target.value};
+  saveSetting({launchMode: e.target.value, launchModes: lm});
+};
+$('#saveHkSources')?.addEventListener('click', async () => {
+  const modLinksUrl = $('#setModLinksURL').value.trim();
+  const apiLinksUrl = $('#setApiLinksURL').value.trim();
+  await saveSetting({modLinksUrl, apiLinksUrl});
+  toast(t('settings.hkSourcesSaved'));
+  if (isHK()) await loadCatalog(true);
+});
+$('#resetHkSources')?.addEventListener('click', async () => {
+  await saveSetting({modLinksUrl: '', apiLinksUrl: ''});
+  toast(t('settings.hkSourcesSaved'));
+  if (isHK()) await loadCatalog(true);
+});
 $('#setDeprecated').onchange = e => saveSetting({showDeprecated: e.target.checked});
 $('#setNSFW').onchange = e => saveSetting({showNSFW: e.target.checked});
 $('#setRemoveCfg').onchange = e => saveSetting({removeConfigOnRemove: e.target.checked});
@@ -1316,6 +1719,27 @@ window.addEventListener('dragleave', e => { if (!hasFiles(e)) return; dragDepth 
 window.addEventListener('drop', e => { if (!hasFiles(e)) return; e.preventDefault(); dragDepth = 0; $('#dropOverlay').classList.add('hidden'); uploadFiles([...e.dataTransfer.files]); });
 
 /* ---------------------------------------------------------------- boot */
+// After a window border drag the native side resizes the page once, on release: the content fades
+// into its new layout instead of jumping (the background stays put).
+window.loomflyRefit = () => {
+  const root = document.documentElement;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || root.classList.contains('calm')) return;
+  root.classList.remove('refit-in'); root.classList.add('refit');
+  let done = false;
+  const show = () => { if (done) return; done = true; removeEventListener('resize', onR);
+    requestAnimationFrame(() => requestAnimationFrame(() => { root.classList.add('refit-in'); root.classList.remove('refit');
+      setTimeout(() => root.classList.remove('refit-in'), 260); })); };
+  const onR = () => show();
+  addEventListener('resize', onR);
+  setTimeout(show, 120); // in case the size didn't actually change
+};
+// Linux/macOS have no native window around the page: Loomfly quits when the page says goodbye
+// (window closed) or stops pinging for a long while (crash). Reloads ping again at once.
+if (!navigator.userAgent.includes('Windows')) {
+  const ping = () => api.post('/api/ping').catch(() => {});
+  ping(); setInterval(ping, 15000);
+  addEventListener('pagehide', () => navigator.sendBeacon('/api/bye?t=' + encodeURIComponent(TOKEN)));
+}
 // The loading screen goes once the first view is drawn (and never stays longer than 5 s).
 function hideSplash() {
   const sp = document.getElementById('splash'); if (!sp || sp.classList.contains('gone')) return;
@@ -1338,6 +1762,9 @@ setTimeout(hideSplash, 5000);
   setView('explore');
   const needFetch = !S.st.catalogCount || S.st.settings.autoRefresh;
   if (S.st.catalogCount) await loadCatalog(false);
+  // Pre-build style-picker SVG previews while the splash screen is still visible so Settings opens instantly.
+  renderStylePick();
   hideSplash();
+  await maybeShowFirstRunSetup();
   if (needFetch) await loadCatalog(true);
 })();

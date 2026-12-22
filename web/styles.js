@@ -3,7 +3,7 @@
    Output is static SVG regenerated only when the style or theme changes. */
 const Deco = (() => {
   const STYLES = ['flor', 'abismo', 'aguja', 'encaje', 'sangreazul', 'grimm', 'eclipse'];
-  const DEFAULT = 'flor';
+  const DEFAULT = 'aguja';
   const RED = '#b3142f', RED_DEEP = '#8d0f25', RED_HI = '#e0435c';
 
   // seeded RNG so the decoration is identical on every render
@@ -29,9 +29,52 @@ const Deco = (() => {
   const florDefs = id => `<defs>
     <radialGradient id="${id}pg" fx=".5" fy="1"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".55" stop-color="#e6defc" stop-opacity=".55"/><stop offset="1" stop-color="#a493d8" stop-opacity=".15"/></radialGradient>
     <radialGradient id="${id}pg2" fx=".5" fy="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#d8cdfa" stop-opacity=".5"/></radialGradient>
-    <radialGradient id="${id}silkhalo"><stop offset=".6" stop-color="${RED}" stop-opacity=".05"/><stop offset="1" stop-color="${RED}" stop-opacity="0"/></radialGradient>
+    <radialGradient id="${id}silkhalo"><stop offset="0" stop-color="#0a0810" stop-opacity=".22"/><stop offset=".55" stop-color="#1d1828" stop-opacity=".09"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+    <radialGradient id="${id}voidp" fx=".5" fy="1"><stop offset="0" stop-color="#050408"/><stop offset=".65" stop-color="#15121f"/><stop offset="1" stop-color="#2c263b"/></radialGradient>
     <radialGradient id="${id}halo"><stop offset="0" stop-color="#8f7be0" stop-opacity=".32"/><stop offset="1" stop-color="#8f7be0" stop-opacity="0"/></radialGradient></defs>`;
-  // Void: a pale flower that glows. Silk: the same flower in satin-stitch embroidery.
+  // Void: pale glowing flower (original). Silk: black Void flower with subtle dark aura & crisp embroidery.
+  // Helper: feathered Hollow Knight Void Tendril along a cubic bezier curve
+  function voidTendril(p0, p1, p2, p3, maxW, barbs, seed = 1, side = 0, gloss = true) {
+    const bez = t => {
+      const u = 1 - t;
+      return [
+        u * u * u * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t * t * t * p3[0],
+        u * u * u * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t * t * t * p3[1],
+      ];
+    };
+    const tan = t => {
+      const u = 1 - t;
+      const dx = 3 * u * u * (p1[0] - p0[0]) + 6 * u * t * (p2[0] - p1[0]) + 3 * t * t * (p3[0] - p2[0]);
+      const dy = 3 * u * u * (p1[1] - p0[1]) + 6 * u * t * (p2[1] - p1[1]) + 3 * t * t * (p3[1] - p2[1]);
+      const l = Math.hypot(dx, dy) || 1;
+      return [dx / l, dy / l];
+    };
+    const N = 26, L = [], R = [];
+    for (let i = 0; i <= N; i++) {
+      const t = i / N, [x, y] = bez(t), [tx, ty] = tan(t), nx = -ty, ny = tx;
+      const w = maxW * Math.sin(Math.PI * Math.pow(t, .72));
+      L.push(`${f1(x + nx * w)} ${f1(y + ny * w)}`);
+      R.push(`${f1(x - nx * w)} ${f1(y - ny * w)}`);
+    }
+    let out = `<path d="M${L.join('L')}L${R.reverse().join('L')}Z" fill="#050408"/>`;
+    for (let b = 0; b < barbs; b++) {
+      const t = .12 + (b / barbs) * .78, [x, y] = bez(t), [tx, ty] = tan(t), nx = -ty, ny = tx;
+      const sgn = side === 0 ? (b % 2 === 0 ? 1 : -1) : side;
+      const env = Math.sin(Math.PI * t);
+      const len = maxW * (1.7 + (((b + seed) * 7) % 5) * .25) * (.45 + .55 * env);
+      const base = Math.max(1.5, maxW * .42 * env);
+      const bx1 = x - tx * base, by1 = y - ty * base, bx2 = x + tx * base * .6, by2 = y + ty * base * .6;
+      const tipX = x - tx * len * .85 + nx * sgn * len * .95, tipY = y - ty * len * .85 + ny * sgn * len * .95;
+      out += `<path d="M${f1(bx1)} ${f1(by1)} Q${f1(x - tx * len * .2 + nx * sgn * len * .65)} ${f1(y - ty * len * .2 + ny * sgn * len * .65)} ${f1(tipX)} ${f1(tipY)} L${f1(bx2)} ${f1(by2)}Z" fill="#050408"/>`;
+    }
+    if (gloss) {
+      for (const gt of [.28, .35, .42]) {
+        const [gx, gy] = bez(gt), [tx, ty] = tan(gt), ang = f1(Math.atan2(ty, tx) * 180 / Math.PI);
+        out += `<ellipse cx="${f1(gx)}" cy="${f1(gy)}" rx="${f1(gt === .35 ? maxW * .48 : maxW * .32)}" ry="${f1(maxW * .16)}" transform="rotate(${ang} ${f1(gx)} ${f1(gy)})" fill="#e8e4f0" opacity=".42"/>`;
+      }
+    }
+    return out;
+  }
   function flower(id, theme, cx, cy, s, rot = 0, glow = true) {
     const outer = i => petal(100 * s, 34 * s, (i % 2 ? 4 : -4) * s), inner = () => petal(62 * s, 22 * s);
     const at = a => `transform="translate(${cx} ${cy}) rotate(${a})"`;
@@ -42,22 +85,27 @@ const Deco = (() => {
         <g fill="url(#${id}pg2)" stroke="rgba(255,255,255,.7)" stroke-width=".6">${[...Array(6)].map((_, i) => `<path d="${inner()}" ${at(rot + 30 + i * 60)}/>`).join('')}</g></g>
         <g stroke="${RED_HI}" stroke-width="${f1(1.1 * s)}" fill="#ff5a73">${stam}</g>`;
     }
-    const gap = s < .5 ? 3.2 : 2.4;
-    const sat = (len, w, a, k, tip = 0) => {
-      const n = Math.max(3, Math.ceil(w * 2 / gap));
-      const lines = [...Array(n)].map((_, j) => { const x = f1(-w + j * gap); return `<path d="M${x} 2Q${f1(x * .55)} ${f1(-len * .55)} ${f1(x * .1)} ${f1(-len - 2)}"/>`; }).join('');
-      return `<g ${at(a)}><clipPath id="${id}c${k}"><path d="${petal(len, w, tip)}"/></clipPath><g clip-path="url(#${id}c${k})" stroke="${RED}" stroke-width="1.1" fill="none">${lines}</g><path d="${petal(len, w, tip)}" fill="none" stroke="${RED_DEEP}" stroke-width="1.2"/></g>`;
+    const sat = (len, w, a, k, tip = 0, isInner = false) => {
+      return `<g ${at(a)}><path d="${petal(len, w, tip)}" fill="${isInner ? '#030205' : '#09070d'}" stroke="#f2ece3" stroke-width="${isInner ? '1.3' : '1.1'}"/></g>`;
     };
-    return [...Array(6)].map((_, i) => sat(100 * s, 34 * s, rot + i * 60, 'o' + i, (i % 2 ? 4 : -4) * s)).join('') +
-      `<g opacity=".9">${[...Array(6)].map((_, i) => sat(62 * s, 22 * s, rot + 30 + i * 60, 'i' + i)).join('')}</g>` +
-      `<circle cx="${cx}" cy="${cy}" r="${f1(10 * s)}" fill="#fbf6ee" stroke="${RED}" stroke-width="1.4"/>` +
-      [...Array(10)].map((_, i) => { const a = i * 36 * Math.PI / 180; return `<circle cx="${f1(cx + Math.cos(a) * 5 * s)}" cy="${f1(cy + Math.sin(a) * 5 * s)}" r="${f1(1.6 * s)}" fill="${RED}"/>`; }).join('');
+    const halo = glow ? [[1.28, .055], [1.16, .085], [1.07, .12]].map(([k, o]) => `<g fill="#0b0912" opacity="${o}" transform="translate(${cx} ${cy}) scale(${k}) translate(${-cx} ${-cy})">${[...Array(6)].map((_, i) => `<path d="${outer(i)}" ${at(rot + i * 60)}/>`).join('')}</g>`).join('') : '';
+    return halo +
+      [...Array(6)].map((_, i) => sat(100 * s, 34 * s, rot + i * 60, 'o' + i, (i % 2 ? 4 : -4) * s, false)).join('') +
+      `<g opacity=".98">${[...Array(6)].map((_, i) => sat(62 * s, 22 * s, rot + 30 + i * 60, 'i' + i, 0, true)).join('')}</g>` +
+      `<circle cx="${cx}" cy="${cy}" r="${f1(10 * s)}" fill="#f2ece3" stroke="#09070d" stroke-width="1.4"/>` +
+      [...Array(10)].map((_, i) => { const a = i * 36 * Math.PI / 180; return `<circle cx="${f1(cx + Math.cos(a) * 5 * s)}" cy="${f1(cy + Math.sin(a) * 5 * s)}" r="${f1(1.6 * s)}" fill="#09070d"/>`; }).join('');
   }
   function florHero(t, id = 'fh') {
+    const stem = t === 'void' ? '#efe9ff' : '#120e18';
+    const tendrils = t === 'silk'
+      ? voidTendril([275, 193], [238, 81], [352, 11], [492, 57], 8.5, 15, 2, 1, true) +
+        voidTendril([522, 87], [558, 201], [442, 267], [302, 219], 7.8, 14, 5, -1, true)
+      : '';
     return `${florDefs(id)}
-      ${t === 'void' ? `<circle cx="400" cy="140" r="150" fill="url(#${id}halo)"/>` : `<circle cx="400" cy="140" r="122" fill="url(#${id}silkhalo)"/>`}
-      ${t === 'void' ? `<path d="M60 300C150 230 210 300 270 235S350 175 400 140" fill="none" stroke="${RED}" stroke-width="10" stroke-linecap="round" opacity=".07"/><path d="M60 300C150 230 210 300 270 235S350 175 400 140" fill="none" stroke="${RED}" stroke-width="5" stroke-linecap="round" opacity=".12"/>` : ''}<path d="M60 300C150 230 210 300 270 235S350 175 400 140" fill="none" stroke="${RED}" stroke-width="${t === 'void' ? 2.2 : 1.8}"/>
-      <path d="M400 140C460 95 500 155 545 115S590 70 640 76" fill="none" stroke="${RED}" stroke-width="1.4" opacity=".85"/>
+      ${t === 'void' ? `<circle cx="400" cy="140" r="150" fill="url(#${id}halo)"/>` : `<circle cx="400" cy="140" r="155" fill="url(#${id}silkhalo)"/>`}
+      ${t === 'void' ? `<path d="M60 300C150 230 210 300 270 235S350 175 400 140" fill="none" stroke="#e9e2ff" stroke-width="11" stroke-linecap="round" opacity=".08"/><path d="M60 300C150 230 210 300 270 235S350 175 400 140" fill="none" stroke="#e9e2ff" stroke-width="5.5" stroke-linecap="round" opacity=".16"/><path d="M400 140C460 95 500 155 545 115S590 70 640 76" fill="none" stroke="#e9e2ff" stroke-width="6" stroke-linecap="round" opacity=".11"/>` : ''}<path d="M60 300C150 230 210 300 270 235S350 175 400 140" fill="none" stroke="${stem}" stroke-width="${t === 'void' ? 2.1 : 1.9}" stroke-linecap="round"/>
+      <path d="M400 140C460 95 500 155 545 115S590 70 640 76" fill="none" stroke="${stem}" stroke-width="1.4" opacity=".82" stroke-linecap="round"/>
+      ${tendrils}
       ${flower(id, t, 400, 140, 1.05, 8)}
       ${t === 'void' ? flower(id + 'b', t, 250, 236, .36, 20) + flower(id + 'c', t, 520, 40, .28, 40) : ''}`;
   }
@@ -89,11 +137,11 @@ const Deco = (() => {
       T.forEach(p => { const d = tendril(...p); s += [[26, .035], [18, .05], [11, .07], [5, .09]].map(([w, o]) => `<path d="${d}" fill="none" stroke="#8a64e0" stroke-width="${w}" stroke-linejoin="round" opacity="${o}"/>`).join(''); });
       T.forEach(p => { const d = tendril(...p); s += `<path d="${d}" fill="#000" stroke="rgba(185,155,255,.38)" stroke-width="1.2"/>`; });
       EYES.forEach(([x, y, k = 1], i) => { s += `<g transform="translate(${x} ${y}) rotate(${-12 + i * 9}) scale(${k})"><ellipse rx="34" ry="30" fill="#000"/><path d="M-20 0Q-11-9-3 0-11 5-20 0ZM3 0Q11-9 20 0 11 5 3 0Z" fill="#fff"/><ellipse cx="0" cy="-1" rx="30" ry="12" fill="url(#${id}eg)"/></g>`; });
-      if (thread) s += `<path d="${thread}" fill="none" stroke="${RED}" stroke-width="1.5" opacity=".9"/>`;
+      if (thread) s += `<path d="${thread}" fill="none" stroke="#8b63df" stroke-width="5" opacity=".16"/><path d="${thread}" fill="none" stroke="#9e78f0" stroke-width="1.5" opacity=".88"/>`;
     } else {
       T.forEach(p => { s += `<path d="${tendril(...p)}" fill="#5a2a2a" opacity=".06" transform="translate(0 9)"/><path d="${tendril(...p)}" fill="url(#${id}rib)" stroke="rgba(150,90,90,.18)"/><path d="${tendril(p[0], p[1], p[2], p[3], p[4] * .18, 0)}" fill="#fff" opacity=".8"/>`; });
       EYES.forEach(([x, y, k = 1]) => { s += `<circle cx="${x - 10 * k}" cy="${y}" r="${f1(7 * k)}" fill="url(#${id}pearl)" stroke="rgba(120,80,80,.25)" stroke-width=".6"/><circle cx="${x + 9 * k}" cy="${y + 2 * k}" r="${f1(5 * k)}" fill="url(#${id}pearl)"/>`; });
-      if (thread) s += `<path d="${thread}" fill="none" stroke="${RED}" stroke-width="1.5"/>`;
+      if (thread) s += `<path d="${thread}" fill="none" stroke="#523199" stroke-width="1.5" opacity=".85"/>`;
     }
     return s;
   }
@@ -119,8 +167,25 @@ const Deco = (() => {
 
   // Small ornament: a bloom (Flower) or a pair of eyes / pearls (Abyss), drawn in a 0..60 box.
   function ornament(st, t, id) {
-    if (st === 'aguja') return t === 'void' ? thornVine([[6, 50], [20, 38], [30, 30], [42, 22], [56, 8]], rng(6), {w: 4}) : needle(8, 50, 52, 10, 5, RED, '#fbf6ee');
-    if (st === 'encaje') return enDefs(id) + [[16, 34, 5], [30, 30, 7.5], [44, 34, 5]].map(([x, y, q]) => `<circle cx="${x}" cy="${y}" r="${q}" fill="url(#${id}${t === 'silk' ? 'ros' : 'rosv'})" stroke="${t === 'silk' ? '#b9967a' : '#4a3a46'}" stroke-width=".7"/>`).join('') + `<path d="M8 30Q30 44 52 30" fill="none" stroke="${t === 'silk' ? '#a07e60' : '#6d5a66'}" stroke-width=".8"/>`;
+    if (st === 'aguja') return t === 'void'
+      ? `<g fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6 48 Q20 20, 34 28 T56 10" stroke="#f0ebe4" stroke-width="2"/>
+          <path d="M14.2 35.4 C7.8 29.8, 9.2 21.0, 16.0 19.2 C19.8 24.0, 18.6 31.2, 14.2 35.4Z" fill="#18141e" stroke="#f0ebe4" stroke-width="1"/>
+          <path d="M15.0 32.8 L15.6 22.0" stroke="#b9b0a6" stroke-width=".75"/>
+          <path d="M24.2 27.0 C23.6 18.2, 29.2 13.0, 35.4 15.6 C34.8 21.4, 29.8 26.4, 24.2 27.0Z" fill="#18141e" stroke="#f0ebe4" stroke-width="1"/>
+          <path d="M26.2 25.0 L32.6 17.6" stroke="#b9b0a6" stroke-width=".75"/>
+          <path d="M39.4 29.8 C46.8 34.4, 53.6 32.4, 55.2 26.6 C49.4 23.0, 43.8 25.0, 39.4 29.8Z" fill="#18141e" stroke="#f0ebe4" stroke-width="1"/>
+          <path d="M41.6 29.2 L52.0 27.8" stroke="#b9b0a6" stroke-width=".75"/>
+          <path d="M11.0 39.2 L16.4 42.2 L12.2 37.3Z" fill="#f0ebe4" stroke="#cfc6bc" stroke-width=".5"/>
+          <path d="M20.2 28.8 L25.0 34.4 L22.6 27.5Z" fill="#f0ebe4" stroke="#cfc6bc" stroke-width=".5"/>
+          <path d="M30.0 26.4 L28.9 34.2 L32.3 27.2Z" fill="#f0ebe4" stroke="#cfc6bc" stroke-width=".5"/>
+          <path d="M49.5 24.4 L44.2 18.8 L51.1 21.9Z" fill="#f0ebe4" stroke="#cfc6bc" stroke-width=".5"/>
+          <path d="M54.4 14.5 L58.6 17.6 L53.5 17.0Z" fill="#f0ebe4" stroke="#cfc6bc" stroke-width=".5"/>
+          <circle cx="56" cy="10" r="2.1" fill="#f0ebe4"/>
+          <circle cx="6" cy="48" r="1.4" fill="#d9d1c7"/>
+        </g>`
+      : needle(8, 50, 52, 10, 5, RED, '#fbf6ee');
+    if (st === 'encaje') return enDefs(id) + [[16, 34, 5, false], [30, 30, 7.5, true], [44, 34, 5, false]].map(([x, y, q, big]) => `<circle cx="${x}" cy="${y}" r="${q}" fill="url(#${id}${big ? (t === 'silk' ? 'ros' : 'rosv') : (t === 'silk' ? 'rosred' : 'rosredv')})" stroke="${big ? (t === 'silk' ? '#b9967a' : '#4a3a46') : (t === 'silk' ? '#8c3138' : '#571e26')}" stroke-width=".7"/>`).join('') + `<path d="M8 30Q30 44 52 30" fill="none" stroke="${t === 'silk' ? '#a07e60' : '#6d5a66'}" stroke-width=".8"/>`;
     if (st === 'sangreazul') return t === 'void' ? saDefs(id) + lifeblood(id, 30, 30, 15, .95, rng(4)) : helm(30, 30, 14, '#6b4a26', '#b8893b');
     if (st === 'grimm') { const q = rng(9); return `<path d="${flameD(30, 50, 40, 12, 3, q)}" fill="${t === 'void' ? '#e01f3d' : '#c8102e'}"/><path d="${flameD(30, 50, 22, 6, 2, q)}" fill="${t === 'void' ? '#ff9a5a' : '#140b0d'}"/>`; }
     if (st === 'eclipse') return t === 'void' ? `<circle cx="30" cy="30" r="20" fill="none" stroke="#b7a8ff" stroke-width="3" opacity=".45"/><circle cx="30" cy="30" r="15" fill="#000" stroke="#f4f0ff" stroke-width="1.4"/>` : `${[...Array(12)].map((_, i) => { const a = i * Math.PI / 6; return `<path d="M${f1(30 + Math.cos(a) * 15)} ${f1(30 + Math.sin(a) * 15)}L${f1(30 + Math.cos(a) * 26)} ${f1(30 + Math.sin(a) * 26)}" stroke="#d4af5f" stroke-width="2" stroke-linecap="round"/>`; }).join('')}<circle cx="30" cy="30" r="11" fill="#ffe9a8" stroke="#d4af5f" stroke-width="1.4"/>`;
@@ -271,7 +336,9 @@ const Deco = (() => {
   function rapier(x1, y1, x2, y2, broken, t) { const a = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI, L = Math.hypot(x2 - x1, y2 - y1), Lb = broken ? L * .62 : L, metal = t === 'silk' ? '#9a8f95' : '#cfc6d0', red = t === 'silk' ? RED : '#d63452';
     return `<g transform="translate(${f1(x1)} ${f1(y1)}) rotate(${f1(a)})"><path d="M0-2L${f1(Lb)}-1${broken ? `L${f1(Lb + 6)} 3L${f1(Lb - 4)} 2` : `L${f1(Lb + 10)} 0`}L${f1(Lb)} 1L0 2Z" fill="${metal}"/><path d="M-6-16Q-22 0-6 16" fill="none" stroke="${red}" stroke-width="2.4"/><rect x="-34" y="-3" width="28" height="6" rx="3" fill="${t === 'silk' ? '#5a3a40' : '#2a1b28'}"/><circle cx="-38" r="5" fill="${red}"/></g>`; }
   const enDefs = id => `<defs><radialGradient id="${id}ros" cx=".35" cy=".3"><stop offset="0" stop-color="#fffdf6"/><stop offset=".6" stop-color="#efe2c8"/><stop offset="1" stop-color="#c9ad86"/></radialGradient>
-    <radialGradient id="${id}rosv" cx=".35" cy=".3"><stop offset="0" stop-color="#f1e8dc"/><stop offset=".6" stop-color="#9c8a79"/><stop offset="1" stop-color="#3d3029"/></radialGradient></defs>`;
+    <radialGradient id="${id}rosv" cx=".35" cy=".3"><stop offset="0" stop-color="#f1e8dc"/><stop offset=".6" stop-color="#9c8a79"/><stop offset="1" stop-color="#3d3029"/></radialGradient>
+    <radialGradient id="${id}rosred" cx=".35" cy=".3"><stop offset="0" stop-color="#e89a95"/><stop offset=".55" stop-color="#b84a4f"/><stop offset="1" stop-color="#6e2329"/></radialGradient>
+    <radialGradient id="${id}rosredv" cx=".35" cy=".3"><stop offset="0" stop-color="#d67876"/><stop offset=".55" stop-color="#8c2e34"/><stop offset="1" stop-color="#3b1116"/></radialGradient></defs>`;
   function encajeBg(t, W, H) {
     let s = enDefs('en') + fan(t, W + 10, -20, Math.min(400, W * .34), t === 'void');
     const q = u => { const a = [W - 700, -16], b = [W - 400, 440], c = [W + 30, -16], v = 1 - u; return [v * v * a[0] + 2 * v * u * b[0] + u * u * c[0], v * v * a[1] + 2 * v * u * b[1] + u * u * c[1]]; };
@@ -279,7 +346,7 @@ const Deco = (() => {
     for (let i = 0; i <= N; i++) { const [x, y] = q(i / N), pt = f1(x) + ' ' + f1(y); if (gap && i > gap[0]) { if (i >= gap[1]) d2 += (d2 ? 'L' : 'M') + pt; } else d1 += (d1 ? 'L' : 'M') + pt; }
     s += `<path d="${d1}" fill="none" stroke="${cord}" stroke-width="1.2"/>${d2 ? `<path d="${d2}" fill="none" stroke="${cord}" stroke-width="1.2"/>` : ''}`;
     for (let i = 0; i <= N; i++) { let [x, y] = q(i / N); if (gap && i > gap[0] && i < gap[1]) { y += 60 + (i - gap[0]) * 40; x += (i - gap[0]) * 6; }
-      const big = i % 7 === 0; s += `<circle cx="${f1(x)}" cy="${f1(y)}" r="${big ? 7 : 4.2}" fill="url(#${t === 'silk' ? 'enros' : 'enrosv'})" stroke="${t === 'silk' ? '#b9967a' : '#4a3a46'}" stroke-width=".7"/>${big ? `<circle cx="${f1(x - 2)}" cy="${f1(y - 2.4)}" r="1.8" fill="#fff" opacity=".8"/>` : ''}`; }
+      const big = i % 7 === 0; s += `<circle cx="${f1(x)}" cy="${f1(y)}" r="${big ? 7 : 4.2}" fill="url(#${big ? (t === 'silk' ? 'enros' : 'enrosv') : (t === 'silk' ? 'enrosred' : 'enrosredv')})" stroke="${big ? (t === 'silk' ? '#b9967a' : '#4a3a46') : (t === 'silk' ? '#8c3138' : '#571e26')}" stroke-width=".7"/>${big ? `<circle cx="${f1(x - 2)}" cy="${f1(y - 2.4)}" r="1.8" fill="#fff" opacity=".8"/>` : ''}`; }
     s += rapier(W - 600, 250, W - 150, 50, t === 'void', t);
     return s;
   }
@@ -357,13 +424,89 @@ const Deco = (() => {
       s += `<g stroke="#8f6a31" stroke-width="1.6" fill="none" opacity=".5">${[...Array(6)].map((_, i) => `<path d="M${W - 10 - i * 26} -5Q${W - 40 - i * 30} ${60 + i * 8} ${W - 10 - i * 40} ${120 + i * 10}"/>`).join('')}${[...Array(4)].map((_, i) => `<path d="M${W - 170} ${30 + i * 26}Q${W - 90} ${50 + i * 30} ${W - 5} ${24 + i * 26}"/>`).join('')}</g>`;
       s += sea(W - 300, H - 150, 420, 6, 12, '#1f3550');
     } else {
-      s += `<ellipse cx="${W - 220}" cy="170" rx="560" ry="380" fill="url(#saglow)"/><ellipse cx="${W - 80}" cy="${H - 60}" rx="420" ry="360" fill="url(#saglow)" opacity=".8"/>`;
-      s += `<g fill="none" stroke="#5fd6ff" stroke-linecap="round">${[...Array(9)].map((_, i) => { const x0 = W - 40 - i * 46; return `<path d="M${x0} ${H + 10}C${x0 - 80} ${H - 260} ${x0 + 40} ${H - 480} ${W - 200 - i * 30} ${190 + i * 6}" stroke-width="${f1(3 - i * .2)}" opacity="${f1((.45 - i * .03) * 100) / 100}"/>`; }).join('')}</g>`;
-      for (let i = 0; i < 30; i++) { const a = rr(0, Math.PI * 2, r), d = rr(0, 230, r); s += lifeblood('sa', W - 210 + Math.cos(a) * d, 150 + Math.sin(a) * d * .55, rr(22, 62, r) * (d < 80 ? 1.6 : 1), rr(.55, .95, r), r); }
-      for (let i = 0; i < 16; i++) { const a = rr(0, Math.PI * 2, r), d = rr(0, 200, r); s += lifeblood('sa', W - 60 + Math.cos(a) * d, H - 40 + Math.sin(a) * d * .7, rr(20, 56, r), rr(.5, .9, r), r); }
-      for (let i = 0; i < 30; i++) s += lifeblood('sa', rr(W * .45, W, r), rr(0, H, r), rr(5, 14, r), rr(.45, .9, r), r);
-      for (let i = 0; i < 40; i++) s += `<circle cx="${f1(rr(W * .4, W, r))}" cy="${f1(rr(0, H, r))}" r="${f1(rr(1, 3.5, r))}" fill="none" stroke="#9fe8ff" stroke-width=".8" opacity="${f1(rr(.25, .7, r) * 100) / 100}"/>`;
-      s += `<path d="M${W} 330C${W - 220} 360 ${W - 300} 260 ${W - 560} 280" fill="none" stroke="${RED}" stroke-width="1.4" opacity=".85"/>`;
+      // Concept 3 refined: subtle Plasmalax / Lifeblood Creature glowing eyes top-right (no tentacles),
+      // plus truly glowing Design-5 "Doble Ala Etérea" Lifeblood butterflies using real feGaussianBlur bloom.
+      const ex = W - 260, ey = 132;
+      s += `<defs>
+        <filter id="sabloomW" x="-150%" y="-150%" width="400%" height="400%"><feGaussianBlur stdDeviation="11" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        <filter id="sabloomT" x="-120%" y="-120%" width="340%" height="340%"><feGaussianBlur stdDeviation="3.8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        <radialGradient id="sawg1" cx=".5" cy=".45" r=".6"><stop offset="0" stop-color="#ffffff"/><stop offset=".35" stop-color="#c4f6ff"/><stop offset=".75" stop-color="#35c4ff"/><stop offset="1" stop-color="#0d6ec9" stop-opacity=".85"/></radialGradient>
+        <linearGradient id="sawg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f2feff"/><stop offset=".45" stop-color="#6ce0ff"/><stop offset="1" stop-color="#1478dc"/></linearGradient>
+      </defs>`;
+      const eye = (x, y, rx, ry, rot = 0, op = .95) => `<g opacity="${op}">
+        <ellipse cx="${f1(x)}" cy="${f1(y)}" rx="${f1(rx * 1.1)}" ry="${f1(ry * 1.1)}" transform="rotate(${rot} ${f1(x)} ${f1(y)})" fill="#3ac8ff" filter="url(#sabloomW)" opacity=".8"/>
+        <ellipse cx="${f1(x)}" cy="${f1(y)}" rx="${f1(rx)}" ry="${f1(ry)}" transform="rotate(${rot} ${f1(x)} ${f1(y)})" fill="#dff9ff" filter="url(#sabloomT)"/>
+        <ellipse cx="${f1(x - rx * .2)}" cy="${f1(y - ry * .2)}" rx="${f1(rx * .42)}" ry="${f1(ry * .38)}" transform="rotate(${rot} ${f1(x - rx * .2)} ${f1(y - ry * .2)})" fill="#ffffff"/>
+      </g>`;
+      const bfly = (x, y, k, rot = 0, op = .95) => `<g transform="translate(${f1(x)} ${f1(y)}) rotate(${rot}) scale(${k})" opacity="${op}">
+        <g filter="url(#sabloomW)" opacity=".88">
+          <path d="M0 -1 C-12 -16, -28 -8, -22 6 C-16 14, -6 10, 0 4Z" fill="#29c2ff"/>
+          <path d="M0 -1 C12 -16, 28 -8, 22 6 C16 14, 6 10, 0 4Z" fill="#29c2ff"/>
+          <path d="M0 3 C-7 10, -14 19, -5 21 C0 22, 0 12, 0 5Z" fill="#1788e6"/>
+          <path d="M0 3 C7 10, 14 19, 5 21 C0 22, 0 12, 0 5Z" fill="#1788e6"/>
+        </g>
+        <g filter="url(#sabloomT)">
+          <path d="M0 -1 C-12 -16, -28 -8, -22 6 C-16 14, -6 10, 0 4Z" fill="url(#sawg1)" stroke="#e6fcff" stroke-width=".6"/>
+          <path d="M0 -1 C12 -16, 28 -8, 22 6 C16 14, 6 10, 0 4Z" fill="url(#sawg1)" stroke="#e6fcff" stroke-width=".6"/>
+          <path d="M0 3 C-7 10, -14 19, -5 21 C0 22, 0 12, 0 5Z" fill="url(#sawg2)"/>
+          <path d="M0 3 C7 10, 14 19, 5 21 C0 22, 0 12, 0 5Z" fill="url(#sawg2)"/>
+          <ellipse cx="-11" cy="-2" rx="3.4" ry="2.2" transform="rotate(-24 -11 -2)" fill="#fff" opacity=".9"/>
+          <ellipse cx="11" cy="-2" rx="3.4" ry="2.2" transform="rotate(24 11 -2)" fill="#fff" opacity=".9"/>
+          <ellipse cx="0" cy="4" rx="1.7" ry="5.4" fill="#fff"/>
+        </g>
+        <g fill="#dff9ff" filter="url(#sabloomT)">
+          <circle cx="-22" cy="14" r="1.2"/><circle cx="-27" cy="6" r=".8"/><circle cx="24" cy="13" r="1"/><circle cx="6" cy="25" r="1.1"/>
+        </g>
+      </g>`;
+      // Large atmospheric blue glow top-right & soft secondary bottom-right bloom
+      s += `<ellipse cx="${ex}" cy="${ey}" rx="540" ry="310" fill="url(#saglow)"/>`;
+      s += `<ellipse cx="${W - 140}" cy="${H - 120}" rx="340" ry="220" fill="url(#saglow)" opacity=".45"/>`;
+      // Subtle Plasmalax / Lifeblood Creature dome shadow & asymmetric cluster of many glowing eyes (inspired by reference)
+      s += `<path d="M${ex - 190} 360 C${ex - 165} 185, ${ex - 95} 88, ${ex} 88 C${ex + 95} 88, ${ex + 165} 185, ${ex + 190} 360Z" fill="#04101f" opacity=".56"/>`;
+      // Main large eyes + cascading smaller glowing eyes
+      s += eye(ex - 42, ey + 6, 13.5, 19.5, -10, .98) +
+        eye(ex + 22, ey - 2, 10.5, 14.5, 8, .94) +
+        eye(ex + 62, ey + 14, 7.8, 10.2, 14, .88) +
+        eye(ex - 8, ey + 36, 7.2, 9.2, -4, .86) +
+        eye(ex - 72, ey + 42, 6.2, 8.0, -16, .82) +
+        eye(ex + 34, ey + 46, 5.8, 7.4, 10, .82) +
+        eye(ex + 88, ey + 48, 4.8, 6.2, 18, .76) +
+        eye(ex - 36, ey + 68, 5.0, 6.4, -8, .78) +
+        eye(ex + 14, ey + 74, 4.4, 5.6, 6, .74) +
+        eye(ex + 64, ey + 78, 4.0, 5.0, 12, .72) +
+        eye(ex - 12, ey - 24, 5.5, 7.0, -6, .76) +
+        eye(ex + 46, ey - 22, 4.2, 5.2, 12, .68) +
+        eye(ex - 58, ey - 16, 4.0, 5.0, -14, .66) +
+        eye(ex + 18, ey + 108, 3.6, 4.6, 4, .62);
+      // Scattered glowing Lifeblood butterflies (kept clear of left text)
+      const B = [
+        [W - 470, 96, 1.15, -18, .92],
+        [W - 110, 94, 0.92, 16, .88],
+        [W - 390, 232, 0.95, 12, .82],
+        [W - 160, 290, 1.08, -22, .84],
+        [W - 580, 340, 0.78, -10, .68],
+        [W - 280, 445, 0.9, 18, .76],
+        [W - 105, 535, 1.02, -14, .8],
+        [W - 460, 580, 0.82, 14, .68],
+        [W - 220, 690, 0.88, -18, .72],
+      ];
+      // Delicate glowing cyan veins/vines linking the butterflies together
+      const links = [
+        [0, 2], [2, 3], [1, 3], [2, 4], [3, 5], [4, 5], [5, 6], [5, 7], [6, 8], [7, 8]
+      ];
+      s += `<g fill="none" stroke-linecap="round">`;
+      for (const [i, j] of links) {
+        const a = B[i], b = B[j];
+        const mx = (a[0] + b[0]) / 2 + (i % 2 ? 26 : -26);
+        const my = (a[1] + b[1]) / 2 - 18;
+        s += `<path d="M${a[0]} ${a[1]} Q${f1(mx)} ${f1(my)} ${b[0]} ${b[1]}" stroke="#1d8be0" stroke-width="4" opacity=".14"/>`;
+        s += `<path d="M${a[0]} ${a[1]} Q${f1(mx)} ${f1(my)} ${b[0]} ${b[1]}" stroke="#6cd8ff" stroke-width="1.15" opacity=".48"/>`;
+      }
+      s += `</g>`;
+      // Subtle ambient spores
+      for (let i = 0; i < 32; i++) s += `<circle cx="${f1(rr(W * .38, W, r))}" cy="${f1(rr(0, H, r))}" r="${f1(rr(1, 2.8, r))}" fill="#b8f2ff" opacity="${f1(rr(.18, .58, r) * 100) / 100}"/>`;
+      // Draw glowing butterflies on top of the veins
+      for (const [x, y, k, rot, op] of B) s += bfly(x, y, k, rot, op);
     }
     return s;
   }
@@ -423,32 +566,43 @@ const Deco = (() => {
 
   /* ------------------------------------------------------------------ public */
   const cur = () => STYLES.includes(document.documentElement.dataset.style) ? document.documentElement.dataset.style : DEFAULT;
-  let lastKey = '', bgSize = '', shipAnchor = null, keepSea = false;
+  let lastKey = '', shipAnchor = null, keepSea = false;
+  const REF_W = 1440, REF_H = 900;
+  function layoutShip(bg, resizeCanvas = true) {
+    if (!shipAnchor || !bg) return;
+    const cw = bg.clientWidth || innerWidth, ch = bg.clientHeight || innerHeight;
+    const sc = Math.max(cw / REF_W, ch / REF_H), ox = cw - REF_W * sc;
+    const k = .9 * sc, ax = ox + (REF_W - 300) * sc, ay = 236 * sc;
+    const left = Math.max(0, Math.round(ax - 380 * k)), top = Math.round(ay - 180 * k), lw = Math.max(1, cw - left), lh = Math.max(1, Math.round(260 * k));
+    const el = shipAnchor.el, sh = shipAnchor.ship, cv = shipAnchor.cv;
+    el.style.left = left + 'px'; el.style.top = top + 'px'; el.style.width = lw + 'px'; el.style.height = lh + 'px';
+    sh.style.left = (ax - left - 200 * k).toFixed(1) + 'px'; sh.style.width = (400 * k).toFixed(1) + 'px'; sh.style.height = (200 * k).toFixed(1) + 'px';
+    if (resizeCanvas && (cv.width !== lw || cv.height !== lh)) { cv.width = lw; cv.height = lh; }
+    shipAnchor.x = ax - left; shipAnchor.y = ay - top; shipAnchor.k = k; shipAnchor.w = lw; shipAnchor.h = lh;
+  }
   function render(force) {
     const root = document.documentElement, st = cur(), t = root.dataset.theme === 'silk' ? 'silk' : 'void';
     const bg = document.getElementById('decoBg'), hero = document.getElementById('heroArt');
-    const W = Math.max(640, Math.round((bg?.clientWidth || innerWidth) / 40) * 40), H = Math.max(400, Math.round((bg?.clientHeight || innerHeight) / 40) * 40);
-    const key = st + t + W + 'x' + H;
-    if (!force && key === lastKey) return;
+    const key = st + t;
+    if (!force && key === lastKey) {
+      layoutShip(bg);
+      return;
+    }
     lastKey = key;
     const BG = {flor: florBg, abismo: abismoBg, aguja: agujaBg, encaje: encajeBg, sangreazul: sangreBg, grimm: grimmBg, eclipse: eclipseBg};
-    if (bg) bg.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMaxYMin slice">${BG[st](t, W, H)}</svg>`;
+    if (bg) bg.innerHTML = `<svg viewBox="0 0 ${REF_W} ${REF_H}" preserveAspectRatio="xMaxYMin slice">${BG[st](t, REF_W, REF_H)}</svg>`;
     // Corsair/Silk: the ship sails on waves drawn by the ambient canvas, so it lives on its own
     // composited layer that the canvas can rock every frame without repainting the background.
     const kept = keepSea && shipAnchor ? shipAnchor : null;
     shipAnchor = null;
-    if (kept && bg) { bg.appendChild(kept.el); shipAnchor = kept; }
+    if (kept && bg) { bg.appendChild(kept.el); shipAnchor = kept; layoutShip(bg); }
     else if (bg && st === 'sangreazul' && t === 'silk') {
-      const cw = bg.clientWidth, ch = bg.clientHeight, sc = Math.max(cw / W, ch / H), ox = cw - W * sc;
-      const k = .9 * sc, ax = ox + (W - 300) * sc, ay = 236 * sc;
-      // the layer spans from a little left of the ship to the right edge, from mast top to below the swell
-      const left = Math.max(0, Math.round(ax - 380 * k)), top = Math.round(ay - 180 * k), lw = cw - left, lh = Math.round(260 * k);
       const el = document.createElement('div');
       el.className = 'ship-layer';
-      el.style.cssText = `left:${left}px;top:${top}px;width:${lw}px;height:${lh}px`;
-      el.innerHTML = `<svg class="ship" viewBox="-200 -180 400 200" style="left:${(ax - left - 200 * k).toFixed(1)}px;width:${(400 * k).toFixed(1)}px;height:${(200 * k).toFixed(1)}px">${ship(0, 0, 1)}</svg><canvas class="swell" width="${lw}" height="${lh}"></canvas>`;
+      el.innerHTML = `<svg class="ship" viewBox="-200 -180 400 200">${ship(0, 0, 1)}</svg><canvas class="swell" width="1" height="1"></canvas>`;
       bg.appendChild(el);
-      shipAnchor = {x: ax - left, y: ay - top, k, el, ship: el.querySelector('.ship'), cv: el.querySelector('.swell'), w: lw, h: lh};
+      shipAnchor = {x: 0, y: 0, k: 1, el, ship: el.querySelector('.ship'), cv: el.querySelector('.swell'), w: 1, h: 1};
+      layoutShip(bg);
     }
     if (hero) hero.innerHTML = st === 'flor' ? florHero(t) : '';
     decorateChrome(st, t);
@@ -457,7 +611,7 @@ const Deco = (() => {
   function preview(st) {
     const BG = {aguja: agujaBg, encaje: encajeBg, sangreazul: sangreBg, grimm: grimmBg, eclipse: eclipseBg};
     if (BG[st]) {
-      const half = (t, x) => `<svg x="${x}" width="160" height="100" viewBox="${1200 - 680} 0 640 400" preserveAspectRatio="xMidYMid slice"><rect x="0" y="0" width="1200" height="800" fill="${{aguja: ['#060608', '#f7f1e8'], encaje: ['#0b070b', '#fbf6f5'], sangreazul: ['#020812', '#f1ede6'], grimm: ['#0b0405', '#f7efe6'], eclipse: ['#030304', '#fbf7ec']}[st][t === 'void' ? 0 : 1]}"/>${BG[st](t, 1200, 800).replace(/id="(\w+)"/g, 'id="pv$1"').replace(/url\(#(\w+)\)/g, 'url(#pv$1)')}</svg>`;
+      const half = (t, x) => `<svg x="${x}" width="160" height="100" viewBox="${1200 - 680} 0 640 400" preserveAspectRatio="xMidYMid slice"><rect x="0" y="0" width="1200" height="800" fill="${{aguja: ['#060608', '#f7f1e8'], encaje: ['#0b070b', '#fbf6f5'], sangreazul: ['#020812', '#f1ede6'], grimm: ['#0b0405', '#f7efe6'], eclipse: ['#030304', '#fbf7ec']}[st][t === 'void' ? 0 : 1]}"/>${BG[st](t, 1200, 800).replace(/filter="url\([^)]+\)"/g, '').replace(/id="(\w+)"/g, 'id="pv$1"').replace(/url\(#(\w+)\)/g, 'url(#pv$1)')}</svg>`;
       return `<svg viewBox="0 0 320 100" aria-hidden="true">${half('void', 0)}${half('silk', 160)}<line x1="160" y1="0" x2="160" y2="100" stroke="${RED}" stroke-width="2"/></svg>`;
     }
     const half = (t, x) => `<svg x="${x}" width="160" height="100" viewBox="${st === 'flor' ? '240 20 320 200' : '300 20 320 200'}" preserveAspectRatio="xMidYMid slice"><rect x="0" y="0" width="700" height="300" fill="${t === 'void' ? '#0b0a10' : '#f8f2e8'}"/>${st === 'flor' ? florHero(t, 'pv' + st + t) : abismoHero(t, 'pv' + st + t)}</svg>`;
@@ -469,7 +623,23 @@ const Deco = (() => {
     try { localStorage.setItem('loomfly-style', st); } catch { /* */ }
     render(true);
   }
-  let rt;
-  addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => render(), 200); });
+  function updateDecoOpacity() {
+    const ar = innerWidth / Math.max(1, innerHeight);
+    const t = Math.max(0, Math.min(1, (ar - 0.80) / (1.45 - 0.80)));
+    const smooth = t * t * (3 - 2 * t);
+    const op = 0.35 + smooth * 0.65;
+    document.documentElement.style.setProperty('--deco-op', op.toFixed(3));
+  }
+  updateDecoOpacity();
+  let raf = 0, stRt;
+  addEventListener('resize', () => {
+    if (!raf) raf = requestAnimationFrame(() => {
+      raf = 0;
+      updateDecoOpacity();
+      layoutShip(document.getElementById('decoBg'), false);
+    });
+    clearTimeout(stRt);
+    stRt = setTimeout(() => layoutShip(document.getElementById('decoBg'), true), 180);
+  });
   return {STYLES, DEFAULT, render, preview, set, current: cur, ship: () => shipAnchor, keepSea(v) { keepSea = v; }};
 })();

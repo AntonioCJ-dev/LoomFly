@@ -3,53 +3,240 @@
 package main
 
 import (
+	"encoding/json"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
+	"runtime"
+	"strings"
 )
 
-// Non-Windows builds exist for development and testing (the UI opens in a browser).
+// Non-Windows builds exist for development and Linux/macOS releases (the UI opens in a browser).
 
-func DetectGamePaths() []string {
-	home, _ := os.UserHomeDir()
+func DetectGamePaths() []string { return DetectGamePathsFor(GameSilksong) }
+
+func DetectGamePathsFor(gameID string) []string {
+	cfg := GetGameConfig(gameID)
+	seen := map[string]bool{}
 	var out []string
-	for _, p := range []string{
-		filepath.Join(home, ".steam", "steam", "steamapps", "common", "Hollow Knight Silksong"),
-		filepath.Join(home, ".local", "share", "Steam", "steamapps", "common", "Hollow Knight Silksong"),
-	} {
-		if np, err := NormalizeGamePath(p); err == nil {
-			out = append(out, np)
+	add := func(p string) {
+		if p == "" {
+			return
+		}
+		np, err := NormalizeGamePathFor(cfg.ID, p)
+		if err != nil || seen[np] {
+			return
+		}
+		seen[np] = true
+		out = append(out, np)
+	}
+	addCommon := func(common string) {
+		if !dirExists(common) {
+			return
+		}
+		for _, fn := range cfg.FolderNames {
+			add(filepath.Join(common, fn))
+		}
+		if cfg.GlobPattern != "" {
+			m, _ := filepath.Glob(filepath.Join(common, cfg.GlobPattern))
+			for _, p := range m {
+				if nameMatchesGame(cfg.ID, filepath.Base(p)) {
+					add(p)
+				}
+			}
+		}
+	}
+	// Steam (native, Flatpak, Snap) and every library listed in libraryfolders.vdf.
+	for _, lib := range steamLibrariesUnix() {
+		addCommon(filepath.Join(lib, "steamapps", "common"))
+	}
+	// GOG through Heroic, Lutris and common game folders; on macOS GOG installs into /Applications.
+	for _, p := range heroicInstallPaths() {
+		if nameMatchesGame(cfg.ID, filepath.Base(p)) {
+			add(p)
+		}
+	}
+	for _, p := range lutrisGamePaths() {
+		if nameMatchesGame(cfg.ID, p) {
+			add(p)
+		}
+	}
+	home, _ := os.UserHomeDir()
+	for _, root := range []string{filepath.Join(home, "Games"), filepath.Join(home, "Games", "Heroic"), filepath.Join(home, "GOG Games"), "/Applications", filepath.Join(home, "Applications")} {
+		addCommon(root)
+		for _, fn := range cfg.FolderNames {
+			add(filepath.Join(root, fn+".app"))
 		}
 	}
 	return out
 }
 
-func PickGameExe(title, allFiles string) string { return "" }
+// steamLibrariesUnix lists Steam library folders on Linux and macOS.
+func steamLibrariesUnix() []string {
+	home, _ := os.UserHomeDir()
+	var roots []string
+	if runtime.GOOS == "darwin" {
+		roots = []string{filepath.Join(home, "Library", "Application Support", "Steam")}
+	} else {
+		roots = []string{
+			filepath.Join(home, ".steam", "steam"),
+			filepath.Join(home, ".steam", "root"),
+			filepath.Join(home, ".local", "share", "Steam"),
+			filepath.Join(home, ".var", "app", "com.valvesoftware.Steam", ".local", "share", "Steam"), // Flatpak
+			filepath.Join(home, "snap", "steam", "common", ".local", "share", "Steam"),                // Snap
+		}
+	}
+	seen := map[string]bool{}
+	var libs []string
+	addLib := func(p string) {
+		if r, err := filepath.EvalSymlinks(p); err == nil {
+			p = r
+		}
+		if !seen[p] && dirExists(p) {
+			seen[p] = true
+			libs = append(libs, p)
+		}
+	}
+	for _, r := range roots {
+		addLib(r)
+		for _, vdf := range []string{filepath.Join(r, "steamapps", "libraryfolders.vdf"), filepath.Join(r, "config", "libraryfolders.vdf")} {
+			b, err := os.ReadFile(vdf)
+			if err != nil {
+				continue
+			}
+			for _, m := range vdfPathRe.FindAllStringSubmatch(string(b), -1) {
+				addLib(filepath.Clean(strings.ReplaceAll(m[1], `\\`, `\`)))
+			}
+		}
+	}
+	return libs
+}
 
-func OpenURL(url string) error      { return exec.Command("xdg-open", url).Start() }
-func OpenPath(p string) error       { return exec.Command("xdg-open", p).Start() }
+// heroicInstallPaths reads Heroic Games Launcher's list of installed GOG games (native and Flatpak).
+func heroicInstallPaths() []string {
+	home, _ := os.UserHomeDir()
+	var files []string
+	for _, cfgDir := range []string{
+		filepath.Join(home, ".config", "heroic"),
+		filepath.Join(home, ".var", "app", "com.heroicgameslauncher.hgl", "config", "heroic"),
+		filepath.Join(home, "Library", "Application Support", "heroic"),
+	} {
+		files = append(files, filepath.Join(cfgDir, "gog_store", "installed.json"))
+	}
+	var out []string
+	for _, f := range files {
+		b, err := os.ReadFile(f)
+		if err != nil {
+			continue
+		}
+		var doc struct {
+			Installed []struct {
+				InstallPath string `json:"install_path"`
+			} `json:"installed"`
+		}
+		if json.Unmarshal(b, &doc) == nil {
+			for _, g := range doc.Installed {
+				if g.InstallPath != "" {
+					out = append(out, g.InstallPath)
+				}
+			}
+		}
+	}
+	return out
+}
+
+// lutrisGamePaths reads the game executables from Lutris' game configs (they point inside the
+// Wine prefix or at a native install).
+func lutrisGamePaths() []string {
+	home, _ := os.UserHomeDir()
+	var out []string
+	for _, dir := range []string{
+		filepath.Join(home, ".config", "lutris", "games"),
+		filepath.Join(home, ".local", "share", "lutris", "games"),
+		filepath.Join(home, ".var", "app", "net.lutris.Lutris", "config", "lutris", "games"),
+	} {
+		entries, _ := os.ReadDir(dir)
+		for _, e := range entries {
+			b, err := os.ReadFile(filepath.Join(dir, e.Name()))
+			if err != nil {
+				continue
+			}
+			for _, m := range lutrisExeRe.FindAllStringSubmatch(string(b), -1) {
+				p := strings.Trim(strings.TrimSpace(m[1]), `'"`)
+				if p != "" {
+					out = append(out, p)
+				}
+			}
+		}
+	}
+	return out
+}
+
+var (
+	vdfPathRe   = regexp.MustCompile(`"path"\s+"([^"]+)"`)
+	lutrisExeRe = regexp.MustCompile(`(?m)^\s*exe:\s*(.+)$`)
+)
+
+func PickGameExe(title, allFiles string) string            { return "" }
+func PickGameExeFor(gameID, title, allFiles string) string { return "" }
+
+func openNative(target string) error {
+	if runtime.GOOS == "darwin" {
+		return exec.Command("open", target).Start()
+	}
+	return exec.Command("xdg-open", target).Start()
+}
+
+func OpenURL(url string) error      { return openNative(url) }
+func OpenPath(p string) error       { return openNative(p) }
 func SetProtocolHandler(bool) error { return nil }
 func ProtocolHandlerIsUs() bool     { return false }
 
 func LaunchGame(gameDir string, mode string) error {
-	if mode != "direct" {
-		return OpenURL("steam://rungameid/1030300")
-	}
-	exe := FindGameExe(gameDir)
-	if exe == "" {
-		return os.ErrNotExist
-	}
-	cmd := exec.Command(exe)
-	cmd.Dir = gameDir
-	return cmd.Start()
+	return LaunchGameFor(GameSilksong, gameDir, mode)
 }
 
-func PlayerLogPath() string {
-	home, _ := os.UserHomeDir()
-	return filepath.Join(home, ".config", "unity3d", "Team Cherry", "Hollow Knight Silksong", "Player.log")
+func DetectStore(gameDir string) string {
+	low := strings.ToLower(gameDir)
+	switch {
+	case gameDir == "":
+		return ""
+	case strings.Contains(low, "steamapps"):
+		return "steam"
+	case strings.Contains(low, "heroic") || strings.Contains(low, "gog") || strings.HasPrefix(gameDir, "/Applications/"):
+		return "gog"
+	default:
+		return "other"
+	}
 }
 
-func SavesPath() string {
-	home, _ := os.UserHomeDir()
-	return filepath.Join(home, ".config", "unity3d", "Team Cherry", "Hollow Knight Silksong")
+func LaunchGameFor(gameID, gameDir, mode string) error {
+	cfg := GetGameConfig(gameID)
+	store := DetectStore(gameDir)
+	steam := func() error { return OpenURL("steam://rungameid/" + cfg.SteamAppID) }
+	if runsThroughWine(gameID, gameDir) {
+		// Windows build: Proton starts it from Steam; Heroic/Lutris/Bottles games start from their launcher.
+		if store == "steam" || mode == "steam" {
+			return steam()
+		}
+		return errUseLauncher
+	}
+	switch mode {
+	case "steam":
+		return steam()
+	case "auto":
+		// Steam only runs run_bepinex.sh if it is in the launch options, so with BepInEx on Loomfly
+		// starts the script itself (steam_appid.txt keeps Steam features working).
+		viaScript := cfg.Backend == BackendBepInEx && bepinexEnabled(gameDir) && fileExists(filepath.Join(gameDir, runScript))
+		if store == "steam" && !viaScript {
+			return steam()
+		}
+	}
+	if ok, err := launchNative(gameID, gameDir); ok {
+		return err
+	}
+	return os.ErrNotExist
 }
+
+func steamLibrariesForBrowse() []string { return steamLibrariesUnix() }

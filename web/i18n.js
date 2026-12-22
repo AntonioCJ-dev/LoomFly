@@ -27,7 +27,20 @@ const I18N = (() => {
     for (const part of key.split('.')) { if (v == null) return undefined; v = v[part]; }
     return v;
   }
+  // Game-specific words. Translations name Silksong's tools (Thunderstore, BepInEx); for another game the
+  // same sentences are shown with that game's catalog and loader, in one place instead of per string.
+  // Keys in `keep` really are about Thunderstore (profile codes, website links) and are left as written.
+  let terms = null, keep = new Set();
+  function setTerms(list, keepKeys) { terms = list && list.length ? list : null; keep = new Set(keepKeys || []); }
+  function swap(key, s) {
+    if (!terms || keep.has(key) || keep.has(key.split('.')[0] + '.*')) return s;
+    for (const [from, to] of terms) s = s.split(from).join(to);
+    return s;
+  }
   function t(key, params = {}) {
+    return swap(key, tr(key, params));
+  }
+  function tr(key, params) {
     let v = lookup(key, lang);
     if (v === undefined) v = lookup(key, 'en');
     if (v === undefined) return key;
@@ -63,7 +76,7 @@ const I18N = (() => {
   }
   return {
     add(code, dict) { dicts[code] = dict; },
-    t, setLang, apply, LANGS,
+    t, setLang, apply, setTerms, LANGS,
     get lang() { return lang; },
     num: n => nf.format(n),
     compact: n => cf.format(n),

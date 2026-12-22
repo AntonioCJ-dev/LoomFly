@@ -61,6 +61,11 @@ type webview struct {
 	bgBrush    uintptr
 	splashIcon uintptr
 	splashSize int32
+	// Loomfly: while a window border is being dragged the web view keeps its size (WebView2 draws in
+	// another process and always lags the frame by a few frames); it is resized once on release.
+	inSizeMove bool
+	sizing     bool
+	sizeHeld   bool
 }
 
 type WindowOptions struct {
@@ -246,16 +251,33 @@ func wndproc(hwnd, msg, wp, lp uintptr) uintptr {
 			_, _, _ = w32.User32SetFocus.Call(w.hwnd)
 			r, _, _ := w32.User32DefWindowProcW.Call(hwnd, msg, wp, lp)
 			return r
+		case 0x0231: // WM_ENTERSIZEMOVE
+			w.inSizeMove, w.sizing = true, false
+		case 0x0214: // WM_SIZING: a border is being dragged (not a move)
+			w.sizing = true
+			r, _, _ := w32.User32DefWindowProcW.Call(hwnd, msg, wp, lp)
+			return r
+		case 0x0232: // WM_EXITSIZEMOVE
+			w.inSizeMove, w.sizing = false, false
+			if w.sizeHeld {
+				w.sizeHeld = false
+				w.browser.Eval("window.loomflyRefit && window.loomflyRefit()") // short fade into the new layout
+				w.browser.Resize()
+			}
 		case w32.WMSize:
+			if w.inSizeMove && w.sizing && wp == 0 { // SIZE_RESTORED during a border drag: hold the content still
+				w.sizeHeld = true
+				return 0
+			}
 			w.browser.Resize()
-			_, _, _ = procInvalidateRect.Call(hwnd, 0, 1)
+			return 0
 		case 0x000F: // WM_PAINT: background colour plus the app icon, visible until WebView2 draws
 			var ps paintStruct
 			hdc, _, _ := procBeginPaint.Call(hwnd, uintptr(unsafe.Pointer(&ps)))
 			var rc [4]int32
 			_, _, _ = procGetClientRect.Call(hwnd, uintptr(unsafe.Pointer(&rc)))
 			_, _, _ = procFillRect.Call(hdc, uintptr(unsafe.Pointer(&rc)), w.bgBrush)
-			if w.splashIcon != 0 {
+			if w.splashIcon != 0 && !w.inSizeMove {
 				x, y := (rc[2]-w.splashSize)/2, (rc[3]-w.splashSize)/2
 				_, _, _ = procDrawIconEx.Call(hdc, uintptr(x), uintptr(y), w.splashIcon, uintptr(w.splashSize), uintptr(w.splashSize), 0, 0, 3)
 			}
@@ -370,7 +392,7 @@ func (w *webview) CreateWithOptions(opts WindowOptions) bool {
 		0,
 		uintptr(unsafe.Pointer(className)),
 		uintptr(unsafe.Pointer(windowName)),
-		0xCF0000, // WS_OVERLAPPEDWINDOW
+		0x02CF0000, // WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN
 		uintptr(posX),
 		uintptr(posY),
 		uintptr(windowWidth),
@@ -556,3 +578,30 @@ type paintStruct struct {
 	fIncUpdate  int32
 	rgbReserved [32]byte
 }
+
+// SetBackground changes the native window colour and WebView2's default background (0xRRGGBB).
+// Call it on the UI thread (Dispatch).
+func (w *webview) SetBackground(rgb uint32) {
+	cr := (rgb>>16)&0xff | rgb&0xff00 | (rgb&0xff)<<16
+	if cr == w.bgColor && w.bgBrush != 0 {
+		return
+	}
+	w.bgColor = cr
+	nb, _, _ := procCreateSolidBrush.Call(uintptr(cr))
+	if nb != 0 {
+		old := w.bgBrush
+		w.bgBrush = nb
+		_, _, _ = procSetClassLongPtrW.Call(w.hwnd, ^uintptr(9), nb) // GCLP_HBRBACKGROUND (-10)
+		if old != 0 {
+			_, _, _ = procDeleteObject.Call(old)
+		}
+	}
+	if c, ok := w.browser.(*edge.Chromium); ok {
+		c.SetBackgroundColor(edge.COREWEBVIEW2_COLOR{A: 255, R: uint8(rgb >> 16), G: uint8(rgb >> 8), B: uint8(rgb)})
+	}
+}
+
+var (
+	procSetClassLongPtrW = modUser32.NewProc("SetClassLongPtrW")
+	procDeleteObject     = modGdi32.NewProc("DeleteObject")
+)

@@ -37,11 +37,14 @@ type TSVersion struct {
 	VersionNumber string   `json:"version_number"`
 	Dependencies  []string `json:"dependencies"`
 	DownloadURL   string   `json:"download_url"`
+	SHA256        string   `json:"sha256,omitempty"`
 	Downloads     int      `json:"downloads"`
 	DateCreated   string   `json:"date_created"`
 	WebsiteURL    string   `json:"website_url"`
 	IsActive      bool     `json:"is_active"`
 	FileSize      int64    `json:"file_size"`
+	// ModLinks only: downloads per game build (see OSLink)
+	OSLinks map[string]OSLink `json:"os_links,omitempty"`
 }
 
 type TSPackage struct {
@@ -58,6 +61,7 @@ type TSPackage struct {
 	HasNSFWContent bool        `json:"has_nsfw_content"`
 	Categories     []string    `json:"categories"`
 	Versions       []TSVersion `json:"versions"`
+	InternalID     string      `json:"internal_id,omitempty"`
 }
 
 func (p *TSPackage) Latest() *TSVersion {
@@ -84,28 +88,60 @@ func (p *TSPackage) TotalDownloads() int {
 	return n
 }
 
-// Catalog is an in-memory copy of the Thunderstore package list, cached on disk.
+// Catalog is an in-memory copy of a game's package list, cached on disk.
 type Catalog struct {
-	mu       sync.RWMutex
-	packages []*TSPackage
-	byName   map[string]*TSPackage
-	fetched  time.Time
-	cacheDir string
-	client   *http.Client
-	tr       func(cause error, key string, args ...any) error
+	mu          sync.RWMutex
+	gameID      string
+	backend     string
+	catalogURL  string
+	apiLinksURL string
+	hkApi       *HKApiInfo
+	ghChecked   map[string]bool
+	packages    []*TSPackage
+	byName      map[string]*TSPackage
+	fetched     time.Time
+	cacheDir    string
+	client      *http.Client
+	tr          func(cause error, key string, args ...any) error
 }
+
+func marshalJSON(v any) ([]byte, error) { return json.Marshal(v) }
 
 func NewCatalog(cacheDir string) *Catalog {
-	return &Catalog{cacheDir: cacheDir, byName: map[string]*TSPackage{}, client: &http.Client{Timeout: 10 * time.Minute}}
+	return NewCatalogForGame(cacheDir, GameSilksong, BackendBepInEx, catalogURL, "")
 }
 
-func (c *Catalog) cacheFile() string { return filepath.Join(c.cacheDir, "catalog.json") }
-
-func (c *Catalog) load(data []byte, when time.Time) error {
-	var pkgs []*TSPackage
-	if err := json.Unmarshal(data, &pkgs); err != nil {
-		return err
+func NewCatalogForGame(cacheDir, gameID, backend, url, apiURL string) *Catalog {
+	return &Catalog{
+		gameID:      gameID,
+		backend:     backend,
+		catalogURL:  url,
+		apiLinksURL: apiURL,
+		cacheDir:    cacheDir,
+		byName:      map[string]*TSPackage{},
+		client:      &http.Client{Transport: &http.Transport{Proxy: http.ProxyFromEnvironment, ResponseHeaderTimeout: 60 * time.Second, IdleConnTimeout: 90 * time.Second}},
 	}
+}
+
+func (c *Catalog) SetURLs(catURL, apiURL string) {
+	c.mu.Lock()
+	if catURL != "" {
+		c.catalogURL = catURL
+	}
+	if apiURL != "" {
+		c.apiLinksURL = apiURL
+	}
+	c.mu.Unlock()
+}
+
+func (c *Catalog) cacheFile() string {
+	if c.gameID == "" || c.gameID == GameSilksong {
+		return filepath.Join(c.cacheDir, "catalog.json")
+	}
+	return filepath.Join(c.cacheDir, "catalog-"+c.gameID+".json")
+}
+
+func (c *Catalog) loadPackages(pkgs []*TSPackage, when time.Time) error {
 	by := make(map[string]*TSPackage, len(pkgs))
 	for _, p := range pkgs {
 		by[p.FullName] = p
@@ -116,8 +152,24 @@ func (c *Catalog) load(data []byte, when time.Time) error {
 	return nil
 }
 
+func (c *Catalog) load(data []byte, when time.Time) error {
+	var pkgs []*TSPackage
+	if err := json.Unmarshal(data, &pkgs); err != nil {
+		return err
+	}
+	return c.loadPackages(pkgs, when)
+}
+
 // LoadCache loads the on-disk copy so the app works offline.
 func (c *Catalog) LoadCache() error {
+	if c.backend == BackendModLinks {
+		var api HKApiInfo
+		if readJSON(c.apiCacheFile(), &api) && api.URL != "" {
+			c.mu.Lock()
+			c.hkApi = &api
+			c.mu.Unlock()
+		}
+	}
 	st, err := os.Stat(c.cacheFile())
 	if err != nil {
 		return err
@@ -130,7 +182,10 @@ func (c *Catalog) LoadCache() error {
 }
 
 func (c *Catalog) Refresh() error {
-	req, _ := http.NewRequest("GET", catalogURL, nil)
+	if c.backend == BackendModLinks {
+		return c.refreshModLinks()
+	}
+	req, _ := http.NewRequest("GET", c.catalogURL, nil)
 	req.Header.Set("User-Agent", userAgent)
 	resp, err := c.client.Do(req)
 	if err != nil {
@@ -203,6 +258,15 @@ func (c *Catalog) Categories() []string {
 }
 
 func (c *Catalog) fetchText(kind, fullName, version string) (string, error) {
+	if c.backend == BackendModLinks {
+		if kind == "changelog" {
+			return "", nil
+		}
+		if p := c.Find(fullName); p != nil && p.PackageURL != "" {
+			return c.fetchGitHubReadme(p.PackageURL)
+		}
+		return "", nil
+	}
 	owner, name, ok := strings.Cut(fullName, "-")
 	if !ok {
 		return "", c.tr(nil, "invalidName")

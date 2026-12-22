@@ -68,14 +68,18 @@ func steamLibraries() []string {
 }
 
 // DetectGamePaths searches Steam libraries, GOG and the Xbox app for Silksong.
-func DetectGamePaths() []string {
+func DetectGamePaths() []string { return DetectGamePathsFor(GameSilksong) }
+
+// DetectGamePathsFor searches Steam libraries, GOG and the Xbox app for the specified game.
+func DetectGamePathsFor(gameID string) []string {
+	cfg := GetGameConfig(gameID)
 	seen := map[string]bool{}
 	var out []string
 	add := func(p string) {
 		if p == "" {
 			return
 		}
-		np, err := NormalizeGamePath(p)
+		np, err := NormalizeGamePathFor(cfg.ID, p)
 		if err != nil {
 			return
 		}
@@ -90,10 +94,14 @@ func DetectGamePaths() []string {
 		if !dirExists(common) {
 			continue
 		}
-		add(filepath.Join(common, "Hollow Knight Silksong"))
-		if m, _ := filepath.Glob(filepath.Join(common, "*Silksong*")); len(m) > 0 {
-			for _, p := range m {
-				add(p)
+		for _, fn := range cfg.FolderNames {
+			add(filepath.Join(common, fn))
+		}
+		if cfg.GlobPattern != "" {
+			if m, _ := filepath.Glob(filepath.Join(common, cfg.GlobPattern)); len(m) > 0 {
+				for _, p := range m {
+					add(p)
+				}
 			}
 		}
 	}
@@ -103,31 +111,61 @@ func DetectGamePaths() []string {
 		k.Close()
 		for _, n := range names {
 			base := `SOFTWARE\WOW6432Node\GOG.com\Games\` + n
-			if strings.Contains(strings.ToLower(regString(registry.LOCAL_MACHINE, base, "gameName")), "silksong") {
+			gn := strings.ToLower(regString(registry.LOCAL_MACHINE, base, "gameName"))
+			match := cfg.GOGKeyword != "" && strings.Contains(gn, cfg.GOGKeyword)
+			for _, ex := range cfg.ExeExclude {
+				if strings.Contains(gn, ex) {
+					match = false
+				}
+			}
+			if match {
 				add(regString(registry.LOCAL_MACHINE, base, "path"))
 			}
 		}
 	}
 	for c := 'C'; c <= 'Z'; c++ {
 		d := string(c) + `:\`
-		add(filepath.Join(d, "XboxGames", "Hollow Knight Silksong", "Content"))
-		add(filepath.Join(d, "XboxGames", "Hollow Knight- Silksong", "Content"))
-		add(filepath.Join(d, "GOG Games", "Hollow Knight Silksong"))
-		add(filepath.Join(d, "Program Files (x86)", "GOG Galaxy", "Games", "Hollow Knight Silksong"))
+		for _, fn := range cfg.FolderNames {
+			add(filepath.Join(d, "XboxGames", fn, "Content"))
+			add(filepath.Join(d, "GOG Games", fn))
+			add(filepath.Join(d, "Program Files (x86)", "GOG Galaxy", "Games", fn))
+		}
+		// Match any XboxGames folder variant (e.g. "Hollow Knight - Silksong").
+		if cfg.GlobPattern != "" {
+			if m, _ := filepath.Glob(filepath.Join(d, "XboxGames", cfg.GlobPattern)); len(m) > 0 {
+				for _, p := range m {
+					low := strings.ToLower(filepath.Base(p))
+					skip := false
+					for _, ex := range cfg.ExeExclude {
+						if strings.Contains(low, ex) {
+							skip = true
+							break
+						}
+					}
+					if !skip {
+						add(filepath.Join(p, "Content"))
+						add(p)
+					}
+				}
+			}
+		}
 	}
 	return out
 }
 
 // PickGameExe opens a native file dialog and returns the chosen path ("" if cancelled).
-func PickGameExe(title, allFiles string) string {
+func PickGameExe(title, allFiles string) string { return PickGameExeFor(GameSilksong, title, allFiles) }
+
+func PickGameExeFor(gameID, title, allFiles string) string {
+	cfg := GetGameConfig(gameID)
 	script := `Add-Type -AssemblyName System.Windows.Forms
 $f = New-Object System.Windows.Forms.OpenFileDialog
 $f.Title = $env:LOOMFLY_DLG_TITLE
-$f.Filter = 'Hollow Knight Silksong|*.exe|' + $env:LOOMFLY_DLG_ALL + '|*.*'
+$f.Filter = $env:LOOMFLY_DLG_NAME + '|*.exe|' + $env:LOOMFLY_DLG_ALL + '|*.*'
 $owner = New-Object System.Windows.Forms.Form -Property @{TopMost=$true; ShowInTaskbar=$false}
 if ($f.ShowDialog($owner) -eq 'OK') { [Console]::OutputEncoding=[Text.Encoding]::UTF8; Write-Output $f.FileName }`
 	cmd := hidden(exec.Command("powershell", "-NoProfile", "-STA", "-NonInteractive", "-Command", script))
-	cmd.Env = append(os.Environ(), "LOOMFLY_DLG_TITLE="+title, "LOOMFLY_DLG_ALL="+allFiles)
+	cmd.Env = append(os.Environ(), "LOOMFLY_DLG_TITLE="+title, "LOOMFLY_DLG_NAME="+cfg.Name, "LOOMFLY_DLG_ALL="+allFiles)
 	out, err := cmd.Output()
 	if err != nil {
 		return ""
@@ -144,27 +182,51 @@ func OpenPath(p string) error {
 }
 
 func LaunchGame(gameDir string, mode string) error {
-	steam := strings.Contains(strings.ToLower(gameDir), `steamapps`)
-	if mode == "steam" || (mode == "auto" && steam) {
-		return OpenURL("steam://rungameid/1030300")
+	return LaunchGameFor(GameSilksong, gameDir, mode)
+}
+
+func DetectStore(gameDir string) string {
+	low := strings.ToLower(gameDir)
+	switch {
+	case strings.Contains(low, "steamapps"):
+		return "steam"
+	case strings.Contains(low, "xboxgames") || fileExists(filepath.Join(gameDir, "gamelaunchhelper.exe")) || fileExists(filepath.Join(filepath.Dir(gameDir), "gamelaunchhelper.exe")):
+		return "xbox"
+	case strings.Contains(low, "gog games") || strings.Contains(low, "gog galaxy"):
+		return "gog"
+	case gameDir == "":
+		return ""
+	default:
+		return "other"
 	}
-	exe := FindGameExe(gameDir)
+}
+
+func LaunchGameFor(gameID, gameDir, mode string) error {
+	cfg := GetGameConfig(gameID)
+	store := DetectStore(gameDir)
+	if mode == "steam" || (mode == "auto" && store == "steam") {
+		return OpenURL("steam://rungameid/" + cfg.SteamAppID)
+	}
+	// PC Game Pass / Microsoft Store games require gamelaunchhelper.exe when present.
+	if mode == "auto" && store == "xbox" {
+		for _, cand := range []string{
+			filepath.Join(gameDir, "gamelaunchhelper.exe"),
+			filepath.Join(filepath.Dir(gameDir), "gamelaunchhelper.exe"),
+		} {
+			if fileExists(cand) {
+				cmd := exec.Command(cand)
+				cmd.Dir = filepath.Dir(cand)
+				return cmd.Start()
+			}
+		}
+	}
+	exe := FindGameExeFor(cfg.ID, gameDir)
 	if exe == "" {
 		return os.ErrNotExist
 	}
 	cmd := exec.Command(exe)
 	cmd.Dir = gameDir
 	return cmd.Start()
-}
-
-func PlayerLogPath() string {
-	home, _ := os.UserHomeDir()
-	return filepath.Join(home, "AppData", "LocalLow", "Team Cherry", "Hollow Knight Silksong", "Player.log")
-}
-
-func SavesPath() string {
-	home, _ := os.UserHomeDir()
-	return filepath.Join(home, "AppData", "LocalLow", "Team Cherry", "Hollow Knight Silksong")
 }
 
 // SetProtocolHandler registers Loomfly for the "Install with Mod Manager" button on Thunderstore (ror2mm://).
@@ -204,4 +266,14 @@ func ProtocolHandlerIsUs() bool {
 	exe, _ := os.Executable()
 	v := regString(registry.CURRENT_USER, `Software\Classes\ror2mm\shell\open\command`, "")
 	return exe != "" && strings.Contains(strings.ToLower(v), strings.ToLower(exe))
+}
+
+func steamLibrariesForBrowse() []string {
+	var out []string
+	for _, l := range steamLibraries() {
+		if dirExists(filepath.Join(l, "steamapps", "common")) {
+			out = append(out, l)
+		}
+	}
+	return out
 }

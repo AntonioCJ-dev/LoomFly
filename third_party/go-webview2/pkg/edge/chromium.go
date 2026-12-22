@@ -366,3 +366,14 @@ func (e *Chromium) Focus() {
 	}
 	_ = e.controller.MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC)
 }
+
+// SetBackgroundColor updates the web view's default background (Loomfly).
+func (e *Chromium) SetBackgroundColor(c COREWEBVIEW2_COLOR) {
+	e.Background = &c
+	if e.controller == nil {
+		return
+	}
+	if c2 := e.controller.GetICoreWebView2Controller2(); c2 != nil {
+		_ = c2.PutDefaultBackgroundColor(c)
+	}
+}

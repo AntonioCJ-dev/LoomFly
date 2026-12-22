@@ -5,12 +5,12 @@
 <h1 align="center">Loomfly</h1>
 
 <p align="center">
-  A mod manager for <b>Hollow Knight: Silksong</b>, in the spirit of Lumafly.<br>
-  Browse and install Thunderstore mods in one click, with dependencies, profiles and updates handled for you.
+  A mod manager for <b>Hollow Knight</b> and <b>Hollow Knight: Silksong</b>, in the spirit of Lumafly.<br>
+  Browse and install mods in one click, with dependencies, profiles and updates handled for you.
 </p>
 
 <p align="center">
-  <a href="../../releases/latest"><b>Download for Windows</b></a> ·
+  <a href="../../releases/latest"><b>Download</b></a> (Windows, macOS, Linux) ·
   <a href="#features">Features</a> ·
   <a href="#building-from-source">Build</a> ·
   <a href="#translating">Translate</a> ·
@@ -21,18 +21,19 @@
 
 ## Features
 
-- **Browse every Silksong mod on Thunderstore**: search, categories, sorting, featured picks, and a detail panel with the README, changelog, every version and both directions of the dependency graph.
-- **One-click install** with recursive dependency resolution. BepInEx (the mod loader) is installed automatically with your first mod.
+- **Two games in one place**: *Hollow Knight: Silksong* mods from Thunderstore (loaded by BepInEx) and *Hollow Knight* mods from the community ModLinks list (loaded by the Modding API). Switch between them from the sidebar; each game keeps its own mods, profiles and settings.
+- **Browse every mod**: search, categories, sorting, featured picks, and a detail panel with the README, changelog, versions and both directions of the dependency graph.
+- **One-click install** with recursive dependency resolution. The mod loader (BepInEx or the Modding API) is installed automatically with your first mod.
 - **Enable or disable mods without uninstalling them.** Enabling a mod enables what it needs; disabling or removing a mod warns you if others depend on it.
-- **Updates** for mods and for BepInEx, individually or all at once. Unused dependencies can be cleaned up.
+- **Updates** for mods and for the loader, individually or all at once. Unused dependencies can be cleaned up.
 - **Install from a file**: drop a `.zip` or `.dll` (for example from Nexus Mods) anywhere on the window.
-- **Profiles** to switch between mod sets. Share them as a code that also works in **r2modman** and **Gale**, or export/import `.r2z` files.
+- **Profiles** to switch between mod sets. Share them as a code (for Silksong it also works in **r2modman** and **Gale**), or export/import `.r2z` files.
 - **Vanilla mode**: launch the original game without uninstalling anything.
-- **Mod settings editor** for BepInEx `.cfg` files, with switches, dropdowns and sliders (or plain text). A backup is written before saving.
-- **Logs**: live BepInEx and Unity logs with warning/error filters.
-- **“Install with Mod Manager”** buttons on the Thunderstore website can open Loomfly (optional).
-- **Two themes and two styles**: *Silk* (light) and *Void* (dark), each drawn in one of seven styles — *Flower* (default), *Abyss*, *Needle*, *Lace*, *Corsair*, *Grimm* and *Eclipse* — with their own decoration and controls, and an animated transition. Ambient effects can be turned off for slower PCs.
+- **Mod settings editor** for `.cfg` and `.json` settings, with switches, dropdowns and sliders (or plain text). A backup is written before saving.
+- **Logs**: live loader and Unity logs with warning/error filters.
+- **Two themes, seven styles**: *Silk* (light) and *Void* (dark), each drawn in one of seven styles — *Flower* (default), *Abyss*, *Needle*, *Lace*, *Corsair*, *Grimm* and *Eclipse* — with their own decoration, controls and scrollbars, and an animated transition. Ambient effects can be turned off for slower PCs.
 - **10 languages**: English, Spanish, French, German, Italian, Brazilian Portuguese, Russian, Japanese, Korean and Simplified Chinese — the languages Silksong itself ships in.
+- **Windows, macOS and Linux**, with the Steam, GOG and Xbox versions of the games, plus Proton, Heroic and Lutris on Linux.
 - **Any screen**: from 640×400 windows to 4K and 21:9 / 32:9 ultrawide monitors. Window size and position are remembered.
 
 | Silk theme | Mod details |
@@ -40,31 +41,47 @@
 | ![Silk theme](docs/screenshot-silk.jpg) | ![Mod details](docs/screenshot-detail.jpg) |
 | **Installed mods** | **Profiles** |
 | ![Installed mods](docs/screenshot-installed.jpg) | ![Profiles](docs/screenshot-profiles.jpg) |
+| **Hollow Knight, Grimm style** | |
+| ![Hollow Knight mods in the Grimm style](docs/screenshot-hollowknight.jpg) | |
 
 ## Installing
 
+### Windows
+
 1. Download `Loomfly.exe` from the [latest release](../../releases/latest). It's a single portable file; there is no installer.
-2. Run it. Loomfly looks for the game in Steam, GOG and the Xbox app. If it isn't found, choose `Hollow Knight Silksong.exe` yourself.
+2. Run it. Loomfly looks for the games in Steam, GOG and the Xbox app. If one isn't found, choose its folder or executable yourself.
 3. Install a mod and press **Play**.
 
 **Requirements:** Windows 10 or 11 with [Microsoft Edge WebView2](https://developer.microsoft.com/microsoft-edge/webview2/) (included with Windows; if it's missing, Loomfly opens in your browser instead).
 
-**“Windows protected your PC”:** the executable isn't code-signed, so SmartScreen may warn the first time. Choose *More info → Run anyway*. Every release is built by GitHub Actions from the code in this repository, and a SHA-256 checksum is published next to the executable.
+**“Windows protected your PC”:** the executable isn't code-signed, so SmartScreen may warn the first time. Choose *More info → Run anyway*. Every release is built by GitHub Actions from the code in this repository, and SHA-256 checksums are published with it.
+
+### macOS and Linux
+
+Download `Loomfly-macos-arm64.zip` (Apple Silicon) or `Loomfly-macos-amd64.zip` (Intel), or `Loomfly-linux-amd64.tar.gz` / `Loomfly-linux-arm64.tar.gz`.
+
+- **macOS:** unzip and move **Loomfly.app** to Applications. It isn't notarised by Apple, so the first time right-click it and choose *Open*. If macOS says it is damaged, run `xattr -cr /Applications/Loomfly.app` once.
+- **Linux:** extract and run `./Loomfly`, or `./install.sh` to add it to your applications menu.
+- Loomfly opens in its own window when Chrome, Edge, Brave, Chromium or Vivaldi is installed, otherwise in your default browser. Closing the window quits it.
+- Games are found in Steam (also Flatpak and Snap, and every library), Heroic, Lutris and `/Applications`; otherwise choose the folder in Loomfly's folder browser.
+- **Silksong, native Linux/macOS build:** Loomfly starts the game through BepInEx's `run_bepinex.sh`. To start it from Steam with mods too, set the launch options to `./run_bepinex.sh %command%`.
+- **Silksong through Proton/Wine:** set the launch options to `WINEDLLOVERRIDES="winhttp=n,b" %command%` (Loomfly shows this too). Hollow Knight needs nothing extra.
 
 ### Where Loomfly keeps things
 
-| What | Where |
-|---|---|
-| Mods | `<game>\BepInEx\plugins\<Author-Mod>\` (same layout as r2modman and Gale) |
-| Disabled mods | `<game>\BepInEx\loomfly_disabled\` |
-| Installed-mod records | `<game>\BepInEx\loomfly-state.json` |
-| Settings, profiles, download cache | `%APPDATA%\Loomfly\` |
+| What | Silksong | Hollow Knight |
+|---|---|---|
+| Mods | `<game>/BepInEx/plugins/<Author-Mod>/` (same layout as r2modman and Gale) | `<game>/hollow_knight_Data/Managed/Mods/<Mod>/` (same layout as Scarab and Lumafly) |
+| Disabled mods | `<game>/BepInEx/loomfly_disabled/` | `…/Mods/Disabled/` |
+| Installed-mod records | `<game>/BepInEx/loomfly-state.json` | `…/Mods/loomfly-state.json` |
 
-To return the game to a clean install, use **Settings → Danger zone → Remove all modding**. Save files and profiles are not touched.
+Settings, profiles and the download cache are in `%APPDATA%\Loomfly` on Windows, `~/Library/Application Support/Loomfly` on macOS and `~/.config/Loomfly` on Linux.
+
+To return a game to a clean install, use **Settings → Danger zone → Remove all modding**. Save files and profiles are not touched.
 
 ## Building from source
 
-You need [Go](https://go.dev/dl/) 1.26 or later. The Windows executable can be built from Windows, Linux or macOS:
+You need [Go](https://go.dev/dl/) 1.26 or later. Every build can be made from Windows, Linux or macOS; no C compiler is needed. The Windows executable:
 
 ```sh
 go install github.com/tc-hib/go-winres@v0.3.3
@@ -74,6 +91,8 @@ GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath \
 ```
 
 On Windows PowerShell, set the variables with `$env:GOOS="windows"; $env:GOARCH="amd64"; $env:CGO_ENABLED="0"` before `go build`.
+
+macOS and Linux: build with `GOOS=darwin` or `GOOS=linux` (and `GOARCH=arm64` or `amd64`) into `dist/Loomfly-<macos|linux>-<arch>`, then `python3 packaging/package.py dist <version>` wraps them as `Loomfly.app` and a Linux `.tar.gz`.
 
 **Development:** `go run .` on Linux or macOS starts the backend and opens the interface in your browser, which is handy for working on the UI (set `LOOMFLY_DATA` to use a separate data folder).
 
@@ -90,22 +109,26 @@ node scripts/check-i18n.js
 | Part | Files |
 |---|---|
 | Install, dependencies, enable/disable, profiles, updates | `manager.go` |
-| Thunderstore API and catalog cache | `thunderstore.go` |
+| Supported games and their settings | `games.go` |
+| Thunderstore API and catalog cache (Silksong) | `thunderstore.go` |
+| ModLinks catalog and the Modding API (Hollow Knight) | `modlinks.go`, `hk_manager.go` |
+| Game builds (Windows, Mac bundle, Linux, Proton/Wine) and native launching | `gamebuild.go`, `unixgame.go` |
 | Profile codes and `.r2z` files (r2modman/Gale compatible) | `share.go` |
 | Local HTTP API used by the interface (bound to 127.0.0.1, token-protected) | `server.go` |
-| Window, DPI-aware sizing, single instance | `window_windows.go`, `main.go` |
-| Game detection, file dialogs, protocol handler | `platform_windows.go` |
+| Window, DPI-aware sizing, single instance | `window_windows.go`, `window_other.go`, `main.go` |
+| Game detection, file dialogs, protocol handler | `platform_windows.go`, `platform_other.go`, `browse.go` |
+| Release packages for macOS and Linux | `packaging/` |
 | Backend messages in every language | `i18n.go`, `i18n_backend.go` |
 | Interface (HTML/CSS/JS, embedded in the executable) | `web/` |
 | Interface translations | `web/locales/*.js` |
 
 ### Releasing
 
-Pushing a version tag builds `Loomfly.exe` and publishes a GitHub release automatically:
+Pushing a version tag builds Windows, macOS and Linux downloads and publishes a GitHub release automatically:
 
 ```sh
-git tag v1.0.0
-git push origin v1.0.0
+git tag v2.1.0
+git push origin v2.1.0
 ```
 
 Every push and pull request also runs the checks and uploads a test build as a workflow artifact.

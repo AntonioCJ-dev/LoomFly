@@ -16,7 +16,7 @@ import (
 // appVersion is overridden at build time: -ldflags "-X main.appVersion=1.2.3"
 var appVersion = "dev"
 
-const appTitle = "Loomfly · Gestor de mods de Hollow Knight: Silksong"
+const appTitle = "Loomfly 2.0 · Hollow Knight & Silksong Mod Manager"
 
 type instanceInfo struct {
 	Addr  string `json:"addr"`
