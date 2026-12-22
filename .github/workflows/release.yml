@@ -32,6 +32,7 @@ jobs:
       - name: Build Windows, Linux and macOS releases
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
           mkdir -p dist
           go install github.com/tc-hib/go-winres@v0.3.3
           go-winres make --arch amd64 --in winres/winres.json --out rsrc \
@@ -52,7 +53,7 @@ jobs:
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
-          name: Loomfly ${{ github.ref_name }}
+          name: 'Loomfly ${{ env.VERSION }} – Mod manager for Hollow Knight & Silksong'
           generate_release_notes: true
           files: |
             dist/Loomfly.exe
