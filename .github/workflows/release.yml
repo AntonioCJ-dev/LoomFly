@@ -52,7 +52,7 @@ jobs:
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
-          name: Loomfly 2.0 (${{ github.ref_name }})
+          name: Loomfly ${{ github.ref_name }}
           generate_release_notes: true
           files: |
             dist/Loomfly.exe
