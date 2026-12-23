@@ -5,7 +5,7 @@
 <h1 align="center">Loomfly</h1>
 
 <p align="center">
-  A mod manager for <b>Hollow Knight</b> and <b>Hollow Knight: Silksong</b>, in the spirit of Lumafly.<br>
+  A mod manager for <b>Hollow Knight</b> and <b>Hollow Knight: Silksong</b>. Two games, one loader.<br>
   Browse and install mods in one click, with dependencies, profiles and updates handled for you.
 </p>
 
