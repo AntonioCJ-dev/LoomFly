@@ -30,12 +30,12 @@
 [data-style=abismo][data-theme=silk] .btn-secondary{background:linear-gradient(115deg,#fff,#f1e2df 40%,#fffaf6 60%,#e8d3cf);border-color:rgba(150,90,90,.22)}
 [data-style=abismo] .switch{width:44px;height:24px;background:var(--surface-solid)}
 [data-style=abismo][data-theme=void] .switch{background:#000;border-color:rgba(185,155,255,.3)}
-[data-style=abismo] .switch::after{top:1px;left:1px;width:20px;height:20px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-13 -13 26 26'%3E%3Ccircle r='12' fill='%23000' stroke='rgba(185,155,255,.5)'/%3E%3Cpath d='M-8 1Q-5 2.5-2 1M2 1Q5 2.5 8 1' stroke='%238d86a5' stroke-width='1.4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat}
-[data-style=abismo][data-theme=silk] .switch::after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-13 -13 26 26'%3E%3Ccircle r='12' fill='%23fff' stroke='rgba(150,90,90,.35)'/%3E%3Ccircle cx='-4' r='3.4' fill='%23eadcdc'/%3E%3Ccircle cx='4.5' cy='1' r='2.6' fill='%23eadcdc'/%3E%3C/svg%3E")}
-[data-style=abismo] .switch:checked{background:#000;border-color:rgba(224,67,92,.6);box-shadow:0 0 14px -4px rgba(224,67,92,.7)}
-[data-style=abismo][data-theme=silk] .switch:checked{background:#f6d3d9;border-color:var(--hornet-line);box-shadow:none}
-[data-style=abismo] .switch:checked::after{transform:translateX(20px);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-13 -13 26 26'%3E%3Ccircle r='12' fill='%23000' stroke='%23e0435c'/%3E%3Cpath d='M-9 0Q-5-5-1 0-5 3-9 0ZM1 0Q5-5 9 0 5 3 1 0Z' fill='%23fff'/%3E%3C/svg%3E") center/contain no-repeat}
-[data-style=abismo][data-theme=silk] .switch:checked::after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-13 -13 26 26'%3E%3Ccircle r='12' fill='%23b3142f'/%3E%3Ccircle cx='-4' r='4' fill='%23fff'/%3E%3Ccircle cx='4.5' cy='1' r='3' fill='%23fff' opacity='.9'/%3E%3C/svg%3E")}
+[data-style=abismo] .switch::after{top:1px;left:1px;width:20px;height:20px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-13 -13 26 26'%3E%3Ccircle r='12' fill='%230a0712' stroke='%234a3a78'/%3E%3Cg fill='none' stroke-linecap='round' opacity='1'%3E%3Cpath d='M-10 3C-6 -5 0 -6 4 -2S9 1 11 -3' stroke='%233c2f5e' stroke-width='2.4'/%3E%3Cpath d='M-10 -4C-6 3 0 7 9 5' stroke='%234c3c78' stroke-width='1.7'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat}
+[data-style=abismo][data-theme=silk] .switch::after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-13 -13 26 26'%3E%3Ccircle r='11.4' fill='%23fbf6f2' stroke='%23c9b4ae'/%3E%3Cpath d='M-6 -3.5C-4.4 -6.6 -1.4 -7.6 1.4 -7' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round'/%3E%3Cpath d='M8 3C6.4 6.6 3 8.4 -1 8.2' fill='none' stroke='%23dccac4' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E")}
+[data-style=abismo] .switch:checked{background:#000;border-color:rgba(139,99,223,.7);box-shadow:0 0 14px -4px rgba(139,99,223,.8)}
+[data-style=abismo][data-theme=silk] .switch:checked{background:#e6dcf7;border-color:var(--hornet-line);box-shadow:none}
+[data-style=abismo] .switch:checked::after{transform:translateX(20px);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-13 -13 26 26'%3E%3Ccircle r='12' fill='%230a0712' stroke='%238b63df' stroke-width='1.4'/%3E%3Cg fill='none' stroke-linecap='round' opacity='1'%3E%3Cpath d='M-10 3C-6 -5 0 -6 4 -2S9 1 11 -3' stroke='%238b63df' stroke-width='2.4'/%3E%3Cpath d='M-10 -4C-6 3 0 7 9 5' stroke='%23d8c8ff' stroke-width='1.7'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat}
+[data-style=abismo][data-theme=silk] .switch:checked::after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-13 -13 26 26'%3E%3Ccircle r='12' fill='%234a298c'/%3E%3Cg fill='none' stroke-linecap='round' opacity='1'%3E%3Cpath d='M-10 3C-6 -5 0 -6 4 -2S9 1 11 -3' stroke='%239a7ade' stroke-width='2.4'/%3E%3Cpath d='M-10 -4C-6 3 0 7 9 5' stroke='%23efe6ff' stroke-width='1.7'/%3E%3C/g%3E%3C/svg%3E")}
 [data-style=abismo] .seg button.on{background:radial-gradient(140% 160% at 30% 0,#e0435c,var(--hornet) 55%,#6d0a1b);color:#fff}
 [data-style=abismo] .seg button.on .n{color:rgba(255,255,255,.75)}
 
@@ -137,7 +137,6 @@
 /* ---------------------------------------------------------------- boxless hero for the new styles */
 :is([data-style=flor],[data-style=aguja],[data-style=encaje],[data-style=sangreazul],[data-style=grimm],[data-style=eclipse],[data-style=capullo],[data-style=acero]) .hero{background:transparent!important;border-color:transparent;box-shadow:none;min-height:250px}
 :is([data-style=flor],[data-style=aguja],[data-style=encaje],[data-style=sangreazul],[data-style=grimm],[data-style=eclipse],[data-style=capullo],[data-style=acero]) .hero::after{display:none}
-:is([data-style=aguja],[data-style=encaje],[data-style=sangreazul],[data-style=grimm],[data-style=eclipse],[data-style=capullo],[data-style=acero]) .hero-art{display:none}
 :is([data-style=flor],[data-style=aguja],[data-style=encaje],[data-style=sangreazul],[data-style=grimm],[data-style=eclipse],[data-style=capullo],[data-style=acero]) .hero-text{padding-left:4px}
 :is([data-style=aguja],[data-style=encaje]) .hero h1::after{width:44px;height:2px;margin-top:14px}
 [data-style=sangreazul] .hero h1::after{background:repeating-linear-gradient(60deg,var(--rope1) 0 3px,var(--rope2) 3px 6px);height:4px;box-shadow:none}
@@ -147,8 +146,7 @@
 [data-style=sangreazul] .side-bloom{width:44px;height:44px;left:158px;bottom:240px}
 /* the big scenes of the new styles sit behind the Browse header; on other pages they step back */
 #decoBg{opacity:var(--deco-op,1);transition:opacity .4s}
-.hero-art{opacity:var(--deco-op,1)}
-:is([data-style=abismo],[data-style=aguja],[data-style=encaje],[data-style=sangreazul],[data-style=grimm],[data-style=eclipse],[data-style=capullo],[data-style=acero]):not([data-page=explore]) #decoBg{opacity:.32}
+:is([data-style=flor],[data-style=abismo],[data-style=aguja],[data-style=encaje],[data-style=sangreazul],[data-style=grimm],[data-style=eclipse],[data-style=capullo],[data-style=acero]):not([data-page=explore]) #decoBg{opacity:.32}
 /* Corsair/Silk: the floating ship layer (rocked by the ambient canvas) and its calm-mode fallback */
 .ship-layer{position:absolute;z-index:0;pointer-events:none}
 html:not(.calm) .static-sea{display:none}
@@ -232,7 +230,7 @@ html:not([data-page=explore]) .ship-layer{display:none}
 [data-style=capullo] .hero h1::after{width:64px;height:5px;background:linear-gradient(var(--t-c),var(--t-c)) 0 0/100% 1px no-repeat,linear-gradient(var(--t-c),var(--t-c)) 0 50%/78% 1px no-repeat,linear-gradient(var(--t-c),var(--t-c)) 0 100%/52% 1px no-repeat}
 [data-style=capullo] .side-bloom{width:42px;height:42px;left:158px;bottom:242px}
 
-/* ---------------------------------------------------------------- PAINTED STYLES (Abyss, Needle, Rosary, Eclipse, Cocoon, Steel): shared picture layer */
+/* ---------------------------------------------------------------- PAINTED STYLES (every style but Seafarer): shared picture layer */
 /* the painting keeps its size on big screens, so the egg always hangs above the cards */
 .style-art{position:absolute;top:0;right:0;height:clamp(720px,100vh,920px);width:auto;max-width:none;aspect-ratio:1028/800;opacity:0;visibility:hidden}
 @media (max-width:1000px){.style-art{height:640px;right:-170px}}

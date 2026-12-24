@@ -34,47 +34,6 @@ const Deco = (() => {
     <radialGradient id="${id}halo"><stop offset="0" stop-color="#8f7be0" stop-opacity=".32"/><stop offset="1" stop-color="#8f7be0" stop-opacity="0"/></radialGradient></defs>`;
   // Void: pale glowing flower (original). Silk: black Void flower with subtle dark aura & crisp embroidery.
   // Helper: feathered Hollow Knight Void Tendril along a cubic bezier curve
-  function voidTendril(p0, p1, p2, p3, maxW, barbs, seed = 1, side = 0, gloss = true) {
-    const bez = t => {
-      const u = 1 - t;
-      return [
-        u * u * u * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t * t * t * p3[0],
-        u * u * u * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t * t * t * p3[1],
-      ];
-    };
-    const tan = t => {
-      const u = 1 - t;
-      const dx = 3 * u * u * (p1[0] - p0[0]) + 6 * u * t * (p2[0] - p1[0]) + 3 * t * t * (p3[0] - p2[0]);
-      const dy = 3 * u * u * (p1[1] - p0[1]) + 6 * u * t * (p2[1] - p1[1]) + 3 * t * t * (p3[1] - p2[1]);
-      const l = Math.hypot(dx, dy) || 1;
-      return [dx / l, dy / l];
-    };
-    const N = 26, L = [], R = [];
-    for (let i = 0; i <= N; i++) {
-      const t = i / N, [x, y] = bez(t), [tx, ty] = tan(t), nx = -ty, ny = tx;
-      const w = maxW * Math.sin(Math.PI * Math.pow(t, .72));
-      L.push(`${f1(x + nx * w)} ${f1(y + ny * w)}`);
-      R.push(`${f1(x - nx * w)} ${f1(y - ny * w)}`);
-    }
-    let out = `<path d="M${L.join('L')}L${R.reverse().join('L')}Z" fill="#050408"/>`;
-    for (let b = 0; b < barbs; b++) {
-      const t = .12 + (b / barbs) * .78, [x, y] = bez(t), [tx, ty] = tan(t), nx = -ty, ny = tx;
-      const sgn = side === 0 ? (b % 2 === 0 ? 1 : -1) : side;
-      const env = Math.sin(Math.PI * t);
-      const len = maxW * (1.7 + (((b + seed) * 7) % 5) * .25) * (.45 + .55 * env);
-      const base = Math.max(1.5, maxW * .42 * env);
-      const bx1 = x - tx * base, by1 = y - ty * base, bx2 = x + tx * base * .6, by2 = y + ty * base * .6;
-      const tipX = x - tx * len * .85 + nx * sgn * len * .95, tipY = y - ty * len * .85 + ny * sgn * len * .95;
-      out += `<path d="M${f1(bx1)} ${f1(by1)} Q${f1(x - tx * len * .2 + nx * sgn * len * .65)} ${f1(y - ty * len * .2 + ny * sgn * len * .65)} ${f1(tipX)} ${f1(tipY)} L${f1(bx2)} ${f1(by2)}Z" fill="#050408"/>`;
-    }
-    if (gloss) {
-      for (const gt of [.28, .35, .42]) {
-        const [gx, gy] = bez(gt), [tx, ty] = tan(gt), ang = f1(Math.atan2(ty, tx) * 180 / Math.PI);
-        out += `<ellipse cx="${f1(gx)}" cy="${f1(gy)}" rx="${f1(gt === .35 ? maxW * .48 : maxW * .32)}" ry="${f1(maxW * .16)}" transform="rotate(${ang} ${f1(gx)} ${f1(gy)})" fill="#e8e4f0" opacity=".42"/>`;
-      }
-    }
-    return out;
-  }
   function flower(id, theme, cx, cy, s, rot = 0, glow = true) {
     const outer = i => petal(100 * s, 34 * s, (i % 2 ? 4 : -4) * s), inner = () => petal(62 * s, 22 * s);
     const at = a => `transform="translate(${cx} ${cy}) rotate(${a})"`;
@@ -95,35 +54,6 @@ const Deco = (() => {
       `<circle cx="${cx}" cy="${cy}" r="${f1(10 * s)}" fill="#f2ece3" stroke="#09070d" stroke-width="1.4"/>` +
       [...Array(10)].map((_, i) => { const a = i * 36 * Math.PI / 180; return `<circle cx="${f1(cx + Math.cos(a) * 5 * s)}" cy="${f1(cy + Math.sin(a) * 5 * s)}" r="${f1(1.6 * s)}" fill="#09070d"/>`; }).join('');
   }
-  function florHero(t, id = 'fh') {
-    const stem = t === 'void' ? '#efe9ff' : '#120e18';
-    const tendrils = t === 'silk'
-      ? voidTendril([275, 193], [238, 81], [352, 11], [492, 57], 8.5, 15, 2, 1, true) +
-        voidTendril([522, 87], [558, 201], [442, 267], [302, 219], 7.8, 14, 5, -1, true)
-      : '';
-    return `${florDefs(id)}
-      ${t === 'void' ? `<circle cx="400" cy="140" r="150" fill="url(#${id}halo)"/>` : `<circle cx="400" cy="140" r="155" fill="url(#${id}silkhalo)"/>`}
-      ${t === 'void' ? `<path d="M60 300C150 230 210 300 270 235S350 175 400 140" fill="none" stroke="#e9e2ff" stroke-width="11" stroke-linecap="round" opacity=".08"/><path d="M60 300C150 230 210 300 270 235S350 175 400 140" fill="none" stroke="#e9e2ff" stroke-width="5.5" stroke-linecap="round" opacity=".16"/><path d="M400 140C460 95 500 155 545 115S590 70 640 76" fill="none" stroke="#e9e2ff" stroke-width="6" stroke-linecap="round" opacity=".11"/>` : ''}<path d="M60 300C150 230 210 300 270 235S350 175 400 140" fill="none" stroke="${stem}" stroke-width="${t === 'void' ? 2.1 : 1.9}" stroke-linecap="round"/>
-      <path d="M400 140C460 95 500 155 545 115S590 70 640 76" fill="none" stroke="${stem}" stroke-width="1.4" opacity=".82" stroke-linecap="round"/>
-      ${tendrils}
-      ${flower(id, t, 400, 140, 1.05, 8)}
-      ${t === 'void' ? flower(id + 'b', t, 250, 236, .36, 20) + flower(id + 'c', t, 520, 40, .28, 40) : ''}`;
-  }
-  function florBg(t, W, H) {
-    const r = rng(7); let s = florDefs('fb');
-    if (t === 'void') {
-      for (let i = 0; i < 9; i++) s += `<path d="${petal(rr(12, 22, r), rr(4, 7, r))}" transform="translate(${f1(rr(W * .25, W, r))} ${f1(rr(H * .3, H, r))}) rotate(${f1(rr(0, 360, r))})" fill="#efeaff" opacity="${f1(rr(.12, .32, r) * 10) / 10}"/>`;
-      s += `<circle cx="${W - 70}" cy="${H - 40}" r="260" fill="url(#fbhalo)"/>${florDefs('fbk')}<g opacity=".42">${flower('fbk', t, W - 70, H - 40, 1.6, 12)}</g>`;
-      s += `<path d="M${W - 70} ${H - 40}C${W - 260} ${H - 120} ${W - 300} ${H - 300} ${W - 520} ${H - 330}" fill="none" stroke="${RED}" stroke-width="1.3" opacity=".5"/>`;
-      s += `<path d="${tendril([0, H], [160, H - 100], [40, H - 200], [220, H - 260], 50, 0)}" fill="#000" opacity=".5"/>`;
-    } else {
-      for (let i = 0; i < 14; i++) s += `<path d="${petal(rr(12, 20, r), rr(4, 7, r))}" transform="translate(${f1(rr(W * .2, W, r))} ${f1(rr(0, H, r))}) rotate(${f1(rr(0, 360, r))})" fill="none" stroke="${RED}" stroke-width=".8" opacity="${f1(rr(.15, .38, r) * 10) / 10}"/>`;
-      s += `<g opacity=".3">${flower('fbk', t, W - 70, H - 40, 1.6, 12)}</g><path d="M${W - 70} ${H - 40}C${W - 260} ${H - 120} ${W - 300} ${H - 300} ${W - 520} ${H - 330}" fill="none" stroke="${RED}" stroke-width="1.2" opacity=".35"/>`;
-      s += `<g stroke="${RED}" fill="none" opacity=".045">${[...Array(34)].map((_, i) => `<path d="M${-200 + i * 50} ${H}Q${300 + i * 40} ${H * .45 - i * 5} ${W + 60} ${-100 + i * 20}"/>`).join('')}</g>`;
-    }
-    return s;
-  }
-
   /* ------------------------------------------------------------------ Abyss */
   const abDefs = id => `<defs>
     <linearGradient id="${id}rib" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="#f1e2df"/><stop offset=".55" stop-color="#fffaf6"/><stop offset=".8" stop-color="#e8d3cf"/><stop offset="1" stop-color="#fff"/></linearGradient>
@@ -201,7 +131,6 @@ const Deco = (() => {
      by white thorned vines. Inked by hand like the galleon: wandering lines, hatching. */
 
   /* ------------------------------------------------------------------ Lace (Lace / Lost Lace) */
-  const poly = (pts, r, amp = .8) => 'M' + pts.map(([x, y]) => f1(x + rr(-amp, amp, r)) + ' ' + f1(y + rr(-amp, amp, r))).join('L') + 'Z';
   const ink = (pts, r, col, w, op = 1, closed = false) => `<path d="${inkPath(pts, r, 1, closed)}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" opacity="${op}"/><path d="${inkPath(pts, r, 1.4, closed)}" fill="none" stroke="${col}" stroke-width="${f1(w * .45)}" stroke-linecap="round" opacity="${f1(op * .55 * 100) / 100}"/>`;
   const enDefs = id => `<defs><radialGradient id="${id}ros" cx=".35" cy=".3"><stop offset="0" stop-color="#fffdf6"/><stop offset=".6" stop-color="#efe2c8"/><stop offset="1" stop-color="#c9ad86"/></radialGradient>
     <radialGradient id="${id}rosv" cx=".35" cy=".3"><stop offset="0" stop-color="#f1e8dc"/><stop offset=".6" stop-color="#9c8a79"/><stop offset="1" stop-color="#3d3029"/></radialGradient>
@@ -308,41 +237,15 @@ const Deco = (() => {
   }
 
 
-  /* ------------------------------------------------------------------ shared bits for Grimm / Eclipse */
-  const gradR = (id, stops) => `<radialGradient id="${id}">${stops.map(([o, c, a]) => `<stop offset="${o}" stop-color="${c}" stop-opacity="${a}"/>`).join('')}</radialGradient>`;
-  const gradL = (id, x2, y2, stops) => `<linearGradient id="${id}" x1="0" y1="0" x2="${x2}" y2="${y2}">${stops.map(([o, c]) => `<stop offset="${o}" stop-color="${c}"/>`).join('')}</linearGradient>`;
+  /* ------------------------------------------------------------------ Nightmare's little flame */
   const flameD = (x, y, h, w, sw, r) => { const a = rr(-.3, .3, r); return `M${f1(x - w)} ${f1(y)}C${f1(x - w)} ${f1(y - h * .45)} ${f1(x + sw - w * .2)} ${f1(y - h * .6)} ${f1(x + sw)} ${f1(y - h)}C${f1(x + sw * .4 + w * .5)} ${f1(y - h * .55 + a * 10)} ${f1(x + w)} ${f1(y - h * .35)} ${f1(x + w)} ${f1(y)}Z`; };
-  const glints = (r, W, H, n, col, id) => { let s = ''; for (let i = 0; i < n; i++) { const x = f1(rr(W * .4, W, r)), y = f1(rr(0, H * .75, r)), k = rr(.6, 2, r); s += `<circle cx="${x}" cy="${y}" r="${f1(k * 3.5)}" fill="url(#${id})" opacity="${f1(rr(.25, .6, r) * 100) / 100}"/><circle cx="${x}" cy="${y}" r="${f1(k * .7)}" fill="${col}"/>`; } return s; };
-
   /* ------------------------------------------------------------------ Grimm: the scarlet cloak */
   // Silk: layered red-and-black drapery with the troupe master's spiky hem sweeping in from the corner.
   // Void: the same drapery catches fire and pairs of red eyes open in its folds.
-  function grimmBg(t, W, H) {
-    const r = rng(222), SCAR = '#e01f3d', BLK = '#140b0d';
-    let s = `<defs>${gradR('gsp' + t, [[0, '#ff6a3d', .9], [1, '#ff6a3d', 0]])}${gradR('gglow' + t, [[0, SCAR, .5], [1, SCAR, 0]])}
-      ${gradL('gc1' + t, 1, 1, t === 'silk' ? [[0, '#7a0a1c'], [.5, '#c8102e'], [1, '#6a0918']] : [[0, '#2a050b'], [.5, '#7e0b1d'], [1, '#22040a']])}${gradL('gc2' + t, 1, 1, [[0, '#0c0607'], [1, '#241316']])}</defs>`;
-    // each layer: a sweeping band whose lower edge is cut into uneven points
-    const tips = [];
-    const layer = (x0, y0, x1, y1, depth, fill, seed) => { const q = rng(seed), n = 16, P = [[W + 30, -20], [x0, -20]];
-      for (let i = 0; i <= n; i++) { const u = i / n, x = x0 + (x1 - x0) * u, y = y0 + (y1 - y0) * u + Math.sin(u * Math.PI) * 60, tip = i % 2;
-        P.push([x + (tip ? rr(-5, 5, q) : 0), y + (tip ? depth * rr(.7, 1.25, q) : rr(-4, 4, q))]); if (tip && seed !== 3) tips.push(P[P.length - 1]); }
-      P.push([W + 30, y1 + 40]); return `<path d="${poly(P, q, .6)}" fill="${fill}" stroke="${t === 'silk' ? BLK : SCAR}" stroke-width="1"/>`; };
-    if (t === 'void') s += `<ellipse cx="${W - 300}" cy="160" rx="300" ry="190" fill="url(#gglow${t})"/>`;
-    s += layer(W - 720, 40, W + 20, 420, 42, `url(#gc2${t})`, 1) + layer(W - 600, 20, W + 20, 330, 46, `url(#gc1${t})`, 2) + layer(W - 420, -10, W + 20, 220, 38, `url(#gc2${t})`, 3);
-    // a few fold lines so the cloth reads as cloth
-    for (let k = 0; k < 4; k++) s += ink([[W - 120 - k * 70, -10], [W - 170 - k * 80, 120], [W - 140 - k * 90, 260]], r, t === 'silk' ? '#e2566c' : '#ff3a4f', .8, t === 'silk' ? .3 : .45);
-    if (t === 'void') {
-      for (const [x, y] of tips) { if (x > W) continue; const h = rr(50, 110, r), w = rr(9, 15, r), sw = rr(-14, 14, r); s += `<path d="${flameD(x, y + 4, h, w, sw, r)}" fill="${SCAR}" opacity=".85"/><path d="${flameD(x, y + 4, h * .55, w * .5, sw * .6, r)}" fill="#ff8a4a" opacity=".9"/>`; }
-      for (const [x, y] of [[W - 330, 140], [W - 120, 260], [W - 480, 230]]) s += `<path d="M${x - 14} ${y}Q${x - 7} ${y - 6} ${x - 1} ${y}Q${x - 7} ${y + 2} ${x - 14} ${y}ZM${x + 1} ${y}Q${x + 7} ${y - 6} ${x + 14} ${y}Q${x + 7} ${y + 2} ${x + 1} ${y}Z" fill="#ff3a4f"/>`;
-      s += glints(r, W, H, 30, '#ffb27a', 'gsp' + t);
-    } else s += glints(r, W, H, 10, '#ffe2b0', 'gsp' + t);
-    return s;
-  }
-
   /* ------------------------------------------------------------------ Painted styles */
   // Their scenes are pictures (web/art/<name>-silk|void|preview.webp) instead of generated SVG.
   // Both themes stay in the page, stacked, so switching between them is instant.
-  const ART = {abismo: 'abyss', aguja: 'needle', encaje: 'rosary', eclipse: 'tide', capullo: 'cocoon', acero: 'steel'};
+  const ART = {flor: 'flower', abismo: 'abyss', aguja: 'needle', encaje: 'rosary', grimm: 'bigtop', eclipse: 'tide', capullo: 'cocoon', acero: 'steel'};
   const artBg = st => ['silk', 'void'].map(t => `<img class="style-art ${t}" src="art/${ART[st]}-${t}.webp" alt="" draggable="false">`).join('');
   // Eclipse: the tide of ink. In Silk it shrinks away from the light; in the Void it closes its grip on it.
   function tideMark(t) {
@@ -382,7 +285,7 @@ const Deco = (() => {
   }
   function render(force) {
     const root = document.documentElement, st = cur(), t = root.dataset.theme === 'silk' ? 'silk' : 'void';
-    const bg = document.getElementById('decoBg'), hero = document.getElementById('heroArt');
+    const bg = document.getElementById('decoBg');
     const key = ART[st] ? st : st + t;
     if (ART[st] && key === lastKey && bg && bg.querySelector('.style-art')) { decorateChrome(st, t); return; }
     if (!force && key === lastKey) {
@@ -390,9 +293,8 @@ const Deco = (() => {
       return;
     }
     lastKey = key;
-    const BG = {flor: florBg, sangreazul: sangreBg, grimm: grimmBg};
     if (bg && ART[st]) bg.innerHTML = artBg(st);
-    else if (bg) bg.innerHTML = `<svg viewBox="0 0 ${REF_W} ${REF_H}" preserveAspectRatio="xMaxYMin slice">${BG[st](t, REF_W, REF_H)}</svg>`;
+    else if (bg) bg.innerHTML = `<svg viewBox="0 0 ${REF_W} ${REF_H}" preserveAspectRatio="xMaxYMin slice">${sangreBg(t, REF_W, REF_H)}</svg>`; // Seafarer, the only one drawn as SVG
     // Corsair/Silk: the ship sails on waves drawn by the ambient canvas, so it lives on its own
     // composited layer that the canvas can rock every frame without repainting the background.
     const kept = keepSea && shipAnchor ? shipAnchor : null;
@@ -406,19 +308,13 @@ const Deco = (() => {
       shipAnchor = {x: 0, y: 0, k: 1, el, ship: el.querySelector('.ship'), cv: el.querySelector('.swell'), w: 1, h: 1};
       layoutShip(bg);
     }
-    if (hero) hero.innerHTML = st === 'flor' ? florHero(t) : '';
     decorateChrome(st, t);
   }
   // Styles whose preview is a ready-made picture instead of generated SVG.
   const previewSrc = st => ART[st] ? `art/${ART[st]}-preview.webp` : '';
-  // Small preview for the style picker: left half Void, right half Silk.
-  function preview(st) {
-    const BG = {sangreazul: sangreBg, grimm: grimmBg};
-    if (BG[st]) {
-      const half = (t, x) => `<svg x="${x}" width="160" height="100" viewBox="${1200 - 680} 0 640 400" preserveAspectRatio="xMidYMid slice"><rect x="0" y="0" width="1200" height="800" fill="${{sangreazul: ['#020812', '#f1ede6'], grimm: ['#0b0405', '#f7efe6']}[st][t === 'void' ? 0 : 1]}"/>${BG[st](t, 1200, 800).replace(/filter="url\([^)]+\)"/g, '').replace(/id="(\w+)"/g, 'id="pv$1"').replace(/url\(#(\w+)\)/g, 'url(#pv$1)')}</svg>`;
-      return `<svg viewBox="0 0 320 100" aria-hidden="true">${half('void', 0)}${half('silk', 160)}<line x1="160" y1="0" x2="160" y2="100" stroke="${RED}" stroke-width="2"/></svg>`;
-    }
-    const half = (t, x) => `<svg x="${x}" width="160" height="100" viewBox="240 20 320 200" preserveAspectRatio="xMidYMid slice"><rect x="0" y="0" width="700" height="300" fill="${t === 'void' ? '#0b0a10' : '#f8f2e8'}"/>${florHero(t, 'pv' + st + t)}</svg>`;
+  // Small preview of Seafarer for the style picker: left half Void, right half Silk.
+  function preview() {
+    const half = (t, x) => `<svg x="${x}" width="160" height="100" viewBox="${1200 - 680} 0 640 400" preserveAspectRatio="xMidYMid slice"><rect x="0" y="0" width="1200" height="800" fill="${t === 'void' ? '#020812' : '#f1ede6'}"/>${sangreBg(t, 1200, 800).replace(/id="(\w+)"/g, 'id="pv$1"').replace(/url\(#(\w+)\)/g, 'url(#pv$1)')}</svg>`;
     return `<svg viewBox="0 0 320 100" aria-hidden="true">${half('void', 0)}${half('silk', 160)}<line x1="160" y1="0" x2="160" y2="100" stroke="${RED}" stroke-width="2"/></svg>`;
   }
   function set(st) {
