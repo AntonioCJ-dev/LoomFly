@@ -129,6 +129,7 @@
 [data-style=sangreazul] .theme-switch button{border-radius:7px}
 [data-style=sangreazul] .theme-knob{border-radius:7px;background:var(--navy);box-shadow:none}
 @media (max-width:1000px){[data-style=sangreazul][data-theme=void] #decoBg>svg{transform:translateX(150px)}}
+@media (max-width:1000px){.ship-layer{translate:130px 0}html.calm[data-style=sangreazul][data-theme=silk] .static-sea{transform:translateX(130px)}}
 [data-style=sangreazul][data-theme=void] .theme-knob{box-shadow:0 0 12px rgba(70,200,255,.4)}
 [data-style=sangreazul] .nav button.on::before{background:#b8893b;box-shadow:none}
 [data-style=sangreazul] .card,[data-style=sangreazul] .feat{border-radius:8px}

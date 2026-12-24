@@ -106,14 +106,16 @@ const Ambient = (() => {
   }
   // Corsair/Silk: the swell is drawn on the sea layer's own small canvas (styles.js builds it next to
   // the ship), and the ship rides the first wave. Both live on one composited layer.
-  const WAVE = {A: 4.5, k: Math.PI * 2 / 170, w: 1.1};
+  // Pointed crests in broken pen strokes, like an old chart; the breaks travel with the water.
+  const WAVE = {len: 56, v: 13, A: 6.5};
   function drawSea(t) {
     const sh = Deco.ship(); if (!sh) return;
-    const c2 = sh.cv.getContext('2d'), W2 = sh.w, x0 = 0, y0 = sh.y + 6 * sh.k;
-    const wy = (x, row) => y0 + row * 9 + Math.sin(x * WAVE.k * (1 + row * .12) + t * WAVE.w * (1 - row * .1) + row * 1.7) * WAVE.A * (1 - row * .15);
+    const c2 = sh.cv.getContext('2d'), W2 = sh.w, k = sh.k, x0 = 0, y0 = sh.y;
+    const wave = row => ({len: (WAVE.len + row * 11) * k, off: (row * 23 + t * WAVE.v * (1 - row * .14)) * k, A: (WAVE.A - row * .7) * k});
+    const wy = (x, row, w = wave(row)) => y0 + row * 9.5 * k - w.A * (1 - Math.abs(Math.sin(Math.PI * (x + w.off) / w.len)));
     c2.clearRect(0, 0, W2, sh.h);
     c2.beginPath(); c2.moveTo(x0, wy(x0, 0));
-    for (let x = x0; x <= W2 + 8; x += 8) c2.lineTo(x, wy(x, 0));
+    for (let x = x0, w = wave(0); x <= W2 + 8; x += 4) c2.lineTo(x, wy(x, 0, w));
     c2.lineTo(W2 + 8, sh.h); c2.lineTo(x0, sh.h); c2.closePath();
     const body = c2.createLinearGradient(0, y0, 0, sh.h);
     body.addColorStop(0, 'rgba(241,237,230,.96)'); body.addColorStop(.6, 'rgba(241,237,230,.85)'); body.addColorStop(1, 'rgba(241,237,230,0)');
@@ -121,12 +123,14 @@ const Ambient = (() => {
     c2.save(); c2.fillStyle = body; c2.fill(); c2.globalCompositeOperation = 'destination-out'; c2.fillStyle = side;
     side.addColorStop(0, 'rgba(0,0,0,1)'); side.addColorStop(1, 'rgba(0,0,0,0)'); c2.fillRect(0, 0, 120, sh.h); c2.restore();
     for (let row = 0; row < 5; row++) {
-      const g = c2.createLinearGradient(x0, 0, x0 + 160, 0); g.addColorStop(0, 'rgba(31,53,80,0)'); g.addColorStop(1, `rgba(31,53,80,${(.62 - row * .1).toFixed(2)})`);
+      const w = wave(row), g = c2.createLinearGradient(x0, 0, x0 + 200 * k, 0); g.addColorStop(0, 'rgba(31,53,80,0)'); g.addColorStop(1, `rgba(31,53,80,${(.88 - row * .14).toFixed(2)})`);
       c2.beginPath();
-      for (let x = x0; x <= W2 + 8; x += 6) { const y = wy(x, row); x === x0 ? c2.moveTo(x, y) : c2.lineTo(x, y); }
-      c2.strokeStyle = g; c2.lineWidth = 1.3 - row * .15; c2.stroke();
+      for (let x = x0; x <= W2 + 4; x += 3) { const y = wy(x, row, w); x === x0 ? c2.moveTo(x, y) : c2.lineTo(x, y); }
+      c2.setLineDash([w.len * 2.1, 12 * k, w.len * 1.2, 20 * k, w.len * 3.1, 9 * k]); c2.lineDashOffset = w.off * 1.06;
+      c2.lineCap = 'round'; c2.strokeStyle = g; c2.lineWidth = (1.5 - row * .14) * Math.max(.8, k); c2.stroke();
     }
-    const ph = sh.x * WAVE.k + t * WAVE.w, dy = Math.sin(ph) * WAVE.A, ang = Math.atan(Math.cos(ph) * WAVE.A * WAVE.k) * 57.3 * .3; // a gentle roll
+    c2.setLineDash([]);
+    const dy = Math.sin(t * 1.05) * 2.4 * k, ang = Math.sin(t * .8 + 1) * 1.1; // a gentle heave and roll
     sh.ship.style.transform = `translate3d(0,${dy.toFixed(2)}px,0) rotate(${ang.toFixed(2)}deg)`;
   }
   // step=false redraws the current instant without moving particles (used while paused)
