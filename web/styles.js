@@ -186,7 +186,7 @@ const Deco = (() => {
         </g>`
       : needle(8, 50, 52, 10, 5, RED, '#fbf6ee');
     if (st === 'encaje') return enDefs(id) + [[16, 34, 5, false], [30, 30, 7.5, true], [44, 34, 5, false]].map(([x, y, q, big]) => `<circle cx="${x}" cy="${y}" r="${q}" fill="url(#${id}${big ? (t === 'silk' ? 'ros' : 'rosv') : (t === 'silk' ? 'rosred' : 'rosredv')})" stroke="${big ? (t === 'silk' ? '#b9967a' : '#4a3a46') : (t === 'silk' ? '#8c3138' : '#571e26')}" stroke-width=".7"/>`).join('') + `<path d="M8 30Q30 44 52 30" fill="none" stroke="${t === 'silk' ? '#a07e60' : '#6d5a66'}" stroke-width=".8"/>`;
-    if (st === 'sangreazul') return t === 'void' ? saDefs(id) + lifeblood(id, 30, 30, 15, .95, rng(4)) : helm(30, 30, 14, '#6b4a26', '#b8893b');
+    if (st === 'sangreazul') return t === 'void' ? butterfly(29, 33, .66, -18, .86) : helm(30, 30, 14, '#6b4a26', '#b8893b');
     if (st === 'grimm') { const q = rng(9); return `<path d="${flameD(30, 50, 40, 12, 3, q)}" fill="${t === 'void' ? '#e01f3d' : '#c8102e'}"/><path d="${flameD(30, 50, 22, 6, 2, q)}" fill="${t === 'void' ? '#ff9a5a' : '#140b0d'}"/>`; }
     if (st === 'eclipse') return t === 'void' ? `<circle cx="30" cy="30" r="20" fill="none" stroke="#b7a8ff" stroke-width="3" opacity=".45"/><circle cx="30" cy="30" r="15" fill="#000" stroke="#f4f0ff" stroke-width="1.4"/>` : `${[...Array(12)].map((_, i) => { const a = i * Math.PI / 6; return `<path d="M${f1(30 + Math.cos(a) * 15)} ${f1(30 + Math.sin(a) * 15)}L${f1(30 + Math.cos(a) * 26)} ${f1(30 + Math.sin(a) * 26)}" stroke="#d4af5f" stroke-width="2" stroke-linecap="round"/>`; }).join('')}<circle cx="30" cy="30" r="11" fill="#ffe9a8" stroke="#d4af5f" stroke-width="1.4"/>`;
     if (st === 'capullo') return cocoonMark(t);
@@ -409,10 +409,16 @@ const Deco = (() => {
   const saDefs = id => `<defs><radialGradient id="${id}cell"><stop offset="0" stop-color="#fff"/><stop offset=".25" stop-color="#bff3ff" stop-opacity=".95"/><stop offset=".55" stop-color="#36c2ff" stop-opacity=".55"/><stop offset=".8" stop-color="#1477c4" stop-opacity=".18"/><stop offset="1" stop-color="#0a3d5c" stop-opacity="0"/></radialGradient>
     <linearGradient id="${id}fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f1ede6" stop-opacity=".9"/><stop offset="1" stop-color="#f1ede6" stop-opacity="0"/></linearGradient>
     <radialGradient id="${id}glow"><stop offset="0" stop-color="#2fb6ff" stop-opacity=".5"/><stop offset=".5" stop-color="#1062a8" stop-opacity=".2"/><stop offset="1" stop-color="#021025" stop-opacity="0"/></radialGradient></defs>`;
-  function lifeblood(id, x, y, q, op, r) { const pts = [...Array(8)].map((_, k) => { const a = k / 8 * Math.PI * 2, m = q * rr(.82, 1.15, r); return [Math.cos(a) * m, Math.sin(a) * m]; });
-    const mid = (a, b) => f1((a[0] + b[0]) / 2) + ' ' + f1((a[1] + b[1]) / 2);
-    const d = 'M' + mid(pts[7], pts[0]) + pts.map((p, k) => `Q${f1(p[0])} ${f1(p[1])} ${mid(p, pts[(k + 1) % 8])}`).join('') + 'Z';
-    return `<g transform="translate(${f1(x)} ${f1(y)})"><path d="${d}" fill="url(#${id}cell)" stroke="#8fe6ff" stroke-opacity=".55" opacity="${f1(op * 100) / 100}"/><circle cx="${f1(q * .12)}" cy="${f1(-q * .1)}" r="${f1(q * .2)}" fill="#fff" opacity=".85"/></g>`; }
+  // A slender butterfly seen from above; fold < 1 narrows the far pair of wings.
+  function butterfly(x, y, k, rot = 0, fold = 1, tone = 'near') {
+    const [c1, c2, line, crease] = {near: ['#86d6f9', '#3fa9dd', '#e6f8ff', '#0b3a5c'], far: ['#2f8bbe', '#1d6695', '#86cdec', '#0b3a5c'], mark: ['#0a2a42', '#082236', '#1b5376', '#1b5376']}[tone];
+    const w = v => f1(v / k * 10) / 10 || .1;
+    const wings = q => { const P = (d, a) => `<path d="${d.replace(/(-?[\d.]+) (-?[\d.]+)/g, (_, a1, b1) => f1(a1 * q) + ' ' + b1)}" ${a}/>`; const thin = (o, c = crease) => `fill="none" stroke="${c}" stroke-width="${w(.9)}" opacity="${o}"`;
+      return P('M2 1C9 -1 19 3 23 10C27 18 23 28 16 27C11 26 8 20 2 6Z', `fill="${c2}" stroke="${line}" stroke-width="${w(1.3)}"`) + P('M4 5C10 9 14 15 16 21', thin(.6, line))
+        + P('M1 -5C7 -14 20 -25 36 -30C43 -32 45 -29 43 -22C40 -11 26 -1 12 3C6 4 2 2 1 -1Z', `fill="${c1}" stroke="${line}" stroke-width="${w(1.4)}"`) + P('M4 -5C14 -12 25 -20 37 -25', thin(.65)) + P('M6 -2C16 -4 26 -9 35 -15', thin(.45))
+        + P('M1 -11C4 -17 8 -21 13 -23', `fill="none" stroke="${line}" stroke-width="${w(1.1)}"`); };
+    return `<g transform="translate(${f1(x)} ${f1(y)}) rotate(${rot}) scale(${k})" stroke-linecap="round" stroke-linejoin="round">${wings(-fold)}${wings(1)}<path d="M0 -12C3 -11 3.4 -6 3 0C2.8 8 1.6 16 0 20C-1.6 16 -2.8 8 -3 0C-3.4 -6 -3 -11 0 -12Z" fill="${tone === 'mark' ? '#061b2c' : '#0b2c47'}" stroke="${line}" stroke-width="${w(1.2)}"/></g>`;
+  }
   function sangreBg(t, W, H) {
     const r = rng(13); let s = saDefs('sa');
     if (t === 'silk') {
@@ -426,89 +432,15 @@ const Deco = (() => {
       s += `<g stroke="#8f6a31" stroke-width="1.6" fill="none" opacity=".5">${[...Array(6)].map((_, i) => `<path d="M${W - 10 - i * 26} -5Q${W - 40 - i * 30} ${60 + i * 8} ${W - 10 - i * 40} ${120 + i * 10}"/>`).join('')}${[...Array(4)].map((_, i) => `<path d="M${W - 170} ${30 + i * 26}Q${W - 90} ${50 + i * 30} ${W - 5} ${24 + i * 26}"/>`).join('')}</g>`;
       s += sea(W - 300, H - 150, 420, 6, 12, '#1f3550');
     } else {
-      // Concept 3 refined: subtle Plasmalax / Lifeblood Creature glowing eyes top-right (no tentacles),
-      // plus truly glowing Design-5 "Doble Ala Etérea" Lifeblood butterflies using real feGaussianBlur bloom.
-      const ex = W - 260, ey = 132;
-      s += `<defs>
-        <filter id="sabloomW" x="-150%" y="-150%" width="400%" height="400%"><feGaussianBlur stdDeviation="11" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-        <filter id="sabloomT" x="-120%" y="-120%" width="340%" height="340%"><feGaussianBlur stdDeviation="3.8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-        <radialGradient id="sawg1" cx=".5" cy=".45" r=".6"><stop offset="0" stop-color="#ffffff"/><stop offset=".35" stop-color="#c4f6ff"/><stop offset=".75" stop-color="#35c4ff"/><stop offset="1" stop-color="#0d6ec9" stop-opacity=".85"/></radialGradient>
-        <linearGradient id="sawg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f2feff"/><stop offset=".45" stop-color="#6ce0ff"/><stop offset="1" stop-color="#1478dc"/></linearGradient>
-      </defs>`;
-      const eye = (x, y, rx, ry, rot = 0, op = .95) => `<g opacity="${op}">
-        <ellipse cx="${f1(x)}" cy="${f1(y)}" rx="${f1(rx * 1.1)}" ry="${f1(ry * 1.1)}" transform="rotate(${rot} ${f1(x)} ${f1(y)})" fill="#3ac8ff" filter="url(#sabloomW)" opacity=".8"/>
-        <ellipse cx="${f1(x)}" cy="${f1(y)}" rx="${f1(rx)}" ry="${f1(ry)}" transform="rotate(${rot} ${f1(x)} ${f1(y)})" fill="#dff9ff" filter="url(#sabloomT)"/>
-        <ellipse cx="${f1(x - rx * .2)}" cy="${f1(y - ry * .2)}" rx="${f1(rx * .42)}" ry="${f1(ry * .38)}" transform="rotate(${rot} ${f1(x - rx * .2)} ${f1(y - ry * .2)})" fill="#ffffff"/>
-      </g>`;
-      const bfly = (x, y, k, rot = 0, op = .95) => `<g transform="translate(${f1(x)} ${f1(y)}) rotate(${rot}) scale(${k})" opacity="${op}">
-        <g filter="url(#sabloomW)" opacity=".88">
-          <path d="M0 -1 C-12 -16, -28 -8, -22 6 C-16 14, -6 10, 0 4Z" fill="#29c2ff"/>
-          <path d="M0 -1 C12 -16, 28 -8, 22 6 C16 14, 6 10, 0 4Z" fill="#29c2ff"/>
-          <path d="M0 3 C-7 10, -14 19, -5 21 C0 22, 0 12, 0 5Z" fill="#1788e6"/>
-          <path d="M0 3 C7 10, 14 19, 5 21 C0 22, 0 12, 0 5Z" fill="#1788e6"/>
-        </g>
-        <g filter="url(#sabloomT)">
-          <path d="M0 -1 C-12 -16, -28 -8, -22 6 C-16 14, -6 10, 0 4Z" fill="url(#sawg1)" stroke="#e6fcff" stroke-width=".6"/>
-          <path d="M0 -1 C12 -16, 28 -8, 22 6 C16 14, 6 10, 0 4Z" fill="url(#sawg1)" stroke="#e6fcff" stroke-width=".6"/>
-          <path d="M0 3 C-7 10, -14 19, -5 21 C0 22, 0 12, 0 5Z" fill="url(#sawg2)"/>
-          <path d="M0 3 C7 10, 14 19, 5 21 C0 22, 0 12, 0 5Z" fill="url(#sawg2)"/>
-          <ellipse cx="-11" cy="-2" rx="3.4" ry="2.2" transform="rotate(-24 -11 -2)" fill="#fff" opacity=".9"/>
-          <ellipse cx="11" cy="-2" rx="3.4" ry="2.2" transform="rotate(24 11 -2)" fill="#fff" opacity=".9"/>
-          <ellipse cx="0" cy="4" rx="1.7" ry="5.4" fill="#fff"/>
-        </g>
-        <g fill="#dff9ff" filter="url(#sabloomT)">
-          <circle cx="-22" cy="14" r="1.2"/><circle cx="-27" cy="6" r=".8"/><circle cx="24" cy="13" r="1"/><circle cx="6" cy="25" r="1.1"/>
-        </g>
-      </g>`;
-      // Large atmospheric blue glow top-right & soft secondary bottom-right bloom
-      s += `<ellipse cx="${ex}" cy="${ey}" rx="540" ry="310" fill="url(#saglow)"/>`;
-      s += `<ellipse cx="${W - 140}" cy="${H - 120}" rx="340" ry="220" fill="url(#saglow)" opacity=".45"/>`;
-      // Subtle Plasmalax / Lifeblood Creature dome shadow & asymmetric cluster of many glowing eyes (inspired by reference)
-      s += `<path d="M${ex - 190} 360 C${ex - 165} 185, ${ex - 95} 88, ${ex} 88 C${ex + 95} 88, ${ex + 165} 185, ${ex + 190} 360Z" fill="#04101f" opacity=".56"/>`;
-      // Main large eyes + cascading smaller glowing eyes
-      s += eye(ex - 42, ey + 6, 13.5, 19.5, -10, .98) +
-        eye(ex + 22, ey - 2, 10.5, 14.5, 8, .94) +
-        eye(ex + 62, ey + 14, 7.8, 10.2, 14, .88) +
-        eye(ex - 8, ey + 36, 7.2, 9.2, -4, .86) +
-        eye(ex - 72, ey + 42, 6.2, 8.0, -16, .82) +
-        eye(ex + 34, ey + 46, 5.8, 7.4, 10, .82) +
-        eye(ex + 88, ey + 48, 4.8, 6.2, 18, .76) +
-        eye(ex - 36, ey + 68, 5.0, 6.4, -8, .78) +
-        eye(ex + 14, ey + 74, 4.4, 5.6, 6, .74) +
-        eye(ex + 64, ey + 78, 4.0, 5.0, 12, .72) +
-        eye(ex - 12, ey - 24, 5.5, 7.0, -6, .76) +
-        eye(ex + 46, ey - 22, 4.2, 5.2, 12, .68) +
-        eye(ex - 58, ey - 16, 4.0, 5.0, -14, .66) +
-        eye(ex + 18, ey + 108, 3.6, 4.6, 4, .62);
-      // Scattered glowing Lifeblood butterflies (kept clear of left text)
-      const B = [
-        [W - 470, 96, 1.15, -18, .92],
-        [W - 110, 94, 0.92, 16, .88],
-        [W - 390, 232, 0.95, 12, .82],
-        [W - 160, 290, 1.08, -22, .84],
-        [W - 580, 340, 0.78, -10, .68],
-        [W - 280, 445, 0.9, 18, .76],
-        [W - 105, 535, 1.02, -14, .8],
-        [W - 460, 580, 0.82, 14, .68],
-        [W - 220, 690, 0.88, -18, .72],
-      ];
-      // Delicate glowing cyan veins/vines linking the butterflies together
-      const links = [
-        [0, 2], [2, 3], [1, 3], [2, 4], [3, 5], [4, 5], [5, 6], [5, 7], [6, 8], [7, 8]
-      ];
-      s += `<g fill="none" stroke-linecap="round">`;
-      for (const [i, j] of links) {
-        const a = B[i], b = B[j];
-        const mx = (a[0] + b[0]) / 2 + (i % 2 ? 26 : -26);
-        const my = (a[1] + b[1]) / 2 - 18;
-        s += `<path d="M${a[0]} ${a[1]} Q${f1(mx)} ${f1(my)} ${b[0]} ${b[1]}" stroke="#1d8be0" stroke-width="4" opacity=".14"/>`;
-        s += `<path d="M${a[0]} ${a[1]} Q${f1(mx)} ${f1(my)} ${b[0]} ${b[1]}" stroke="#6cd8ff" stroke-width="1.15" opacity=".48"/>`;
-      }
-      s += `</g>`;
-      // Subtle ambient spores
-      for (let i = 0; i < 32; i++) s += `<circle cx="${f1(rr(W * .38, W, r))}" cy="${f1(rr(0, H, r))}" r="${f1(rr(1, 2.8, r))}" fill="#b8f2ff" opacity="${f1(rr(.18, .58, r) * 100) / 100}"/>`;
-      // Draw glowing butterflies on top of the veins
-      for (const [x, y, k, rot, op] of B) s += bfly(x, y, k, rot, op);
+      // Butterflies of light in the dark, in the same hand as the ship: flat washes, thin outlines, one crease per wing.
+      s += `<g stroke="#7cc8f0" stroke-width=".6" opacity=".07">${[...Array(Math.ceil(W / 90) + 1)].map((_, i) => `<line x1="${i * 90}" y1="0" x2="${i * 90}" y2="${H}"/>`).join('')}${[...Array(Math.ceil(H / 90) + 1)].map((_, i) => `<line x1="0" y1="${i * 90}" x2="${W}" y2="${i * 90}"/>`).join('')}</g>`;
+      s += `<circle cx="${W - 290}" cy="150" r="420" fill="url(#saglow)" opacity=".55"/>`;
+      s += butterfly(W - 96, 118, 4.7, 16, 1, 'mark'); // the faint one behind, where Silk has its helm
+      const far = [[618, 268, .5, -58], [582, 84, .46, -34], [512, 38, .58, -16], [500, 282, .56, -48], [386, 292, .6, 34], [140, 268, .62, 44], [58, 186, .6, 30]];
+      const near = [[424, 216, 1.12, -40, .84], [446, 96, .92, -12, .74], [196, 226, 1.3, 30, .8], [296, 148, 2.35, -22, .84]];
+      for (const [x, y, k, a] of far) s += butterfly(W - x, y, k, a, .8, 'far');
+      for (const [x, y, k, a, f] of near) s += `<circle cx="${W - x}" cy="${y}" r="${f1(74 * k)}" fill="url(#saglow)"/>` + butterfly(W - x, y, k, a, f);
+      for (let i = 0; i < 26; i++) { const u = r(); s += `<circle cx="${f1(W - 640 + u * 560)}" cy="${f1(rr(24, 292, r))}" r="${f1(rr(.8, 2.1, r))}" fill="#a9e2fb" opacity="${f1(rr(.2, .75, r))}"/>`; }
     }
     return s;
   }
