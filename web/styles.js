@@ -145,25 +145,6 @@ const Deco = (() => {
     }
     return s;
   }
-  function abismoBg(t, W, H) {
-    const T = [
-      [[W, H * .13], [W - 190, H * .16], [W - 180, H * .33], [W - 360, H * .37], 150, 4],
-      [[W, H * .37], [W - 140, H * .4], [W - 210, H * .23], [W - 320, H * .21], 110, 3],
-      [[W, H * .58], [W - 110, H * .58], [W - 60, H * .72], [W - 230, H * .78], 120, 3],
-      [[W, H * .84], [W - 160, H * .8], [W - 140, H * .98], [W - 320, H * .96], 160, 4],
-      [[W, H + 10], [W - 260, H], [W - 440, H * .91], [W - 560, H + 5], 180, 6],
-      [[0, H], [90, H - 110], [190, H - 20], [290, H - 110], 110, 3],
-    ];
-    const E = [[W - 260, H * .27], [W - 140, H * .5], [W - 190, H * .88]];
-    let s = '';
-    if (t === 'void') s += `<ellipse cx="${W - 190}" cy="${H * .5}" rx="${Math.min(420, W * .4)}" ry="${H * .58}" fill="url(#abvg)"/>`;
-    return abyss('ab', t, T, E, `M${W * .45} -10C${W * .5} ${H * .12} ${W * .66} ${H * .08} ${W * .72} ${H * .22}S${W * .9} ${H * .4} ${W} ${H * .34}`).replace('</defs>', '</defs>' + s);
-  }
-  function abismoHero(t, id = 'ah') {
-    const T = [[[600, 30], [500, 40], [520, 140], [400, 170], 90, 3], [[600, 200], [520, 220], [470, 120], [380, 110], 70, 2], [[600, 290], [470, 300], [440, 220], [330, 250], 100, 3]];
-    let glow = t === 'void' ? `<ellipse cx="500" cy="140" rx="230" ry="190" fill="url(#${id}vg)"/>` : '';
-    return abyss(id, t, T, [[430, 150, .8]], 'M120 -10C200 90 300 60 360 150S470 280 600 250').replace('</defs>', '</defs>' + glow);
-  }
 
   // Small ornament: a bloom (Flower) or a pair of eyes / pearls (Abyss), drawn in a 0..60 box.
   function ornament(st, t, id) {
@@ -193,7 +174,7 @@ const Deco = (() => {
     if (st === 'acero') return steelMark(t);
     if (st === 'flor') return (t === 'void' ? florDefs(id) : '') + flower(id, t, 30, 30, .26, 10);
     return t === 'void'
-      ? `<ellipse cx="30" cy="30" rx="24" ry="19" fill="#000" stroke="rgba(185,155,255,.45)"/><path d="M15 31Q22 23 28 31 22 35 15 31ZM32 31Q38 23 45 31 38 35 32 31Z" fill="#fff"/>`
+      ? `<path d="M2 40C12 18 26 14 38 24C46 31 52 30 59 22C55 38 45 44 34 37C22 30 12 34 2 40Z" fill="#0d0917" stroke="#8b63df" stroke-width="1.3" stroke-linejoin="round"/><path d="M4 24C18 40 36 46 57 36" fill="none" stroke="#a98bff" stroke-width="1.5" stroke-linecap="round"/>`
       : `${abDefs(id)}<circle cx="24" cy="30" r="8" fill="url(#${id}pearl)" stroke="rgba(120,80,80,.3)" stroke-width=".6"/><circle cx="39" cy="32" r="5.5" fill="url(#${id}pearl)" stroke="rgba(120,80,80,.3)" stroke-width=".6"/>`;
   }
   function decorateChrome(st, t) {
@@ -214,148 +195,18 @@ const Deco = (() => {
   /* ------------------------------------------------------------------ Needle (Hornet / the Knight) */
   function needle(x1, y1, x2, y2, w, col, eye) { const a = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI, L = Math.hypot(x2 - x1, y2 - y1);
     return `<g transform="translate(${f1(x1)} ${f1(y1)}) rotate(${f1(a)})"><path d="M0 0L${f1(L * .1)} ${f1(-w / 2)}L${f1(L)} ${f1(-w * .3)}Q${f1(L + w)} 0 ${f1(L)} ${f1(w * .3)}L${f1(L * .1)} ${f1(w / 2)}Z" fill="${col}"/><ellipse cx="${f1(L - w * 1.4)}" rx="${f1(w * .9)}" ry="${f1(w * .22)}" fill="${eye}"/></g>`; }
-  function nail(x1, y1, x2, y2, w, id) { const a = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI, L = Math.hypot(x2 - x1, y2 - y1), h = w / 2, g = L * .26;
-    return `<g transform="translate(${f1(x1)} ${f1(y1)}) rotate(${f1(a)})"><path d="M0 ${f1(-h * .92)}L${f1(L * .8)} ${f1(-h)}Q${f1(L)} ${f1(-h * .55)} ${f1(L + 4)} 0Q${f1(L)} ${f1(h * .55)} ${f1(L * .8)} ${f1(h)}L0 ${f1(h * .92)}Z" fill="url(#${id}blade)" stroke="#5c5867" stroke-width="1.5"/>
-      <path d="M6 0L${f1(L * .86)} 0" stroke="rgba(255,255,255,.75)" stroke-width="2"/><path d="M6 ${f1(h * .45)}L${f1(L * .8)} ${f1(h * .5)}" stroke="rgba(60,55,70,.35)" stroke-width="1.5"/>
-      <rect x="-8" y="${f1(-h * 1.05)}" width="10" height="${f1(w * 1.05)}" rx="3" fill="#3a3844"/><rect x="${f1(-g - 8)}" y="${f1(-h * .42)}" width="${f1(g)}" height="${f1(h * .84)}" rx="4" fill="#2b2a33"/>
-      ${[...Array(5)].map((_, i) => `<path d="M${f1(-g - 4 + i * g / 5)} ${f1(-h * .42)}l${f1(g / 7)} ${f1(h * .84)}" stroke="#57545f" stroke-width="3"/>`).join('')}<circle cx="${f1(-g - 13)}" r="${f1(h * .5)}" fill="#3a3844" stroke="#57545f" stroke-width="2"/></g>`; }
-  const agDefs = id => `<defs><linearGradient id="${id}blade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#cfcbd8"/><stop offset="1" stop-color="#8e8a99"/></linearGradient>
-    <linearGradient id="${id}cloth" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7d0c20"/><stop offset=".3" stop-color="#b3142f"/><stop offset=".55" stop-color="#d9304b"/><stop offset=".75" stop-color="#9b1028"/><stop offset="1" stop-color="#6a0a1b"/></linearGradient>
-    <radialGradient id="${id}orb"><stop offset="0" stop-color="#fff"/><stop offset=".4" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>`;
-  function agujaBg(t, W, H) {
-    const r = rng(5); let s = agDefs('ag');
-    if (t === 'silk') {
-      s += `<path d="${tendril([W + 40, -40], [W - 170, H * .2], [W - 40, H * .5], [W - 330, H + 80], 240, 120, 40)}" fill="url(#agcloth)" opacity=".92"/><path d="${tendril([W + 60, 60], [W - 90, H * .3], [W + 20, H * .6], [W - 150, H + 80], 150, 80, 40)}" fill="url(#agcloth)" opacity=".75"/>`;
-      s += `<g stroke="rgba(255,255,255,.18)" fill="none">${[0, 1, 2].map(i => `<path d="M${W - 40 - i * 40} -20C${W - 200 - i * 30} ${H * .2} ${W - 70 - i * 30} ${H * .5} ${W - 330 - i * 20} ${H + 60}"/>`).join('')}</g>`;
-      s += `<path d="M${W - 175} 66C${W - 120} 40 ${W - 300} 20 ${W - 420} 60S${W - 560} 130 ${W - 640} 60S${W - 760} -10 ${W - 820} 30" fill="none" stroke="${RED}" stroke-width="1.6"/>`;
-      s += needle(W - 500, 235, W - 160, 70, 8, '#3b2a2c', '#f7f1e8');
-    } else s += palace(W, H);
-    return s;
-  }
 
 
   /* Needle · Void: the White Palace. An empty throne on its dais, pale and gilded, overgrown
      by white thorned vines. Inked by hand like the galleon: wandering lines, hatching. */
-  function thornVine(pts, r, opt = {}) {
-    const IV = opt.col || '#ece6d6', LEAF = opt.leaf || '#d7d2c2', INK = '#15120e', w0 = opt.w || 5;
-    // smooth the stem (two Chaikin passes) so it bends instead of kinking, then sample it
-    for (let pass = 0; pass < 2; pass++) { const Q = [pts[0]]; for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1]; Q.push([a[0] * .75 + b[0] * .25, a[1] * .75 + b[1] * .25], [a[0] * .25 + b[0] * .75, a[1] * .25 + b[1] * .75]); } Q.push(pts[pts.length - 1]); pts = Q; }
-    const S = []; for (let i = 0; i < pts.length - 1; i++) for (let k = 0; k < 2; k++) { const t = k / 2; S.push([pts[i][0] + (pts[i + 1][0] - pts[i][0]) * t, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * t]); }
-    S.push(pts[pts.length - 1]);
-    const at = i => { const p = S[Math.max(0, Math.min(S.length - 1, i))], q = S[Math.max(0, Math.min(S.length - 1, i + 1))], o = S[Math.max(0, i - 1)]; const a = Math.atan2(q[1] - o[1], q[0] - o[0]); return [p, a]; };
-    let back = '', front = '';
-    // stem: a tapering filled band, outlined
-    const L = [], R2 = []; S.forEach((p, i) => { const [, a] = at(i), w = w0 * (1 - i / S.length * .8) / 2 + rr(-.3, .3, r); L.push([p[0] + Math.cos(a + 1.57) * w, p[1] + Math.sin(a + 1.57) * w]); R2.push([p[0] - Math.cos(a + 1.57) * w, p[1] - Math.sin(a + 1.57) * w]); });
-    const band = 'M' + L.concat(R2.reverse()).map(q => f1(q[0]) + ' ' + f1(q[1])).join('L') + 'Z';
-    front += `<path d="${band}" fill="${IV}" stroke="${INK}" stroke-width=".9" stroke-linejoin="round"/>`;
-    for (let i = 3; i < S.length - 2; i += 1) {
-      const [p, a] = at(i), side = (i % 2 ? 1 : -1), wHere = w0 * (1 - i / S.length * .8) / 2;
-      // thorns: curved, hooked back along the stem, uneven sizes
-      if (r() < .55) {
-        const len = rr(9, 17, r) * (1 - i / S.length * .45), n = a + side * rr(1.0, 1.35, r), bk = a + Math.PI;
-        const b1 = [p[0] + Math.cos(a) * 3 + Math.cos(a + side * 1.57) * wHere, p[1] + Math.sin(a) * 3 + Math.sin(a + side * 1.57) * wHere];
-        const b2 = [p[0] - Math.cos(a) * 3 + Math.cos(a + side * 1.57) * wHere, p[1] - Math.sin(a) * 3 + Math.sin(a + side * 1.57) * wHere];
-        const tip = [p[0] + Math.cos(n) * len + Math.cos(bk) * len * .35, p[1] + Math.sin(n) * len + Math.sin(bk) * len * .35];
-        const c = [p[0] + Math.cos(n) * len * .55, p[1] + Math.sin(n) * len * .55];
-        front += `<path d="M${f1(b1[0])} ${f1(b1[1])}Q${f1(c[0] + Math.cos(a) * 2)} ${f1(c[1] + Math.sin(a) * 2)} ${f1(tip[0])} ${f1(tip[1])}Q${f1(c[0] - Math.cos(a) * 1)} ${f1(c[1] - Math.sin(a) * 1)} ${f1(b2[0])} ${f1(b2[1])}Z" fill="${IV}" stroke="${INK}" stroke-width=".8" stroke-linejoin="round"/>`;
-      }
-      // leaves: pointed, on a short stalk, with a midrib and a couple of veins
-      if (i % 3 === 1 && r() < .8) {
-        const la = a + side * rr(.6, 1.1, r), ll = rr(22, 34, r) * (1 - i / S.length * .35), lw = ll * rr(.32, .42, r);
-        const st = [p[0] + Math.cos(la) * 5, p[1] + Math.sin(la) * 5], tip = [st[0] + Math.cos(la) * ll, st[1] + Math.sin(la) * ll];
-        const nx = Math.cos(la + 1.57), ny = Math.sin(la + 1.57), m1 = [st[0] + Math.cos(la) * ll * .45, st[1] + Math.sin(la) * ll * .45];
-        const curl = rr(-.25, .25, r) * ll;
-        back += `<path d="M${f1(p[0])} ${f1(p[1])}L${f1(st[0])} ${f1(st[1])}" stroke="${INK}" stroke-width="1"/>`;
-        back += `<path d="M${f1(st[0])} ${f1(st[1])}Q${f1(m1[0] + nx * lw + nx * curl)} ${f1(m1[1] + ny * lw + ny * curl)} ${f1(tip[0])} ${f1(tip[1])}Q${f1(m1[0] - nx * lw + nx * curl)} ${f1(m1[1] - ny * lw + ny * curl)} ${f1(st[0])} ${f1(st[1])}Z" fill="${LEAF}" stroke="${INK}" stroke-width=".9" stroke-linejoin="round"/>`;
-        back += `<path d="M${f1(st[0])} ${f1(st[1])}Q${f1(m1[0] + nx * curl * .6)} ${f1(m1[1] + ny * curl * .6)} ${f1(tip[0])} ${f1(tip[1])}" fill="none" stroke="${INK}" stroke-width=".6" opacity=".7"/>`;
-        for (const f of [.35, .6]) { const vp = [st[0] + Math.cos(la) * ll * f, st[1] + Math.sin(la) * ll * f]; back += `<path d="M${f1(vp[0])} ${f1(vp[1])}l${f1(Math.cos(la + .7) * lw * .7)} ${f1(Math.sin(la + .7) * lw * .7)}M${f1(vp[0])} ${f1(vp[1])}l${f1(Math.cos(la - .7) * lw * .7)} ${f1(Math.sin(la - .7) * lw * .7)}" stroke="${INK}" stroke-width=".45" opacity=".55"/>`; }
-      }
-      // the odd curling tendril
-      if (i % 9 === 4) { const ta = a + side * 1.2, c0 = [p[0] + Math.cos(ta) * 10, p[1] + Math.sin(ta) * 10]; let d = `M${f1(p[0])} ${f1(p[1])}Q${f1(c0[0])} ${f1(c0[1])} `; const cs = []; for (let k = 0; k <= 10; k++) { const aa = ta + side * k * .55, rad = 9 - k * .7; cs.push([c0[0] + Math.cos(aa) * rad + Math.cos(ta) * 6, c0[1] + Math.sin(aa) * rad + Math.sin(ta) * 6]); } d += cs.map(q => f1(q[0]) + ' ' + f1(q[1])).join(' '); back += `<path d="${d}" fill="none" stroke="${IV}" stroke-width="1.3" stroke-linecap="round"/>`; }
-    }
-    return back + front;
-  }
-  function palace(W, H) {
-    const r = rng(41), IV = '#ece6d6', GOLD = '#c9a45c', INK = '#15120e', tx = W - 300, base = 404;
-    let s = `<defs><radialGradient id="pg"><stop offset="0" stop-color="#f4e7c4" stop-opacity=".34"/><stop offset="1" stop-color="#f4e7c4" stop-opacity="0"/></radialGradient>
-      <radialGradient id="pm"><stop offset="0" stop-color="#fff4d8" stop-opacity=".9"/><stop offset="1" stop-color="#fff4d8" stop-opacity="0"/></radialGradient>
-      <linearGradient id="iv" x1="0" x2="1"><stop offset="0" stop-color="#bdb6a5"/><stop offset=".35" stop-color="#f4efe3"/><stop offset=".7" stop-color="#e4dece"/><stop offset="1" stop-color="#a59e8e"/></linearGradient>
-      <linearGradient id="cush" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d22b47"/><stop offset="1" stop-color="#7e0d21"/></linearGradient></defs>`;
-    s += `<ellipse cx="${tx}" cy="190" rx="470" ry="330" fill="url(#pg)"/>`;
-    s += `<g transform="translate(${tx} 18) scale(.74) translate(${-tx} -18)">`;
-    // dais: three worn steps
-    for (let k = 2; k >= 0; k--) { const w = 150 + k * 26, y = base + k * 15; s += `<path d="${poly([[tx - w, y], [tx + w, y], [tx + w + 4, y + 15], [tx - w - 4, y + 15]], r, .6)}" fill="url(#iv)" stroke="${INK}" stroke-width="1"/>` + ink([[tx - w + 4, y + 4], [tx + w - 4, y + 4]], r, GOLD, .9, .6); }
-    for (let i = 0; i < 26; i++) { const hx = tx - 170 + i * 13 + rr(-2, 2, r); s += `<path d="M${f1(hx)} ${base + 32}l${f1(rr(4, 7, r))} ${f1(rr(10, 13, r))}" stroke="${INK}" stroke-width=".6" opacity=".35"/>`; }
-    // the high back: rounded shoulders rising to a pointed crest
-    const back = [[tx - 74, 300], [tx - 78, 170], [tx - 70, 116], [tx - 46, 92], [tx - 30, 70], [tx - 14, 44], [tx, 18], [tx + 14, 44], [tx + 30, 70], [tx + 46, 92], [tx + 70, 116], [tx + 78, 170], [tx + 74, 300]];
-    s += `<path d="${inkPath(back, r, .6, true)}" fill="url(#iv)"/>` + ink(back, r, INK, 1.4, .95, true);
-    const inner = back.slice(1, -1).map(([x, y]) => [tx + (x - tx) * .74, y + 22]);
-    s += ink(inner.concat([[tx + 54, 296], [tx - 54, 296]]), r, GOLD, 1.5, .9, true);
-    // carved rays fanning from an empty oval
-    s += `<ellipse cx="${tx}" cy="150" rx="18" ry="26" fill="none" stroke="${GOLD}" stroke-width="1.6"/>`;
-    for (let i = 0; i < 11; i++) { const a = -Math.PI + .25 + i * (Math.PI - .5) / 10; s += ink([[tx + Math.cos(a) * 26, 150 + Math.sin(a) * 34], [tx + Math.cos(a) * 44, 150 + Math.sin(a) * 58]], r, GOLD, .9, .7); }
-    for (let i = 0; i < 18; i++) { const hy = 130 + i * 9; s += `<path d="M${tx + 58} ${hy}l10 6" stroke="${INK}" stroke-width=".6" opacity=".35"/>`; }
-    // arms ending in scrolls
-    for (const sd of [-1, 1]) {
-      const arm = [[tx + sd * 74, 262], [tx + sd * 98, 256], [tx + sd * 112, 270], [tx + sd * 104, 284], [tx + sd * 92, 280]];
-      s += `<path d="${inkPath([[tx + sd * 74, 252], [tx + sd * 104, 248], [tx + sd * 118, 270], [tx + sd * 106, 292], [tx + sd * 74, 300]], r, .5, true)}" fill="url(#iv)"/>` + ink([[tx + sd * 74, 252], [tx + sd * 104, 248], [tx + sd * 118, 270], [tx + sd * 106, 292], [tx + sd * 74, 300]], r, INK, 1.2, .9, true) + ink(arm, r, GOLD, 1.2, .9);
-    }
-    // seat, red cushion, legs with ball feet
-    s += `<path d="${poly([[tx - 92, 300], [tx + 92, 300], [tx + 98, 322], [tx - 98, 322]], r, .6)}" fill="url(#iv)" stroke="${INK}" stroke-width="1.2"/>`;
-    s += `<path d="${inkPath([[tx - 78, 300], [tx - 60, 284], [tx, 280], [tx + 60, 284], [tx + 78, 300], [tx, 306]], r, .6, true)}" fill="url(#cush)" stroke="${INK}" stroke-width="1"/>` + ink([[tx - 40, 292], [tx + 30, 290]], r, '#ff8a9c', .7, .6);
-    for (const sd of [-1, 1]) { s += `<path d="${poly([[tx + sd * 82, 322], [tx + sd * 96, 322], [tx + sd * 92, base - 8], [tx + sd * 84, base - 8]], r, .5)}" fill="url(#iv)" stroke="${INK}" stroke-width="1"/><circle cx="${tx + sd * 88}" cy="${base - 4}" r="7" fill="${GOLD}" stroke="${INK}" stroke-width="1"/>`; }
-    s += ink([[tx - 96, 330], [tx + 96, 330]], r, GOLD, 1.2, .8);
-    // finials: a small crown of points on the crest, gilded balls on the shoulders
-    s += `<path d="${poly([[tx - 10, 26], [tx - 16, 2], [tx - 5, 14], [tx, -10], [tx + 5, 14], [tx + 16, 2], [tx + 10, 26]], r, .5)}" fill="${GOLD}" stroke="${INK}" stroke-width="1"/>`;
-    for (const sd of [-1, 1]) s += `<circle cx="${tx + sd * 72}" cy="110" r="8" fill="${GOLD}" stroke="${INK}" stroke-width="1"/><path d="M${tx + sd * 72} 102l${sd * 2} -12" stroke="${GOLD}" stroke-width="2.4" stroke-linecap="round"/>`;
-    s += '</g>';
-    // vines: one hangs from the top edge and wraps the throne's right shoulder, one climbs the dais, one trails along the top
-    const T = (x, y) => [tx + (x - tx) * .74, 18 + (y - 18) * .74];
-    s += thornVine([[W + 10, 6], [W - 70, 46], T(tx + 130, 70), T(tx + 96, 140), T(tx + 118, 210), T(tx + 80, 262), T(tx + 128, 330), T(tx + 190, 400)], r, {w: 8});
-    s += thornVine([T(tx - 210, 452), T(tx - 176, 380), T(tx - 118, 340), T(tx - 140, 278), T(tx - 96, 232), T(tx - 124, 180), T(tx - 76, 140)], r, {w: 7});
-    s += thornVine([[W - 660, -8], [W - 580, 34], [W - 530, 22], [W - 480, 54], [W - 440, 44]], r, {w: 5});
-    for (let i = 0; i < 26; i++) { const x = f1(rr(W * .38, W, r)), y = f1(rr(0, H * .7, r)), k = rr(.8, 2.2, r); s += `<circle cx="${x}" cy="${y}" r="${f1(k * 3.5)}" fill="url(#pm)" opacity="${f1(rr(.2, .5, r) * 100) / 100}"/><circle cx="${x}" cy="${y}" r="${f1(k * .7)}" fill="#fff2cf"/>`; }
-    s += `<path d="M${tx - 150} 318C${tx - 230} 342 ${tx - 320} 296 ${tx - 420} 320S${tx - 500} 330 ${tx - 540} 306" fill="none" stroke="${RED}" stroke-width="1.4"/>`;
-    return s;
-  }
 
   /* ------------------------------------------------------------------ Lace (Lace / Lost Lace) */
-  function fan(t, cx, cy, Rr, torn, seed = 21) {
-    const r = rng(seed), col = t === 'silk' ? '#c49aa3' : '#8e7189', fill = t === 'silk' ? '#fff' : '#1a1019';
-    const a0 = Math.PI * .5, a1 = Math.PI * 1.02, spokes = 13, rings = [.22, .4, .58, .76, .92];
-    const P = (q, a) => f1(cx + Math.cos(a) * q) + ' ' + f1(cy + Math.sin(a) * q), Pa = (q, a) => [cx + Math.cos(a) * q, cy + Math.sin(a) * q];
-    let s = `<g fill="none" stroke="${col}" stroke-linecap="round">`, ichor = '';
-    for (let k = 0; k < rings.length; k++) for (let i = 0; i < spokes; i++) {
-      if (torn && k > 1 && r() < .32) { const m = Pa(Rr * (rings[k] - .05), a0 + (i + .5) / spokes * (a1 - a0)); ichor += `<path d="${tendril(m, [m[0] + rr(-10, 10, r), m[1] + 40], [m[0] + rr(-20, 20, r), m[1] + 90], [m[0] + rr(-30, 30, r), m[1] + rr(120, 220, r)], rr(10, 22, r), 0)}" fill="#000"/>`; continue; }
-      const aa = a0 + i / spokes * (a1 - a0), ab = a0 + (i + 1) / spokes * (a1 - a0), am = (aa + ab) / 2, ri = Rr * (k ? rings[k - 1] : .05), ro = Rr * rings[k];
-      s += `<path d="M${P(ri, aa)}L${P(ro, aa)}Q${P(ro * 1.08, am)} ${P(ro, ab)}L${P(ri, ab)}" stroke-width="${k === rings.length - 1 ? 1.6 : 1}" opacity="${f1(.55 + k * .1)}"/>`;
-      const h = Pa((ri + ro) / 2, am); s += `<circle cx="${f1(h[0])}" cy="${f1(h[1])}" r="${f1((ro - ri) * .16)}"/>`;
-      if (k % 2) s += `<path d="M${P(ri + (ro - ri) * .2, aa)}Q${P((ri + ro) / 2, am)} ${P(ri + (ro - ri) * .2, ab)}" stroke-width=".8" opacity=".6"/>`;
-    }
-    for (let i = 0; i <= spokes * 3; i++) { const a = a0 + i / (spokes * 3) * (a1 - a0), p = Pa(Rr * .99, a); if (torn && r() < .3) continue; s += `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="4"/>`; }
-    return `<path d="M${cx} ${cy}L${P(Rr, a0)}A${Rr} ${Rr} 0 0 1 ${P(Rr, a1)}Z" fill="${fill}" opacity="${t === 'silk' ? .7 : .6}"/>` + s + '</g>' + ichor;
-  }
-  function rapier(x1, y1, x2, y2, broken, t) { const a = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI, L = Math.hypot(x2 - x1, y2 - y1), Lb = broken ? L * .62 : L, metal = t === 'silk' ? '#9a8f95' : '#cfc6d0', red = t === 'silk' ? RED : '#d63452';
-    return `<g transform="translate(${f1(x1)} ${f1(y1)}) rotate(${f1(a)})"><path d="M0-2L${f1(Lb)}-1${broken ? `L${f1(Lb + 6)} 3L${f1(Lb - 4)} 2` : `L${f1(Lb + 10)} 0`}L${f1(Lb)} 1L0 2Z" fill="${metal}"/><path d="M-6-16Q-22 0-6 16" fill="none" stroke="${red}" stroke-width="2.4"/><rect x="-34" y="-3" width="28" height="6" rx="3" fill="${t === 'silk' ? '#5a3a40' : '#2a1b28'}"/><circle cx="-38" r="5" fill="${red}"/></g>`; }
+  const poly = (pts, r, amp = .8) => 'M' + pts.map(([x, y]) => f1(x + rr(-amp, amp, r)) + ' ' + f1(y + rr(-amp, amp, r))).join('L') + 'Z';
+  const ink = (pts, r, col, w, op = 1, closed = false) => `<path d="${inkPath(pts, r, 1, closed)}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" opacity="${op}"/><path d="${inkPath(pts, r, 1.4, closed)}" fill="none" stroke="${col}" stroke-width="${f1(w * .45)}" stroke-linecap="round" opacity="${f1(op * .55 * 100) / 100}"/>`;
   const enDefs = id => `<defs><radialGradient id="${id}ros" cx=".35" cy=".3"><stop offset="0" stop-color="#fffdf6"/><stop offset=".6" stop-color="#efe2c8"/><stop offset="1" stop-color="#c9ad86"/></radialGradient>
     <radialGradient id="${id}rosv" cx=".35" cy=".3"><stop offset="0" stop-color="#f1e8dc"/><stop offset=".6" stop-color="#9c8a79"/><stop offset="1" stop-color="#3d3029"/></radialGradient>
     <radialGradient id="${id}rosred" cx=".35" cy=".3"><stop offset="0" stop-color="#e89a95"/><stop offset=".55" stop-color="#b84a4f"/><stop offset="1" stop-color="#6e2329"/></radialGradient>
     <radialGradient id="${id}rosredv" cx=".35" cy=".3"><stop offset="0" stop-color="#d67876"/><stop offset=".55" stop-color="#8c2e34"/><stop offset="1" stop-color="#3b1116"/></radialGradient></defs>`;
-  function encajeBg(t, W, H) {
-    let s = enDefs('en') + fan(t, W + 10, -20, Math.min(400, W * .34), t === 'void');
-    const q = u => { const a = [W - 700, -16], b = [W - 400, 440], c = [W + 30, -16], v = 1 - u; return [v * v * a[0] + 2 * v * u * b[0] + u * u * c[0], v * v * a[1] + 2 * v * u * b[1] + u * u * c[1]]; };
-    const N = 56, gap = t === 'void' ? [30, 34] : null, cord = t === 'silk' ? '#a07e60' : '#6d5a66'; let d1 = '', d2 = '';
-    for (let i = 0; i <= N; i++) { const [x, y] = q(i / N), pt = f1(x) + ' ' + f1(y); if (gap && i > gap[0]) { if (i >= gap[1]) d2 += (d2 ? 'L' : 'M') + pt; } else d1 += (d1 ? 'L' : 'M') + pt; }
-    s += `<path d="${d1}" fill="none" stroke="${cord}" stroke-width="1.2"/>${d2 ? `<path d="${d2}" fill="none" stroke="${cord}" stroke-width="1.2"/>` : ''}`;
-    for (let i = 0; i <= N; i++) { let [x, y] = q(i / N); if (gap && i > gap[0] && i < gap[1]) { y += 60 + (i - gap[0]) * 40; x += (i - gap[0]) * 6; }
-      const big = i % 7 === 0; s += `<circle cx="${f1(x)}" cy="${f1(y)}" r="${big ? 7 : 4.2}" fill="url(#${big ? (t === 'silk' ? 'enros' : 'enrosv') : (t === 'silk' ? 'enrosred' : 'enrosredv')})" stroke="${big ? (t === 'silk' ? '#b9967a' : '#4a3a46') : (t === 'silk' ? '#8c3138' : '#571e26')}" stroke-width=".7"/>${big ? `<circle cx="${f1(x - 2)}" cy="${f1(y - 2.4)}" r="1.8" fill="#fff" opacity=".8"/>` : ''}`; }
-    s += rapier(W - 600, 250, W - 150, 50, t === 'void', t);
-    return s;
-  }
-
-  /* ------------------------------------------------------------------ Corsair (Captain Blueblood / Plasmidia) */
-  /* Hand-inked helpers: lines wander a little and strokes are drawn twice, slightly offset,
-     the way a pen line is never perfectly clean. Seeded, so every render is identical. */
   function inkPath(pts, r, amp = 1.2, closed = false) {
     const P = pts.map(([x, y]) => [x + rr(-amp, amp, r), y + rr(-amp, amp, r)]);
     if (closed) P.push(P[0], P[1]);
@@ -366,8 +217,6 @@ const Deco = (() => {
     }
     return d + (closed ? 'Z' : '');
   }
-  const poly = (pts, r, amp = .8) => 'M' + pts.map(([x, y]) => f1(x + rr(-amp, amp, r)) + ' ' + f1(y + rr(-amp, amp, r))).join('L') + 'Z';
-  const ink = (pts, r, col, w, op = 1, closed = false) => `<path d="${inkPath(pts, r, 1, closed)}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" opacity="${op}"/><path d="${inkPath(pts, r, 1.4, closed)}" fill="none" stroke="${col}" stroke-width="${f1(w * .45)}" stroke-linecap="round" opacity="${f1(op * .55 * 100) / 100}"/>`;
   // Pen-and-wash galleon, bow to the left, waterline at y = 0. Wind comes from astern: sails belly forward.
   const PEN = '#2b2620';
   const pen = (d, w = 1, o = 1, col = PEN, fill = 'none') => `<path d="${d}" fill="${fill}" stroke="${w ? col : 'none'}" stroke-width="${w}" opacity="${o}" stroke-linecap="round" stroke-linejoin="round"/>`;
@@ -493,7 +342,7 @@ const Deco = (() => {
   /* ------------------------------------------------------------------ Painted styles */
   // Their scenes are pictures (web/art/<name>-silk|void|preview.webp) instead of generated SVG.
   // Both themes stay in the page, stacked, so switching between them is instant.
-  const ART = {eclipse: 'tide', capullo: 'cocoon', acero: 'steel'};
+  const ART = {abismo: 'abyss', aguja: 'needle', encaje: 'rosary', eclipse: 'tide', capullo: 'cocoon', acero: 'steel'};
   const artBg = st => ['silk', 'void'].map(t => `<img class="style-art ${t}" src="art/${ART[st]}-${t}.webp" alt="" draggable="false">`).join('');
   // Eclipse: the tide of ink. In Silk it shrinks away from the light; in the Void it closes its grip on it.
   function tideMark(t) {
@@ -541,7 +390,7 @@ const Deco = (() => {
       return;
     }
     lastKey = key;
-    const BG = {flor: florBg, abismo: abismoBg, aguja: agujaBg, encaje: encajeBg, sangreazul: sangreBg, grimm: grimmBg};
+    const BG = {flor: florBg, sangreazul: sangreBg, grimm: grimmBg};
     if (bg && ART[st]) bg.innerHTML = artBg(st);
     else if (bg) bg.innerHTML = `<svg viewBox="0 0 ${REF_W} ${REF_H}" preserveAspectRatio="xMaxYMin slice">${BG[st](t, REF_W, REF_H)}</svg>`;
     // Corsair/Silk: the ship sails on waves drawn by the ambient canvas, so it lives on its own
@@ -564,12 +413,12 @@ const Deco = (() => {
   const previewSrc = st => ART[st] ? `art/${ART[st]}-preview.webp` : '';
   // Small preview for the style picker: left half Void, right half Silk.
   function preview(st) {
-    const BG = {aguja: agujaBg, encaje: encajeBg, sangreazul: sangreBg, grimm: grimmBg};
+    const BG = {sangreazul: sangreBg, grimm: grimmBg};
     if (BG[st]) {
-      const half = (t, x) => `<svg x="${x}" width="160" height="100" viewBox="${1200 - 680} 0 640 400" preserveAspectRatio="xMidYMid slice"><rect x="0" y="0" width="1200" height="800" fill="${{aguja: ['#060608', '#f7f1e8'], encaje: ['#0b070b', '#fbf6f5'], sangreazul: ['#020812', '#f1ede6'], grimm: ['#0b0405', '#f7efe6']}[st][t === 'void' ? 0 : 1]}"/>${BG[st](t, 1200, 800).replace(/filter="url\([^)]+\)"/g, '').replace(/id="(\w+)"/g, 'id="pv$1"').replace(/url\(#(\w+)\)/g, 'url(#pv$1)')}</svg>`;
+      const half = (t, x) => `<svg x="${x}" width="160" height="100" viewBox="${1200 - 680} 0 640 400" preserveAspectRatio="xMidYMid slice"><rect x="0" y="0" width="1200" height="800" fill="${{sangreazul: ['#020812', '#f1ede6'], grimm: ['#0b0405', '#f7efe6']}[st][t === 'void' ? 0 : 1]}"/>${BG[st](t, 1200, 800).replace(/filter="url\([^)]+\)"/g, '').replace(/id="(\w+)"/g, 'id="pv$1"').replace(/url\(#(\w+)\)/g, 'url(#pv$1)')}</svg>`;
       return `<svg viewBox="0 0 320 100" aria-hidden="true">${half('void', 0)}${half('silk', 160)}<line x1="160" y1="0" x2="160" y2="100" stroke="${RED}" stroke-width="2"/></svg>`;
     }
-    const half = (t, x) => `<svg x="${x}" width="160" height="100" viewBox="${st === 'flor' ? '240 20 320 200' : '300 20 320 200'}" preserveAspectRatio="xMidYMid slice"><rect x="0" y="0" width="700" height="300" fill="${t === 'void' ? '#0b0a10' : '#f8f2e8'}"/>${st === 'flor' ? florHero(t, 'pv' + st + t) : abismoHero(t, 'pv' + st + t)}</svg>`;
+    const half = (t, x) => `<svg x="${x}" width="160" height="100" viewBox="240 20 320 200" preserveAspectRatio="xMidYMid slice"><rect x="0" y="0" width="700" height="300" fill="${t === 'void' ? '#0b0a10' : '#f8f2e8'}"/>${florHero(t, 'pv' + st + t)}</svg>`;
     return `<svg viewBox="0 0 320 100" aria-hidden="true">${half('void', 0)}${half('silk', 160)}<line x1="160" y1="0" x2="160" y2="100" stroke="${RED}" stroke-width="2"/></svg>`;
   }
   function set(st) {

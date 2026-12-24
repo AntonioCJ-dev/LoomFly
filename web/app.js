@@ -151,7 +151,7 @@ const Ambient = (() => {
         ctx.fill();
       }
     } else {
-      const noThreads = ['acero', 'eclipse'].includes(document.documentElement.dataset.style) || (sea && document.documentElement.dataset.page === 'explore' && Deco.ship());
+      const noThreads = Deco.previewSrc(document.documentElement.dataset.style) || (sea && document.documentElement.dataset.page === 'explore' && Deco.ship());
       if (!noThreads) for (const th of threads) {
         ctx.beginPath();
         for (let x = -20; x <= w + 20; x += 18) {
