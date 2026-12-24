@@ -622,7 +622,7 @@ function syncGameTerms() {
   const ic = $('#importCode');
   if (ic) ic.dataset.i18nPlaceholder = gi.backend === 'modlinks' ? 'profiles.codePlaceholderLoomfly' : 'profiles.codePlaceholder', ic.placeholder = t(ic.dataset.i18nPlaceholder);
 }
-async function loadCatalog(refresh) {
+async function loadCatalog(refresh, soft = false) {
   if (refresh) {
     $('#catalogInfo').textContent = t('explore.downloading');
     $('#refreshCatalog').classList.add('spin');
@@ -633,7 +633,9 @@ async function loadCatalog(refresh) {
   S.catalog = (c.packages || []).map(p => ({...p, categories: p.categories || [], deps: p.deps || []}));
   S.categories = c.categories || [];
   S.byName = new Map(S.catalog.map(p => [p.fullName.toLowerCase(), p]));
-  if (refresh) await refreshState(); else renderView();
+  if (!refresh) { renderView(); return; }
+  S.soft = soft && S.view === 'explore';
+  try { await refreshState(); } finally { S.soft = false; }
 }
 const installedMap = () => new Map((S.st?.installed || []).map(r => [r.fullName.toLowerCase(), r]));
 const updateMap = () => new Map((S.st?.updates || []).map(u => [u.fullName.toLowerCase(), u]));
@@ -736,7 +738,7 @@ function setView(v) {
   $('#main').scrollTop = 0;
 }
 function renderView() {
-  if (!S.st) return;
+  if (!S.st || S.booting) return; // while starting, the page is drawn once, when everything has arrived
   ({explore: renderExplore, installed: renderInstalled, updates: renderUpdates, profiles: renderProfiles,
     config: renderConfigList, logs: loadLog, settings: renderSettings})[S.view]?.();
 }
@@ -754,8 +756,8 @@ function renderCategories() {
   const counts = {};
   base.forEach(p => p.categories.forEach(c => { counts[c] = (counts[c] || 0) + 1; }));
   const cats = S.categories.filter(c => counts[c]).sort((a, b) => counts[b] - counts[a]);
-  $('#categoryList').innerHTML = [['', t('explore.all'), base.length], ...cats.map(c => [c, catName(c), counts[c]])]
-    .map(([v, label, n]) => `<button class="cat ${S.cat === v ? 'on' : ''}" data-cat="${esc(v)}"><span class="cat-name">${esc(label)}</span><span class="n">${I18N.num(n)}</span></button>`).join('');
+  paint($('#categoryList'), [['', t('explore.all'), base.length], ...cats.map(c => [c, catName(c), counts[c]])]
+    .map(([v, label, n]) => `<button class="cat ${S.cat === v ? 'on' : ''}" data-cat="${esc(v)}"><span class="cat-name">${esc(label)}</span><span class="n">${I18N.num(n)}</span></button>`));
 }
 function syncSortOptions() {
   const sel = $('#sort');
@@ -852,7 +854,7 @@ function onboardingHTML() {
 }
 function renderFeatured() {
   const el = $('#featured');
-  if (S.q || S.cat) { el.innerHTML = ''; return; }
+  if (S.q || S.cat) { paint(el, []); return; }
   const im = installedMap();
   const cutoff = Date.now() - 60 * 86400e3;
   const pool = visibleCatalog().filter(p => !p.deprecated && !p.categories.includes('Libraries') && !p.categories.includes('Modpacks') && p.description);
@@ -866,7 +868,7 @@ function renderFeatured() {
   const labels = isHK()
     ? [t('explore.featuredPopular'), t('explore.featuredPick'), t('explore.featuredTop'), t('explore.featuredRising')]
     : [t('explore.featuredTop'), t('explore.featuredRising'), t('explore.featuredPopular'), t('explore.featuredPick')];
-  el.innerHTML = `<h2 class="section-title"><span class="ornament"></span>${esc(t('explore.featured'))}</h2><div class="feat-grid">${picks.map((p, i) => {
+  paint(el, [`<h2 class="section-title"><span class="ornament"></span>${esc(t('explore.featured'))}</h2>`, `<div class="feat-grid">${picks.map((p, i) => {
     const rec = im.get(p.fullName.toLowerCase());
     const byLine = isHK() && !p.downloads
       ? `${p.owner}${p.version ? ` · v${p.version}` : ''}`
@@ -878,7 +880,16 @@ function renderFeatured() {
       <p>${esc(p.description)}</p>
       <div class="feat-act">${rec ? `<span class="pill green">${ic('check')}${esc(t('badge.installed'))}</span>` : `<button class="btn btn-primary btn-sm" data-act="install" data-name="${esc(p.fullName)}">${ic('download')}${esc(t('common.install'))}</button>`}</div>
     </article>`;
-  }).join('')}</div>`;
+  }).join('')}</div>`]);
+}
+// Fills el with a list of HTML pieces. After the silent refresh at startup (S.soft) only the pieces that
+// really changed are touched, so the page doesn't rebuild itself (and reload its icons) in front of the user.
+function paint(el, parts) {
+  const old = el._parts;
+  if (S.soft && old && old.length === parts.length && el.children.length === parts.length) {
+    parts.forEach((h, i) => { if (h !== old[i]) { const tpl = document.createElement('template'); tpl.innerHTML = h; el.children[i].replaceWith(tpl.content.firstElementChild); } });
+  } else el.innerHTML = parts.join('');
+  el._parts = parts;
 }
 function renderExplore() {
   const st = S.st;
@@ -890,7 +901,8 @@ function renderExplore() {
   const list = $('#exploreList');
   if (!S.catalog.length) {
     $('#catalogInfo').textContent = t('explore.loading');
-    $('#featured').innerHTML = '';
+    paint($('#featured'), []);
+    list._parts = null;
     list.innerHTML = Array.from({length: 5}, () => `<div class="card" style="cursor:default"><div class="thumb"></div><div><div class="skeleton" style="width:40%"></div><div class="skeleton" style="width:85%"></div><div class="skeleton" style="width:60%"></div></div><div></div></div>`).join('');
     return;
   }
@@ -901,15 +913,15 @@ function renderExplore() {
     .replace('Thunderstore', gi.sourceName)
     .replace('Hollow Knight: Silksong', gi.name);
   const nUp = st.updates.length + (st.loaderUpdate ? 1 : 0);
-  $('#heroStats').innerHTML = `<div><b>${I18N.num(visibleCatalog().length)}</b><span>${esc(t('explore.statMods'))}</span></div>
-    <div><b>${I18N.num(st.installed.length)}</b><span>${esc(t('explore.statInstalled'))}</span></div>
-    <div><b class="${nUp ? 'red' : ''}">${I18N.num(nUp)}</b><span>${esc(t('explore.statUpdates', {count: nUp}))}</span></div>`;
+  paint($('#heroStats'), [`<div><b>${I18N.num(visibleCatalog().length)}</b><span>${esc(t('explore.statMods'))}</span></div>`,
+    `<div><b>${I18N.num(st.installed.length)}</b><span>${esc(t('explore.statInstalled'))}</span></div>`,
+    `<div><b class="${nUp ? 'red' : ''}">${I18N.num(nUp)}</b><span>${esc(t('explore.statUpdates', {count: nUp}))}</span></div>`]);
   renderFeatured();
   const im = installedMap(), um = updateMap();
   const shown = items.slice(0, S.page * S.perPage);
-  list.innerHTML = shown.length ? shown.map(p => cardHTML(p, im.get(p.fullName.toLowerCase()), um.get(p.fullName.toLowerCase()))).join('')
-    : emptyState('search', t('explore.noResults'), S.q ? t('explore.noResultsQuery', {q: S.q}) : t('explore.noResultsFilters'),
-      `<button class="btn btn-secondary" data-act="clearFilters">${esc(t('explore.clearFilters'))}</button>`);
+  paint(list, shown.length ? shown.map(p => cardHTML(p, im.get(p.fullName.toLowerCase()), um.get(p.fullName.toLowerCase())))
+    : [emptyState('search', t('explore.noResults'), S.q ? t('explore.noResultsQuery', {q: S.q}) : t('explore.noResultsFilters'),
+      `<button class="btn btn-secondary" data-act="clearFilters">${esc(t('explore.clearFilters'))}</button>`)]);
   const lm = $('#loadMore');
   const rest = items.length - shown.length;
   lm.classList.toggle('hidden', rest <= 0);
@@ -1752,12 +1764,26 @@ if (!navigator.userAgent.includes('Windows')) {
   ping(); setInterval(ping, 15000);
   addEventListener('pagehide', () => navigator.sendBeacon('/api/bye?t=' + encodeURIComponent(TOKEN)));
 }
-// The loading screen goes once the first view is drawn (and never stays longer than 5 s).
+// The loading screen goes once the first view is drawn, its fonts and artwork are decoded and frames come
+// evenly again, so its fade never stutters. It never stays longer than 5 s.
+const nextFrame = () => new Promise(r => requestAnimationFrame(r));
+async function settled() {
+  const art = $$('#decoBg img').filter(i => getComputedStyle(i).visibility !== 'hidden');
+  await Promise.race([Promise.allSettled([document.fonts?.ready, ...art.map(i => i.decode())]), new Promise(r => setTimeout(r, 800))]);
+  let last = await nextFrame(), calm = 0;
+  for (const end = last + 700; calm < 3 && last < end;) { const n = await nextFrame(); calm = n - last < 26 ? calm + 1 : 0; last = n; }
+}
 function hideSplash() {
   const sp = document.getElementById('splash'); if (!sp || sp.classList.contains('gone')) return;
-  requestAnimationFrame(() => requestAnimationFrame(() => { sp.classList.add('gone'); setTimeout(() => sp.remove(), 320); }));
+  sp.classList.add('gone'); Ambient.pause(false); setTimeout(() => sp.remove(), 320);
 }
-setTimeout(hideSplash, 5000);
+// Settings' style previews are drawn ahead of time, one per idle moment, so that page opens at once.
+function warmPreviews() {
+  const idle = window.requestIdleCallback || (f => setTimeout(f, 60)), todo = [...Deco.STYLES];
+  const step = () => { const st = todo.shift(); if (!st) { renderStylePick(); return; } buildStylePreviewImg(st); idle(step, {timeout: 1500}); };
+  setTimeout(() => idle(step, {timeout: 1500}), 900);
+}
+setTimeout(() => { if (S.booting) { S.booting = false; setView('explore'); } hideSplash(); }, 5000); // slow disk or network: show what there is
 (async function boot() {
   I18N.setLang(I18N.match(document.documentElement.lang));
   $('#setLang').innerHTML = I18N.LANGS.map(l => `<option value="${l.code}">${esc(l.name)}</option>`).join('');
@@ -1766,17 +1792,23 @@ setTimeout(hideSplash, 5000);
   CSelect.enhanceAll();
   CSelect.watch($('#app'));
   Ambient.init();
+  Ambient.pause(true); // nothing moves behind the loading screen
   sizeFx();
   addEventListener('resize', debounce(sizeFx, 200));
   Deco.set(Deco.current());
   applyTheme(document.documentElement.dataset.theme || 'void');
+  S.booting = true;
   await refreshState();
+  const needFetch = !S.st?.catalogCount || S.st.settings.autoRefresh;
+  if (S.st?.catalogCount) await loadCatalog(false).catch(e => toast(e.message, 'err'));
+  S.booting = false;
   setView('explore');
-  const needFetch = !S.st.catalogCount || S.st.settings.autoRefresh;
-  if (S.st.catalogCount) await loadCatalog(false);
-  // Pre-build style-picker SVG previews while the splash screen is still visible so Settings opens instantly.
-  renderStylePick();
+  await settled();
   hideSplash();
+  warmPreviews();
   await maybeShowFirstRunSetup();
-  if (needFetch) await loadCatalog(true);
+  if (needFetch) {
+    if (S.catalog.length) await new Promise(r => setTimeout(r, 600)); // let the page appear first
+    await loadCatalog(true, true);
+  }
 })();
