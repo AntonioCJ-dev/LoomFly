@@ -675,8 +675,8 @@ function syncGameTerms() {
   termsFor = gi.id;
   I18N.setTerms(gi.backend === 'modlinks' ? [
     ['BepInExPack_Silksong', gi.loaderName], ['BepInEx/plugins', 'Mods'], ['BepInEx 5', gi.loaderName],
-    ['BepInEx', gi.loaderName], ['Thunderstore', gi.sourceName], ['Hollow Knight: Silksong', gi.name],
-  ] : null, ['profiles.uploading', 'profiles.codeText', 'profiles.codePlaceholder', 'profiles.codeTextLoomfly', 'settings.protocol', 'settings.protocolHint', 'settings.about']);
+    ['BepInEx', gi.loaderName], ['.cfg', '.json'], ['Thunderstore', gi.sourceName], ['Hollow Knight: Silksong', gi.name],
+  ] : null, ['profiles.uploading', 'profiles.codeText', 'profiles.codePlaceholder', 'profiles.codeTextLoomfly', 'settings.protocol', 'settings.protocolHint']);
   I18N.apply();
   const ic = $('#importCode');
   if (ic) ic.dataset.i18nPlaceholder = gi.backend === 'modlinks' ? 'profiles.codePlaceholderLoomfly' : 'profiles.codePlaceholder', ic.placeholder = t(ic.dataset.i18nPlaceholder);
@@ -861,8 +861,11 @@ function filteredCatalog() {
   if (q) list.sort((a, b) => (pretty(b.name).toLowerCase().startsWith(q) ? 1 : 0) - (pretty(a.name).toLowerCase().startsWith(q) ? 1 : 0));
   return list;
 }
+// Mods put in the folder by hand (or by another manager) are named after it.
+const plain = s => s.toLowerCase().replace(/\.dll$/, '').replace(/[^\p{L}\p{N}]/gu, '');
+const isOutside = p => (S.st.unmanaged || []).some(u => [p.name, p.fullName].some(n => plain(n) === plain(u)));
 function cardAction(p, rec, up) {
-  if (!rec) return `<button class="btn btn-secondary btn-sm" data-act="install" data-name="${esc(p.fullName)}">${ic('download')}${esc(t('common.install'))}</button>`;
+  if (!rec) return `${isOutside(p) ? `<span class="pill ghost" title="${esc(t('explore.outsideTip'))}">${ic('folder')}${esc(t('badge.outside'))}</span>` : ''}<button class="btn btn-secondary btn-sm" data-act="install" data-name="${esc(p.fullName)}">${ic('download')}${esc(t('common.install'))}</button>`;
   if (up) return `<button class="btn btn-primary btn-sm" data-act="install" data-name="${esc(p.fullName)}">${ic('arrowUp')}${esc(t('common.update'))}</button>`;
   return rec.enabled ? `<span class="pill green">${ic('check')}${esc(t('badge.installed'))}</span>` : `<span class="pill">${esc(t('badge.disabled'))}</span>`;
 }
@@ -871,7 +874,7 @@ function cardHTML(p, rec, up) {
   if (p.deprecated) tags.unshift(`<span class="pill red">${esc(t('badge.deprecated'))}</span>`);
   if (p.deps.length) tags.push(`<span class="pill ghost" title="${esc(t('explore.depsTip', {count: p.deps.length}))}">${ic('gitBranch')}${I18N.num(p.deps.length)}</span>`);
   const statsHTML = isHK() && !p.downloads && !p.updated
-    ? `<span title="Versión">${ic('package')}<strong>${esc(p.version || '—')}</strong></span>${p.dependants ? `<span title="Usado por">${ic('gitBranch')}${I18N.num(p.dependants)}</span>` : ''}`
+    ? `<span title="${esc(t('detail.version'))}">${ic('package')}<strong>${esc(p.version || '—')}</strong></span>${p.dependants ? `<span title="${esc(t('detail.usedBy', {count: p.dependants}))}">${ic('gitBranch')}${I18N.num(p.dependants)}</span>` : ''}`
     : `<span title="${esc(t('explore.downloadsTip'))}">${ic('download')}<strong>${I18N.compact(p.downloads)}</strong></span>
         <span title="${esc(t('explore.updatedTip'))}">${ic('history')}${esc(I18N.ago(p.updated))}</span>`;
   return `<article class="card ${S.selected === p.fullName ? 'sel' : ''}" data-open="${esc(p.fullName)}">
@@ -913,10 +916,17 @@ function onboardingHTML() {
 }
 function renderFeatured() {
   const el = $('#featured');
+  document.documentElement.classList.toggle('narrowed', !!(S.q || S.cat)); // the list moves up under the painting
   if (S.q || S.cat) { paint(el, []); return; }
   const im = installedMap();
   const cutoff = Date.now() - 60 * 86400e3;
-  const pool = visibleCatalog().filter(p => !p.deprecated && !p.categories.includes('Libraries') && !p.categories.includes('Modpacks') && p.description);
+  // things to play with, not the libraries other mods are built on
+  const dull = ['Libraries', 'Library', 'Modpacks'];
+  let pool = visibleCatalog().filter(p => !p.deprecated && !p.categories.some(c => dull.includes(c)) && p.description);
+  if (isHK()) {
+    const fun = pool.filter(p => p.categories.some(c => ['Gameplay', 'Boss', 'Bosses', 'Cosmetic', 'Expansion', 'Expansions', 'Charm'].includes(c)));
+    if (fun.length >= 4) pool = fun;
+  }
   let picks;
   if (isHK()) {
     picks = [...pool].sort((a, b) => (b.dependants - a.dependants) || pretty(a.name).localeCompare(pretty(b.name), I18N.lang)).slice(0, 4);
@@ -925,7 +935,7 @@ function renderFeatured() {
     if (picks.length < 4) picks = [...pool].sort((a, b) => b.rating - a.rating).slice(0, 4);
   }
   const labels = isHK()
-    ? [t('explore.featuredPopular'), t('explore.featuredPick'), t('explore.featuredTop'), t('explore.featuredRising')]
+    ? [t('explore.featuredPopular'), t('explore.featuredPick'), t('explore.featuredPick'), t('explore.featuredPick')] // ModLinks has no ratings
     : [t('explore.featuredTop'), t('explore.featuredRising'), t('explore.featuredPopular'), t('explore.featuredPick')];
   paint(el, [`<h2 class="section-title"><span class="ornament"></span>${esc(t('explore.featured'))}</h2>`, `<div class="feat-grid">${picks.map((p, i) => {
     const rec = im.get(p.fullName.toLowerCase());
@@ -1106,12 +1116,17 @@ function renderProfiles() {
 }
 
 /* -------- config */
+// "com.author.SomeMod.cfg" and "SomeMod.GlobalSettings.json" are both just "SomeMod" to a person.
+function cfgTitle(name) {
+  const base = name.replace(/\.(cfg|json)$/i, '').replace(/\.GlobalSettings$/i, ''), seg = base.split('.');
+  return pretty(seg.length > 2 && /^[a-z]{2,8}$/.test(seg[0]) ? seg[seg.length - 1] : base);
+}
 async function renderConfigList() {
   let files = [];
   try { files = (await api.get('/api/configs')).files || []; } catch { /* */ }
   const q = $('#configFilter').value.trim().toLowerCase();
   const shown = files.filter(f => !q || f.path.toLowerCase().includes(q) || (f.owner || '').toLowerCase().includes(q));
-  $('#configList').innerHTML = shown.map(f => `<button class="file ${f.path === S.cfgPath ? 'on' : ''}" data-cfg="${esc(f.path)}">${ic('fileCode')}<div class="t"><span>${esc(f.name.replace(/\.cfg$/i, ''))}</span><small>${esc(f.owner ? pretty(f.owner) : f.path)}</small></div></button>`).join('')
+  $('#configList').innerHTML = shown.map(f => `<button class="file ${f.path === S.cfgPath ? 'on' : ''}" data-cfg="${esc(f.path)}">${ic('fileCode')}<div class="t"><span>${esc(cfgTitle(f.name))}</span><small>${esc(f.owner ? pretty(f.owner) : f.path)}</small></div></button>`).join('')
     || `<p class="muted small" style="padding:8px 10px">${esc(files.length ? t('config.noMatch') : t('config.noFiles'))}</p>`;
   if (!S.cfgPath) $('#configEditor').innerHTML = emptyState('sliders', t('config.pickTitle'), t('config.pickText'));
 }

@@ -19,14 +19,16 @@ I18N.add('ko', {
     notFound: '게임을 찾을 수 없음', noLoader: 'BepInEx 없음', vanilla: '바닐라 · 모드 일시 중지',
     active: {other: '모드 {count}개 활성화됨'},
   },
-  badge: {installed: '설치됨', disabled: '비활성화됨', deprecated: '지원 중단'},
+  badge: {installed: '설치됨', disabled: '비활성화됨', deprecated: '지원 중단', outside: 'Loomfly 외부'},
   cat: {
     Mods: '모드', Utility: '유틸리티', Cosmetic: '외형', AIGenerated: 'AI 생성', Boss: '보스',
+    Library: '라이브러리', LLMAssisted: 'AI 도움', Joke: '유머', Charm: '부적', Optimization: '최적화',
     Accessibility: '접근성', Libraries: '라이브러리', CustomTools: '사용자 지정 도구', CustomCrests: '사용자 지정 문장',
     Expansion: '확장', Modpacks: '모드팩', Audio: '오디오', Tools: '도구', Misc: '기타',
   },
   sort: {downloads: '다운로드순', rating: '평점순', updated: '최근 업데이트순', created: '최신순', name: '이름순'},
   explore: {
+    outsideTip: '이미 모드 폴더에 있지만 Loomfly로 설치한 것이 아닙니다. 여기서 설치하면 업데이트와 프로필로 관리할 수 있습니다.',
     title: '모드 둘러보기',
     searchPlaceholder: '이름, 제작자, 설명으로 검색',
     refresh: 'Thunderstore 목록 새로 고침',

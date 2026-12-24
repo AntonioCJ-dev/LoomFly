@@ -19,14 +19,16 @@ I18N.add('pt-BR', {
     notFound: 'Jogo não encontrado', noLoader: 'BepInEx ausente', vanilla: 'Vanilla · mods pausados',
     active: {one: '{count} mod ativo', other: '{count} mods ativos'},
   },
-  badge: {installed: 'Instalado', disabled: 'Desativado', deprecated: 'Obsoleto'},
+  badge: {installed: 'Instalado', disabled: 'Desativado', deprecated: 'Obsoleto', outside: 'Fora do Loomfly'},
   cat: {
     Mods: 'Mods', Utility: 'Utilitários', Cosmetic: 'Cosméticos', AIGenerated: 'Gerado por IA', Boss: 'Chefes',
+    Library: 'Bibliotecas', LLMAssisted: 'Com ajuda de IA', Joke: 'Humor', Charm: 'Amuletos', Optimization: 'Otimização',
     Accessibility: 'Acessibilidade', Libraries: 'Bibliotecas', CustomTools: 'Ferramentas personalizadas', CustomCrests: 'Brasões personalizados',
     Expansion: 'Expansões', Modpacks: 'Modpacks', Audio: 'Áudio', Tools: 'Ferramentas', Misc: 'Diversos',
   },
   sort: {downloads: 'Mais baixados', rating: 'Mais bem avaliados', updated: 'Atualizados recentemente', created: 'Mais novos', name: 'Nome'},
   explore: {
+    outsideTip: 'Já está na sua pasta de mods, mas não foi instalado pelo Loomfly. Instale por aqui para mantê-lo atualizado e nos seus perfis.',
     title: 'Explorar mods',
     searchPlaceholder: 'Pesquise por nome, autor ou descrição',
     refresh: 'Atualizar a lista do Thunderstore',

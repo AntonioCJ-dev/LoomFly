@@ -13,19 +13,21 @@ import (
 )
 
 var (
-	user32               = syscall.NewLazyDLL("user32.dll")
-	procMessageBoxW      = user32.NewProc("MessageBoxW")
-	procShowWindow       = user32.NewProc("ShowWindow")
-	procSetForeground    = user32.NewProc("SetForegroundWindow")
-	procIsIconic         = user32.NewProc("IsIconic")
-	procIsZoomed         = user32.NewProc("IsZoomed")
-	procGetDpiForSystem  = user32.NewProc("GetDpiForSystem")
-	procGetDpiForWindow  = user32.NewProc("GetDpiForWindow")
-	procSystemParamsInfo = user32.NewProc("SystemParametersInfoW")
-	procGetWindowRect    = user32.NewProc("GetWindowRect")
-	procSetWindowPos     = user32.NewProc("SetWindowPos")
-	procMonitorFromRect  = user32.NewProc("MonitorFromRect")
-	procGetMonitorInfoW  = user32.NewProc("GetMonitorInfoW")
+	user32                    = syscall.NewLazyDLL("user32.dll")
+	dwmapi                    = syscall.NewLazyDLL("dwmapi.dll")
+	procDwmSetWindowAttribute = dwmapi.NewProc("DwmSetWindowAttribute")
+	procMessageBoxW           = user32.NewProc("MessageBoxW")
+	procShowWindow            = user32.NewProc("ShowWindow")
+	procSetForeground         = user32.NewProc("SetForegroundWindow")
+	procIsIconic              = user32.NewProc("IsIconic")
+	procIsZoomed              = user32.NewProc("IsZoomed")
+	procGetDpiForSystem       = user32.NewProc("GetDpiForSystem")
+	procGetDpiForWindow       = user32.NewProc("GetDpiForWindow")
+	procSystemParamsInfo      = user32.NewProc("SystemParametersInfoW")
+	procGetWindowRect         = user32.NewProc("GetWindowRect")
+	procSetWindowPos          = user32.NewProc("SetWindowPos")
+	procMonitorFromRect       = user32.NewProc("MonitorFromRect")
+	procGetMonitorInfoW       = user32.NewProc("GetMonitorInfoW")
 )
 
 type rect struct{ Left, Top, Right, Bottom int32 }
@@ -149,11 +151,12 @@ func runWindow(url string, s *Server) {
 	if bg, ok := wv.(interface{ SetBackground(uint32) }); ok {
 		s.onLook.Store(func(theme, style string) {
 			c := splashColor(theme, style)
-			wv.Dispatch(func() { bg.SetBackground(c) })
+			wv.Dispatch(func() { bg.SetBackground(c); paintTitleBar(uintptr(wv.Window()), c) })
 		})
 		defer s.onLook.Store(func(string, string) {})
 	}
 	hwnd := uintptr(wv.Window())
+	paintTitleBar(hwnd, splashColor(s.m.settings.Theme, s.m.settings.Style))
 
 	// Minimum size uses the window's real DPI when available (per-monitor aware).
 	if procGetDpiForWindow.Find() == nil {
@@ -206,6 +209,26 @@ func runWindow(url string, s *Server) {
 	}
 	wv.Navigate(url)
 	wv.Run()
+}
+
+// paintTitleBar gives the title bar the page's colour, with text and buttons that read on it. Windows 11
+// only: older versions ignore the attributes they don't know and keep their usual bar.
+func paintTitleBar(hwnd uintptr, rgb uint32) {
+	if procDwmSetWindowAttribute.Find() != nil {
+		return
+	}
+	set := func(attr uintptr, v uint32) {
+		_, _, _ = procDwmSetWindowAttribute.Call(hwnd, attr, uintptr(unsafe.Pointer(&v)), unsafe.Sizeof(v))
+	}
+	r, g, b := (rgb>>16)&0xff, (rgb>>8)&0xff, rgb&0xff
+	dark, text := uint32(1), uint32(0xd8d2d0)
+	if r*3+g*6+b > 1280 { // a light background (weighted, out of 2550)
+		dark, text = 0, 0x3a3230
+	}
+	const useImmersiveDarkMode, captionColor, textColor = 20, 35, 36
+	set(useImmersiveDarkMode, dark)
+	set(captionColor, r|g<<8|b<<16) // COLORREF is 0x00BBGGRR
+	set(textColor, text)
 }
 
 // splashColor is the page background of the saved theme and style (0xRRGGBB), shown by the native

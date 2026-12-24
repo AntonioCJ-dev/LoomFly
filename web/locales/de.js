@@ -19,14 +19,16 @@ I18N.add('de', {
     notFound: 'Spiel nicht gefunden', noLoader: 'BepInEx fehlt', vanilla: 'Vanilla · Mods pausiert',
     active: {one: '{count} Mod aktiv', other: '{count} Mods aktiv'},
   },
-  badge: {installed: 'Installiert', disabled: 'Deaktiviert', deprecated: 'Veraltet'},
+  badge: {installed: 'Installiert', disabled: 'Deaktiviert', deprecated: 'Veraltet', outside: 'Außerhalb von Loomfly'},
   cat: {
     Mods: 'Mods', Utility: 'Hilfsmittel', Cosmetic: 'Kosmetik', AIGenerated: 'KI-generiert', Boss: 'Bosse',
+    Library: 'Bibliotheken', LLMAssisted: 'Mit KI-Hilfe', Joke: 'Spaß', Charm: 'Amulette', Optimization: 'Optimierung',
     Accessibility: 'Barrierefreiheit', Libraries: 'Bibliotheken', CustomTools: 'Eigene Werkzeuge', CustomCrests: 'Eigene Wappen',
     Expansion: 'Erweiterungen', Modpacks: 'Modpacks', Audio: 'Audio', Tools: 'Werkzeuge', Misc: 'Sonstiges',
   },
   sort: {downloads: 'Meiste Downloads', rating: 'Beste Bewertung', updated: 'Kürzlich aktualisiert', created: 'Neueste', name: 'Name'},
   explore: {
+    outsideTip: 'Liegt schon im Mod-Ordner, wurde aber nicht von Loomfly installiert. Installiere ihn hier, um ihn aktuell und in deinen Profilen zu halten.',
     title: 'Mods entdecken',
     searchPlaceholder: 'Nach Name, Autor oder Beschreibung suchen',
     refresh: 'Thunderstore-Liste aktualisieren',

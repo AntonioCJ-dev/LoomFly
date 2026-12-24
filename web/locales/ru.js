@@ -19,14 +19,16 @@ I18N.add('ru', {
     notFound: 'Игра не найдена', noLoader: 'Нет BepInEx', vanilla: 'Без модов · моды приостановлены',
     active: {one: 'Включён {count} мод', few: 'Включено {count} мода', many: 'Включено {count} модов', other: 'Включено {count} мода'},
   },
-  badge: {installed: 'Установлен', disabled: 'Отключён', deprecated: 'Устарел'},
+  badge: {installed: 'Установлен', disabled: 'Отключён', deprecated: 'Устарел', outside: 'Вне Loomfly'},
   cat: {
     Mods: 'Моды', Utility: 'Утилиты', Cosmetic: 'Косметика', AIGenerated: 'Создано ИИ', Boss: 'Боссы',
+    Library: 'Библиотеки', LLMAssisted: 'С помощью ИИ', Joke: 'Юмор', Charm: 'Амулеты', Optimization: 'Оптимизация',
     Accessibility: 'Доступность', Libraries: 'Библиотеки', CustomTools: 'Новые инструменты', CustomCrests: 'Новые гербы',
     Expansion: 'Дополнения', Modpacks: 'Сборки', Audio: 'Звук', Tools: 'Инструменты', Misc: 'Разное',
   },
   sort: {downloads: 'По загрузкам', rating: 'По рейтингу', updated: 'Недавно обновлённые', created: 'Новые', name: 'По названию'},
   explore: {
+    outsideTip: 'Уже лежит в папке модов, но установлен не через Loomfly. Установите его здесь, чтобы он обновлялся и попадал в профили.',
     title: 'Каталог модов',
     searchPlaceholder: 'Поиск по названию, автору или описанию',
     refresh: 'Обновить список Thunderstore',

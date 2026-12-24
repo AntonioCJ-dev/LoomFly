@@ -19,14 +19,16 @@ I18N.add('zh-CN', {
     notFound: '未找到游戏', noLoader: '缺少 BepInEx', vanilla: '原版 · 模组已暂停',
     active: {other: '已启用 {count} 个模组'},
   },
-  badge: {installed: '已安装', disabled: '已禁用', deprecated: '已弃用'},
+  badge: {installed: '已安装', disabled: '已禁用', deprecated: '已弃用', outside: 'Loomfly 之外'},
   cat: {
     Mods: '模组', Utility: '实用工具', Cosmetic: '外观', AIGenerated: 'AI 生成', Boss: '首领',
+    Library: '前置库', LLMAssisted: 'AI 辅助', Joke: '搞笑', Charm: '护符', Optimization: '优化',
     Accessibility: '辅助功能', Libraries: '前置库', CustomTools: '自定义道具', CustomCrests: '自定义纹章',
     Expansion: '扩展内容', Modpacks: '整合包', Audio: '音频', Tools: '工具', Misc: '其他',
   },
   sort: {downloads: '下载最多', rating: '评分最高', updated: '最近更新', created: '最新发布', name: '名称'},
   explore: {
+    outsideTip: '已在你的模组文件夹中，但不是由 Loomfly 安装的。在这里安装即可保持更新并纳入配置。',
     title: '浏览模组',
     searchPlaceholder: '按名称、作者或简介搜索',
     refresh: '刷新 Thunderstore 列表',

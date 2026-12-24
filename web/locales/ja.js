@@ -19,14 +19,16 @@ I18N.add('ja', {
     notFound: 'ゲームが見つかりません', noLoader: 'BepInEx が未インストール', vanilla: 'バニラ・MOD 停止中',
     active: {other: '{count} 個の MOD が有効'},
   },
-  badge: {installed: 'インストール済み', disabled: '無効', deprecated: '非推奨'},
+  badge: {installed: 'インストール済み', disabled: '無効', deprecated: '非推奨', outside: 'Loomfly 外'},
   cat: {
     Mods: 'MOD', Utility: 'ユーティリティ', Cosmetic: '見た目', AIGenerated: 'AI 生成', Boss: 'ボス',
+    Library: 'ライブラリ', LLMAssisted: 'AI 支援', Joke: 'ジョーク', Charm: 'チャーム', Optimization: '最適化',
     Accessibility: 'アクセシビリティ', Libraries: 'ライブラリ', CustomTools: 'カスタム道具', CustomCrests: 'カスタム紋章',
     Expansion: '拡張', Modpacks: 'MOD パック', Audio: 'オーディオ', Tools: 'ツール', Misc: 'その他',
   },
   sort: {downloads: 'ダウンロード数順', rating: '評価順', updated: '更新日順', created: '新着順', name: '名前順'},
   explore: {
+    outsideTip: 'すでに Mod フォルダーにありますが、Loomfly でインストールされたものではありません。ここでインストールすると、更新とプロファイルで管理できます。',
     title: 'MOD を探す',
     searchPlaceholder: '名前・作者・説明で検索',
     refresh: 'Thunderstore の一覧を更新',
