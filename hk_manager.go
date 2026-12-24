@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+	"unicode"
 )
 
 func (m *Manager) isHK() bool {
@@ -219,6 +220,14 @@ func (m *Manager) hkInstallModArchive(pkg *TSPackage, ver *TSVersion, zp string,
 	if modFolder == "" {
 		modFolder = displayName(pkg.FullName)
 	}
+	if prev := m.state.Mods[pkg.FullName]; prev != nil && len(prev.Files) > 0 {
+		// updates stay in the folder the mod already has
+		if parts := strings.Split(prev.Files[0], "/"); len(parts) >= 3 && strings.EqualFold(parts[0], "Mods") && !strings.EqualFold(parts[1], "Disabled") {
+			modFolder = parts[1]
+		}
+	} else {
+		modFolder = m.hkExistingFolder(modFolder)
+	}
 	old := m.state.Mods[pkg.FullName]
 	wasDisabled := false
 	if old != nil {
@@ -311,6 +320,33 @@ func (m *Manager) hkInstallModArchive(pkg *TSPackage, ver *TSVersion, zp string,
 		m.taskLog("%s", m.L("installedLog", pkg.Name, ver.VersionNumber))
 	}
 	return nil
+}
+
+// hkExistingFolder finds the folder of a mod that was put there by hand under a slightly different name
+// ("Arcade Knight" for "ArcadeKnight"), so installing takes it over instead of leaving two copies.
+func (m *Manager) hkExistingFolder(want string) string {
+	plain := func(s string) string {
+		return strings.Map(func(r rune) rune {
+			if unicode.IsLetter(r) || unicode.IsDigit(r) {
+				return unicode.ToLower(r)
+			}
+			return -1
+		}, s)
+	}
+	key := plain(want)
+	if key == "" {
+		return want
+	}
+	found := want
+	for _, name := range m.hkUnmanaged() {
+		if strings.EqualFold(name, want) {
+			return name
+		}
+		if fi, err := os.Stat(filepath.Join(hkModsDir(m.settings.GamePath), name)); err == nil && fi.IsDir() && plain(name) == key {
+			found = name
+		}
+	}
+	return found
 }
 
 func (m *Manager) hkUnmanaged() []string {

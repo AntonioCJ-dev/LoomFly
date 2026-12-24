@@ -862,8 +862,8 @@ function filteredCatalog() {
   return list;
 }
 // Mods put in the folder by hand (or by another manager) are named after it.
-const plain = s => s.toLowerCase().replace(/\.dll$/, '').replace(/[^\p{L}\p{N}]/gu, '');
-const isOutside = p => (S.st.unmanaged || []).some(u => [p.name, p.fullName].some(n => plain(n) === plain(u)));
+const plain = s => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+const isOutside = p => (S.st.unmanaged || []).some(u => isHK() ? plain(p.name) === plain(u) : u === p.fullName);
 function cardAction(p, rec, up) {
   if (!rec) return `${isOutside(p) ? `<span class="pill ghost" title="${esc(t('explore.outsideTip'))}">${ic('folder')}${esc(t('badge.outside'))}</span>` : ''}<button class="btn btn-secondary btn-sm" data-act="install" data-name="${esc(p.fullName)}">${ic('download')}${esc(t('common.install'))}</button>`;
   if (up) return `<button class="btn btn-primary btn-sm" data-act="install" data-name="${esc(p.fullName)}">${ic('arrowUp')}${esc(t('common.update'))}</button>`;
