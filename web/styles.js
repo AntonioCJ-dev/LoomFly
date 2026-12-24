@@ -188,7 +188,7 @@ const Deco = (() => {
     if (st === 'encaje') return enDefs(id) + [[16, 34, 5, false], [30, 30, 7.5, true], [44, 34, 5, false]].map(([x, y, q, big]) => `<circle cx="${x}" cy="${y}" r="${q}" fill="url(#${id}${big ? (t === 'silk' ? 'ros' : 'rosv') : (t === 'silk' ? 'rosred' : 'rosredv')})" stroke="${big ? (t === 'silk' ? '#b9967a' : '#4a3a46') : (t === 'silk' ? '#8c3138' : '#571e26')}" stroke-width=".7"/>`).join('') + `<path d="M8 30Q30 44 52 30" fill="none" stroke="${t === 'silk' ? '#a07e60' : '#6d5a66'}" stroke-width=".8"/>`;
     if (st === 'sangreazul') return t === 'void' ? butterfly(29, 33, .66, -18, .86) : rose(30, 30, 24, true);
     if (st === 'grimm') { const q = rng(9); return `<path d="${flameD(30, 50, 40, 12, 3, q)}" fill="${t === 'void' ? '#e01f3d' : '#c8102e'}"/><path d="${flameD(30, 50, 22, 6, 2, q)}" fill="${t === 'void' ? '#ff9a5a' : '#140b0d'}"/>`; }
-    if (st === 'eclipse') return t === 'void' ? `<circle cx="30" cy="30" r="20" fill="none" stroke="#b7a8ff" stroke-width="3" opacity=".45"/><circle cx="30" cy="30" r="15" fill="#000" stroke="#f4f0ff" stroke-width="1.4"/>` : `${[...Array(12)].map((_, i) => { const a = i * Math.PI / 6; return `<path d="M${f1(30 + Math.cos(a) * 15)} ${f1(30 + Math.sin(a) * 15)}L${f1(30 + Math.cos(a) * 26)} ${f1(30 + Math.sin(a) * 26)}" stroke="#d4af5f" stroke-width="2" stroke-linecap="round"/>`; }).join('')}<circle cx="30" cy="30" r="11" fill="#ffe9a8" stroke="#d4af5f" stroke-width="1.4"/>`;
+    if (st === 'eclipse') return tideMark(t);
     if (st === 'capullo') return cocoonMark(t);
     if (st === 'acero') return steelMark(t);
     if (st === 'flor') return (t === 'void' ? florDefs(id) : '') + flower(id, t, 30, 30, .26, 10);
@@ -490,32 +490,18 @@ const Deco = (() => {
     return s;
   }
 
-  /* ------------------------------------------------------------------ Eclipse: the sun and its shadow */
-  // Silk: a great radiant burst with long rays, halo rings and motes of light.
-  // Void: an eclipse — a black disc with a pale corona, its rays become reaching tendrils of void.
-  function eclipseBg(t, W, H) {
-    const r = rng(505), cx = W - 280, cy = 150;
-    let s = `<defs>${gradR('esp' + t, [[0, t === 'silk' ? '#fff1c2' : '#ffffff', .9], [1, '#fff', 0]])}${gradR('esun' + t, [[0, '#ffffff', 1], [.25, '#fff4cf', .95], [.55, '#ffd97a', .45], [1, '#ffd97a', 0]])}${gradR('ecor' + t, [[.55, '#000', 1], [.6, '#f4f0ff', .9], [.68, '#b7a8ff', .35], [1, '#000', 0]])}</defs>`;
-    if (t === 'silk') {
-      for (let i = 0; i < 28; i++) { const a = i / 28 * Math.PI * 2 + rr(-.04, .04, r), L = i % 2 ? rr(260, 380, r) : rr(420, 620, r); s += `<path d="M${cx} ${cy}L${f1(cx + Math.cos(a - .02) * L)} ${f1(cy + Math.sin(a - .02) * L)}L${f1(cx + Math.cos(a + .02) * L)} ${f1(cy + Math.sin(a + .02) * L)}Z" fill="#ffe9a8" opacity="${i % 2 ? .35 : .5}"/>`; }
-      s += `<circle cx="${cx}" cy="${cy}" r="240" fill="url(#esun${t})"/>`;
-      for (const R of [96, 130, 176]) s += ink([...Array(41)].map((_, i) => { const a = i / 40 * Math.PI * 2; return [cx + Math.cos(a) * R, cy + Math.sin(a) * R]; }), r, '#d4af5f', R === 130 ? 1.4 : .9, .7);
-      s += glints(r, W, H, 40, '#fff1c2', 'esp' + t);
-    } else {
-      for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2 + rr(-.1, .1, r), L = rr(220, 460, r), P = [];
-        for (let k = 0; k <= 8; k++) { const u = k / 8, ww = Math.sin(u * 7 + i) * 18 * u; P.push([cx + Math.cos(a) * (110 + L * u) + Math.cos(a + 1.57) * ww, cy + Math.sin(a) * (110 + L * u) + Math.sin(a + 1.57) * ww]); }
-        s += `<path d="${inkPath(P, r, 1.5)}" fill="none" stroke="#000" stroke-width="${f1(rr(10, 22, r))}" stroke-linecap="round"/><path d="${inkPath(P, r, 1)}" fill="none" stroke="#b7a8ff" stroke-width=".8" opacity=".35"/>`; }
-      s += `<circle cx="${cx}" cy="${cy}" r="200" fill="url(#ecor${t})"/><circle cx="${cx}" cy="${cy}" r="112" fill="#000" stroke="#f4f0ff" stroke-width="1.4"/>`;
-      s += glints(r, W, H, 26, '#ffffff', 'esp' + t);
-    }
-    return s;
-  }
-
   /* ------------------------------------------------------------------ Painted styles */
   // Their scenes are pictures (web/art/<name>-silk|void|preview.webp) instead of generated SVG.
   // Both themes stay in the page, stacked, so switching between them is instant.
-  const ART = {capullo: 'cocoon', acero: 'steel'};
+  const ART = {eclipse: 'tide', capullo: 'cocoon', acero: 'steel'};
   const artBg = st => ['silk', 'void'].map(t => `<img class="style-art ${t}" src="art/${ART[st]}-${t}.webp" alt="" draggable="false">`).join('');
+  // Eclipse: the tide of ink. In Silk it shrinks away from the light; in the Void it closes its grip on it.
+  function tideMark(t) {
+    const claw = (d, c) => `<path d="${d}" fill="${c}"/>`;
+    if (t === 'silk') return `<path d="M30 6L31.5 12M43 10L39.8 15.6M50 21L44 23.4M17 10L20.4 15.6M10 21L16 23.4M30 47L30.6 42.4M14 36L18.4 33.6M46 36L41.8 33.6" stroke="#b8740f" stroke-width="1.5" stroke-linecap="round"/><path d="M30 16.4C37.2 15.8 42 21 41.4 28C41 34.6 36 39.6 29.6 39.2C23 38.8 18.2 33.8 18.8 27.2C19.2 21 24 16.8 30 16.4Z" fill="#f3cd6c" stroke="#a8690c" stroke-width="1.4"/><path d="M24 24C26 21 30 20 33 21" fill="none" stroke="#fffbea" stroke-width="2" stroke-linecap="round"/>` + claw('M12 60C13 52 11 46 2 43C10 41 18 45 19 60Z', '#15121b') + claw('M42 60C42 51 47 44 58 43C52 47 49 52 50 60Z', '#15121b');
+    const grip = d => `<path d="${d}" fill="#0d0a12" stroke="#8a6a24" stroke-width="1.1" stroke-linejoin="round"/>`;
+    return `<circle cx="30" cy="30" r="16" fill="#edb23a"/><circle cx="29" cy="29" r="9.5" fill="#fff0bf"/>` + grip('M59 44C56 20 42 5 24 8C12 10 7 22 11 32C14 22 21 16 29 17C40 18 47 30 48 48Z') + grip('M3 56C6 42 17 35 30 36C38 36 44 32 46 25C51 35 45 44 34 45C24 45 17 49 14 58Z');
+  }
   // Steel: a snapped blade and its splinters.
   function steelMark(t) {
     const v = t === 'void', lit = v ? '#eaf4ff' : '#ffffff', mid = v ? '#3d4f62' : '#8d9aa4', dark = v ? '#10161e' : '#4e5c67', line = v ? '#c3ced8' : '#3a444d';
@@ -555,7 +541,7 @@ const Deco = (() => {
       return;
     }
     lastKey = key;
-    const BG = {flor: florBg, abismo: abismoBg, aguja: agujaBg, encaje: encajeBg, sangreazul: sangreBg, grimm: grimmBg, eclipse: eclipseBg};
+    const BG = {flor: florBg, abismo: abismoBg, aguja: agujaBg, encaje: encajeBg, sangreazul: sangreBg, grimm: grimmBg};
     if (bg && ART[st]) bg.innerHTML = artBg(st);
     else if (bg) bg.innerHTML = `<svg viewBox="0 0 ${REF_W} ${REF_H}" preserveAspectRatio="xMaxYMin slice">${BG[st](t, REF_W, REF_H)}</svg>`;
     // Corsair/Silk: the ship sails on waves drawn by the ambient canvas, so it lives on its own
@@ -578,9 +564,9 @@ const Deco = (() => {
   const previewSrc = st => ART[st] ? `art/${ART[st]}-preview.webp` : '';
   // Small preview for the style picker: left half Void, right half Silk.
   function preview(st) {
-    const BG = {aguja: agujaBg, encaje: encajeBg, sangreazul: sangreBg, grimm: grimmBg, eclipse: eclipseBg};
+    const BG = {aguja: agujaBg, encaje: encajeBg, sangreazul: sangreBg, grimm: grimmBg};
     if (BG[st]) {
-      const half = (t, x) => `<svg x="${x}" width="160" height="100" viewBox="${1200 - 680} 0 640 400" preserveAspectRatio="xMidYMid slice"><rect x="0" y="0" width="1200" height="800" fill="${{aguja: ['#060608', '#f7f1e8'], encaje: ['#0b070b', '#fbf6f5'], sangreazul: ['#020812', '#f1ede6'], grimm: ['#0b0405', '#f7efe6'], eclipse: ['#030304', '#fbf7ec']}[st][t === 'void' ? 0 : 1]}"/>${BG[st](t, 1200, 800).replace(/filter="url\([^)]+\)"/g, '').replace(/id="(\w+)"/g, 'id="pv$1"').replace(/url\(#(\w+)\)/g, 'url(#pv$1)')}</svg>`;
+      const half = (t, x) => `<svg x="${x}" width="160" height="100" viewBox="${1200 - 680} 0 640 400" preserveAspectRatio="xMidYMid slice"><rect x="0" y="0" width="1200" height="800" fill="${{aguja: ['#060608', '#f7f1e8'], encaje: ['#0b070b', '#fbf6f5'], sangreazul: ['#020812', '#f1ede6'], grimm: ['#0b0405', '#f7efe6']}[st][t === 'void' ? 0 : 1]}"/>${BG[st](t, 1200, 800).replace(/filter="url\([^)]+\)"/g, '').replace(/id="(\w+)"/g, 'id="pv$1"').replace(/url\(#(\w+)\)/g, 'url(#pv$1)')}</svg>`;
       return `<svg viewBox="0 0 320 100" aria-hidden="true">${half('void', 0)}${half('silk', 160)}<line x1="160" y1="0" x2="160" y2="100" stroke="${RED}" stroke-width="2"/></svg>`;
     }
     const half = (t, x) => `<svg x="${x}" width="160" height="100" viewBox="${st === 'flor' ? '240 20 320 200' : '300 20 320 200'}" preserveAspectRatio="xMidYMid slice"><rect x="0" y="0" width="700" height="300" fill="${t === 'void' ? '#0b0a10' : '#f8f2e8'}"/>${st === 'flor' ? florHero(t, 'pv' + st + t) : abismoHero(t, 'pv' + st + t)}</svg>`;
