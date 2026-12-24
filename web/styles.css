@@ -133,10 +133,10 @@
 [data-style=sangreazul] .card,[data-style=sangreazul] .feat{border-radius:8px}
 
 /* ---------------------------------------------------------------- boxless hero for the new styles */
-:is([data-style=flor],[data-style=aguja],[data-style=encaje],[data-style=sangreazul],[data-style=grimm],[data-style=eclipse]) .hero{background:transparent!important;border-color:transparent;box-shadow:none;min-height:250px}
-:is([data-style=flor],[data-style=aguja],[data-style=encaje],[data-style=sangreazul],[data-style=grimm],[data-style=eclipse]) .hero::after{display:none}
-:is([data-style=aguja],[data-style=encaje],[data-style=sangreazul],[data-style=grimm],[data-style=eclipse]) .hero-art{display:none}
-:is([data-style=flor],[data-style=aguja],[data-style=encaje],[data-style=sangreazul],[data-style=grimm],[data-style=eclipse]) .hero-text{padding-left:4px}
+:is([data-style=flor],[data-style=aguja],[data-style=encaje],[data-style=sangreazul],[data-style=grimm],[data-style=eclipse],[data-style=capullo]) .hero{background:transparent!important;border-color:transparent;box-shadow:none;min-height:250px}
+:is([data-style=flor],[data-style=aguja],[data-style=encaje],[data-style=sangreazul],[data-style=grimm],[data-style=eclipse],[data-style=capullo]) .hero::after{display:none}
+:is([data-style=aguja],[data-style=encaje],[data-style=sangreazul],[data-style=grimm],[data-style=eclipse],[data-style=capullo]) .hero-art{display:none}
+:is([data-style=flor],[data-style=aguja],[data-style=encaje],[data-style=sangreazul],[data-style=grimm],[data-style=eclipse],[data-style=capullo]) .hero-text{padding-left:4px}
 :is([data-style=aguja],[data-style=encaje]) .hero h1::after{width:44px;height:2px;margin-top:14px}
 [data-style=sangreazul] .hero h1::after{background:repeating-linear-gradient(60deg,var(--rope1) 0 3px,var(--rope2) 3px 6px);height:4px;box-shadow:none}
 /* ornaments for the new styles */
@@ -146,7 +146,7 @@
 /* the big scenes of the new styles sit behind the Browse header; on other pages they step back */
 #decoBg{opacity:var(--deco-op,1);transition:opacity .4s}
 .hero-art{opacity:var(--deco-op,1)}
-:is([data-style=aguja],[data-style=encaje],[data-style=sangreazul],[data-style=grimm],[data-style=eclipse]):not([data-page=explore]) #decoBg{opacity:.32}
+:is([data-style=aguja],[data-style=encaje],[data-style=sangreazul],[data-style=grimm],[data-style=eclipse],[data-style=capullo]):not([data-page=explore]) #decoBg{opacity:.32}
 /* Corsair/Silk: the floating ship layer (rocked by the ambient canvas) and its calm-mode fallback */
 .ship-layer{position:absolute;z-index:0;pointer-events:none}
 html:not(.calm) .static-sea{display:none}
@@ -211,6 +211,28 @@ html:not([data-page=explore]) .ship-layer{display:none}
 [data-style=eclipse] .hero h1::after{width:40px;height:2px;background:#d4af5f}
 [data-style=eclipse][data-theme=void] .hero h1::after{background:#f4f0ff}
 [data-style=eclipse] .side-bloom{width:40px;height:40px;left:160px;bottom:244px}
+
+/* ---------------------------------------------------------------- COCOON (an egg of silk in Silk, an egg of void in the Void) */
+[data-style=capullo][data-theme=silk]{--bg:#eef0ee;--bg-2:#e6eae9;--surface:rgba(255,255,253,.86);--surface-solid:#fffffd;--raised:#fff;--hover:#edf1f0;--active:#e1e8e7;--line:rgba(40,70,80,.12);--line-2:rgba(40,70,80,.22);--text:#1b272c;--text-2:#52636a;--text-3:#84939a}
+[data-style=capullo][data-theme=void]{--bg:#070914;--bg-2:#060811;--surface:rgba(15,19,38,.82);--surface-solid:#0f1326;--raised:#151a32;--hover:#1a203c;--active:#212949;--line:rgba(160,180,255,.10);--line-2:rgba(160,180,255,.18);--text:#eef1ff;--text-2:#a0a9cc;--text-3:#6a739a}
+[data-style=capullo][data-theme=silk] .sidebar{background-image:linear-gradient(180deg,#e9edec,#e2e7e6)}
+[data-style=capullo][data-theme=void] .sidebar{background-image:linear-gradient(180deg,#080a17,#05060d 75%)}
+[data-style=capullo][data-theme=void] body::before{background:radial-gradient(45% 40% at 80% 25%,rgba(80,105,210,.14),transparent 70%)}
+[data-style=capullo][data-theme=silk] body::before{background:radial-gradient(60% 50% at 80% 0%,rgba(150,185,196,.22),transparent 70%)}
+/* the painting keeps its size on big screens, so the egg always hangs above the cards */
+.cocoon-art{position:absolute;top:0;right:0;height:clamp(720px,100vh,920px);width:auto;max-width:none;aspect-ratio:1028/800;opacity:0;visibility:hidden}
+@media (max-width:1000px){.cocoon-art{height:640px;right:-170px}}
+[data-theme=silk] .cocoon-art.silk,[data-theme=void] .cocoon-art.void{opacity:1;visibility:visible}
+[data-style=capullo] .btn:not(.btn-icon):not(.btn-play),[data-style=capullo] .seg,[data-style=capullo] .search{border-radius:12px}
+[data-style=capullo] .seg button{border-radius:9px}
+[data-style=capullo] .btn-play{border-radius:14px}
+[data-style=capullo] .switch{width:44px;height:24px;border-radius:999px;background:var(--surface-solid)}
+[data-style=capullo] .switch::after{top:0;left:0;width:22px;height:22px;border-radius:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-13 -13 26 26'%3E%3Cellipse rx='9.6' ry='11.6' fill='%23ffffff' stroke='%23a9b7bb' stroke-width='1.2'/%3E%3Cpath d='M-8.4 -5Q0 -1.6 8 -6M-9.4 -.4Q0 3.4 9.4 -1.4M-8.6 4.6Q0 8 8.6 3.6' fill='none' stroke='%23cdd6d8' stroke-width='1.1' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat}
+[data-style=capullo][data-theme=void] .switch::after{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-13 -13 26 26'%3E%3Cellipse rx='9.6' ry='11.6' fill='%23141930' stroke='%234a558a' stroke-width='1.2'/%3E%3Cpath d='M-8.4 -5Q0 -1.6 8 -6M-9.4 -.4Q0 3.4 9.4 -1.4M-8.6 4.6Q0 8 8.6 3.6' fill='none' stroke='%23333c66' stroke-width='1.1' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat}
+[data-style=capullo] .switch:checked::after{transform:translateX(20px);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-13 -13 26 26'%3E%3Cellipse rx='9.6' ry='11.6' fill='%23fffdf8' stroke='%233a6170' stroke-width='1.2'/%3E%3Cpath d='M-8.4 -5Q0 -1.6 8 -6M-9.4 -.4Q0 3.4 9.4 -1.4M-8.6 4.6Q0 8 8.6 3.6' fill='none' stroke='%237d99a3' stroke-width='1.1' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat}
+[data-style=capullo][data-theme=void] .switch:checked::after{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-13 -13 26 26'%3E%3Cellipse rx='9.6' ry='11.6' fill='%2305060d' stroke='%23c3cef8' stroke-width='1.2'/%3E%3Cpath d='M-8.4 -5Q0 -1.6 8 -6M-9.4 -.4Q0 3.4 9.4 -1.4M-8.6 4.6Q0 8 8.6 3.6' fill='none' stroke='%238193e6' stroke-width='1.1' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat}
+[data-style=capullo] .hero h1::after{width:64px;height:5px;background:linear-gradient(var(--t-c),var(--t-c)) 0 0/100% 1px no-repeat,linear-gradient(var(--t-c),var(--t-c)) 0 50%/78% 1px no-repeat,linear-gradient(var(--t-c),var(--t-c)) 0 100%/52% 1px no-repeat}
+[data-style=capullo] .side-bloom{width:42px;height:42px;left:158px;bottom:242px}
 
 /* =====================================================================
    Loomfly 2.0: Bind global --hornet accent & button colors to active style

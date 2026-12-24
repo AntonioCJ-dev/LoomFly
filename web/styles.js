@@ -2,7 +2,7 @@
    one for the Silk theme and one for the Void theme; Hornet red is the thread shared by all.
    Output is static SVG regenerated only when the style or theme changes. */
 const Deco = (() => {
-  const STYLES = ['flor', 'abismo', 'aguja', 'encaje', 'sangreazul', 'grimm', 'eclipse'];
+  const STYLES = ['flor', 'abismo', 'aguja', 'encaje', 'sangreazul', 'grimm', 'eclipse', 'capullo'];
   const DEFAULT = 'aguja';
   const RED = '#b3142f', RED_DEEP = '#8d0f25', RED_HI = '#e0435c';
 
@@ -189,6 +189,7 @@ const Deco = (() => {
     if (st === 'sangreazul') return t === 'void' ? saDefs(id) + lifeblood(id, 30, 30, 15, .95, rng(4)) : helm(30, 30, 14, '#6b4a26', '#b8893b');
     if (st === 'grimm') { const q = rng(9); return `<path d="${flameD(30, 50, 40, 12, 3, q)}" fill="${t === 'void' ? '#e01f3d' : '#c8102e'}"/><path d="${flameD(30, 50, 22, 6, 2, q)}" fill="${t === 'void' ? '#ff9a5a' : '#140b0d'}"/>`; }
     if (st === 'eclipse') return t === 'void' ? `<circle cx="30" cy="30" r="20" fill="none" stroke="#b7a8ff" stroke-width="3" opacity=".45"/><circle cx="30" cy="30" r="15" fill="#000" stroke="#f4f0ff" stroke-width="1.4"/>` : `${[...Array(12)].map((_, i) => { const a = i * Math.PI / 6; return `<path d="M${f1(30 + Math.cos(a) * 15)} ${f1(30 + Math.sin(a) * 15)}L${f1(30 + Math.cos(a) * 26)} ${f1(30 + Math.sin(a) * 26)}" stroke="#d4af5f" stroke-width="2" stroke-linecap="round"/>`; }).join('')}<circle cx="30" cy="30" r="11" fill="#ffe9a8" stroke="#d4af5f" stroke-width="1.4"/>`;
+    if (st === 'capullo') return cocoonMark(t);
     if (st === 'flor') return (t === 'void' ? florDefs(id) : '') + flower(id, t, 30, 30, .26, 10);
     return t === 'void'
       ? `<ellipse cx="30" cy="30" rx="24" ry="19" fill="#000" stroke="rgba(185,155,255,.45)"/><path d="M15 31Q22 23 28 31 22 35 15 31ZM32 31Q38 23 45 31 38 35 32 31Z" fill="#fff"/>`
@@ -564,6 +565,14 @@ const Deco = (() => {
     return s;
   }
 
+  /* ------------------------------------------------------------------ Cocoon: an egg of silk, an egg of void */
+  // The two scenes are paintings (web/art). Both stay in the page, stacked, so switching theme is instant.
+  const cocoonBg = () => ['silk', 'void'].map(t => `<img class="cocoon-art ${t}" src="art/cocoon-${t}.webp" alt="" draggable="false">`).join('');
+  function cocoonMark(t) {
+    const v = t === 'void', line = v ? '#a9b8fb' : '#6c8792';
+    return `<path d="M30 13V2M13 33Q6 38 1 33M47 33Q54 38 59 32" fill="none" stroke="${line}" stroke-width="1.6" stroke-linecap="round"/><ellipse cx="30" cy="32" rx="17" ry="19.5" fill="${v ? '#080a16' : '#fffdf8'}" stroke="${line}" stroke-width="1.5"/><path d="M15.5 23Q30 28 44 21M13.4 30Q30 36 46.6 28M14 37Q30 43 46 35M18.5 44.5Q31 48 42.5 42.5" fill="none" stroke="${line}" stroke-width="1.2" stroke-linecap="round" opacity=".8"/>`;
+  }
+
   /* ------------------------------------------------------------------ public */
   const cur = () => STYLES.includes(document.documentElement.dataset.style) ? document.documentElement.dataset.style : DEFAULT;
   let lastKey = '', shipAnchor = null, keepSea = false;
@@ -583,14 +592,16 @@ const Deco = (() => {
   function render(force) {
     const root = document.documentElement, st = cur(), t = root.dataset.theme === 'silk' ? 'silk' : 'void';
     const bg = document.getElementById('decoBg'), hero = document.getElementById('heroArt');
-    const key = st + t;
+    const key = st === 'capullo' ? st : st + t;
+    if (st === 'capullo' && key === lastKey && bg && bg.querySelector('.cocoon-art')) { decorateChrome(st, t); return; }
     if (!force && key === lastKey) {
       layoutShip(bg);
       return;
     }
     lastKey = key;
     const BG = {flor: florBg, abismo: abismoBg, aguja: agujaBg, encaje: encajeBg, sangreazul: sangreBg, grimm: grimmBg, eclipse: eclipseBg};
-    if (bg) bg.innerHTML = `<svg viewBox="0 0 ${REF_W} ${REF_H}" preserveAspectRatio="xMaxYMin slice">${BG[st](t, REF_W, REF_H)}</svg>`;
+    if (bg && st === 'capullo') bg.innerHTML = cocoonBg();
+    else if (bg) bg.innerHTML = `<svg viewBox="0 0 ${REF_W} ${REF_H}" preserveAspectRatio="xMaxYMin slice">${BG[st](t, REF_W, REF_H)}</svg>`;
     // Corsair/Silk: the ship sails on waves drawn by the ambient canvas, so it lives on its own
     // composited layer that the canvas can rock every frame without repainting the background.
     const kept = keepSea && shipAnchor ? shipAnchor : null;
@@ -607,6 +618,8 @@ const Deco = (() => {
     if (hero) hero.innerHTML = st === 'flor' ? florHero(t) : '';
     decorateChrome(st, t);
   }
+  // Styles whose preview is a ready-made picture instead of generated SVG.
+  const previewSrc = st => st === 'capullo' ? 'art/cocoon-preview.webp' : '';
   // Small preview for the style picker: left half Void, right half Silk.
   function preview(st) {
     const BG = {aguja: agujaBg, encaje: encajeBg, sangreazul: sangreBg, grimm: grimmBg, eclipse: eclipseBg};
@@ -641,5 +654,5 @@ const Deco = (() => {
     clearTimeout(stRt);
     stRt = setTimeout(() => layoutShip(document.getElementById('decoBg'), true), 180);
   });
-  return {STYLES, DEFAULT, render, preview, set, current: cur, ship: () => shipAnchor, keepSea(v) { keepSea = v; }};
+  return {STYLES, DEFAULT, render, preview, previewSrc, set, current: cur, ship: () => shipAnchor, keepSea(v) { keepSea = v; }};
 })();

@@ -355,10 +355,16 @@ function applyStyle(st) {
   Ambient.setMode(document.documentElement.dataset.theme);
   $$('#stylePick [data-style-set]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.styleSet === Deco.current())));
 }
-const STYLE_TEXT = {flor: ['style.flor'], abismo: ['style.abismo'], aguja: ['style.aguja'], encaje: ['style.encaje'], sangreazul: ['style.sangreazul'], grimm: ['style.grimm'], eclipse: ['style.eclipse']};
+const STYLE_TEXT = {flor: ['style.flor'], abismo: ['style.abismo'], aguja: ['style.aguja'], encaje: ['style.encaje'], sangreazul: ['style.sangreazul'], grimm: ['style.grimm'], eclipse: ['style.eclipse'], capullo: ['style.capullo']};
 const _stylePreviewCache = new Map();
 function buildStylePreviewImg(st) {
   if (_stylePreviewCache.has(st)) return _stylePreviewCache.get(st);
+  const pic = Deco.previewSrc(st);
+  if (pic) {
+    const img = Object.assign(document.createElement('img'), {alt: '', width: 320, height: 100, decoding: 'async', src: pic});
+    _stylePreviewCache.set(st, img);
+    return img;
+  }
   let raw = Deco.preview(st);
   if (!/xmlns=/.test(raw)) raw = raw.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ');
   const uri = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(raw);

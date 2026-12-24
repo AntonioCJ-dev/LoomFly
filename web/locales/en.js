@@ -7,7 +7,7 @@ I18N.add('en', {
   },
   time: {justNow: 'just now'},
   theme: {label: 'Theme', silk: 'Silk', void: 'Void', silkTip: 'Silk theme (light)', voidTip: 'Void theme (dark)'},
-  style: {flor: 'Flower', abismo: 'Abyss', aguja: 'Needle', encaje: 'Rosary', sangreazul: 'Seafarer', grimm: 'Nightmare', eclipse: 'Eclipse'},
+  style: {flor: 'Flower', abismo: 'Abyss', aguja: 'Needle', encaje: 'Rosary', sangreazul: 'Seafarer', grimm: 'Nightmare', eclipse: 'Eclipse', capullo: 'Cocoon'},
   nav: {label: 'Sections', explore: 'Browse', installed: 'Installed', updates: 'Updates', profiles: 'Profiles', config: 'Mod settings', logs: 'Logs', settings: 'Settings'},
   mode: {
     label: 'Game mode', modded: 'Modded', vanilla: 'Vanilla',

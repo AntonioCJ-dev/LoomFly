@@ -218,6 +218,7 @@ func splashColor(theme, style string) uint32 {
 		"sangreazul": {0x020812, 0xf1ede6},
 		"grimm":      {0x0b0405, 0xf7efe6},
 		"eclipse":    {0x030304, 0xfbf7ec},
+		"capullo":    {0x070914, 0xeef0ee},
 	}
 	c, ok := bg[style]
 	if !ok {

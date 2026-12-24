@@ -7,7 +7,7 @@ I18N.add('ru', {
   },
   time: {justNow: 'только что'},
   theme: {label: 'Тема', silk: 'Шёлк', void: 'Пустота', silkTip: 'Тема «Шёлк» (светлая)', voidTip: 'Тема «Пустота» (тёмная)'},
-  style: {flor: 'Цветок', abismo: 'Бездна', aguja: 'Игла', encaje: 'Чётки', sangreazul: 'Мореплаватель', grimm: 'Кошмар', eclipse: 'Затмение'},
+  style: {flor: 'Цветок', abismo: 'Бездна', aguja: 'Игла', encaje: 'Чётки', sangreazul: 'Мореплаватель', grimm: 'Кошмар', eclipse: 'Затмение', capullo: 'Кокон'},
   nav: {label: 'Разделы', explore: 'Каталог', installed: 'Установленные', updates: 'Обновления', profiles: 'Профили', config: 'Настройки модов', logs: 'Журналы', settings: 'Настройки'},
   mode: {
     label: 'Режим игры', modded: 'С модами', vanilla: 'Без модов',
