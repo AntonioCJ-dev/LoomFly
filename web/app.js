@@ -147,7 +147,8 @@ const Ambient = (() => {
         ctx.fill();
       }
     } else {
-      if (!(sea && document.documentElement.dataset.page === 'explore' && Deco.ship())) for (const th of threads) {
+      const noThreads = document.documentElement.dataset.style === 'acero' || (sea && document.documentElement.dataset.page === 'explore' && Deco.ship());
+      if (!noThreads) for (const th of threads) {
         ctx.beginPath();
         for (let x = -20; x <= w + 20; x += 18) {
           const y = th.y0 + Math.sin(x / w * Math.PI * 2 * th.f + t * th.sp + th.ph) * th.amp + Math.sin(x / 140 + t * .4) * 4;
@@ -322,7 +323,8 @@ async function switchStyle(next, origin) {
 // Circular reveal of the new look from the control that was clicked (View Transitions + fx canvas).
 async function reveal(apply, origin, fxTheme) {
   const root = document.documentElement;
-  if (!document.startViewTransition || reducedMotion()) { apply(); return; }
+  // Capturing the page while the window is still changing size can bring the renderer down: switch at once then.
+  if (!document.startViewTransition || reducedMotion() || root.classList.contains('resizing')) { apply(); return; }
   themeBusy = true;
   const r = origin?.getBoundingClientRect();
   const x = r ? r.left + r.width / 2 : innerWidth / 2, y = r ? r.top + r.height / 2 : 0;
@@ -355,7 +357,7 @@ function applyStyle(st) {
   Ambient.setMode(document.documentElement.dataset.theme);
   $$('#stylePick [data-style-set]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.styleSet === Deco.current())));
 }
-const STYLE_TEXT = {flor: ['style.flor'], abismo: ['style.abismo'], aguja: ['style.aguja'], encaje: ['style.encaje'], sangreazul: ['style.sangreazul'], grimm: ['style.grimm'], eclipse: ['style.eclipse'], capullo: ['style.capullo']};
+const STYLE_TEXT = {flor: ['style.flor'], abismo: ['style.abismo'], aguja: ['style.aguja'], encaje: ['style.encaje'], sangreazul: ['style.sangreazul'], grimm: ['style.grimm'], eclipse: ['style.eclipse'], capullo: ['style.capullo'], acero: ['style.acero']};
 const _stylePreviewCache = new Map();
 function buildStylePreviewImg(st) {
   if (_stylePreviewCache.has(st)) return _stylePreviewCache.get(st);

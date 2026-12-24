@@ -31,7 +31,7 @@
 - **Vanilla mode**: launch the original game without uninstalling anything.
 - **Mod settings editor** for `.cfg` and `.json` settings, with switches, dropdowns and sliders (or plain text). A backup is written before saving.
 - **Logs**: live loader and Unity logs with warning/error filters.
-- **Two themes, eight styles**: *Silk* (light) and *Void* (dark), each drawn in one of eight styles — *Flower* (default), *Abyss*, *Needle*, *Lace*, *Corsair*, *Grimm*, *Eclipse* and *Cocoon* — with their own decoration, controls and scrollbars, and an animated transition. Ambient effects can be turned off for slower PCs.
+- **Two themes, nine styles**: *Silk* (light) and *Void* (dark), each drawn in one of nine styles — *Flower* (default), *Abyss*, *Needle*, *Lace*, *Corsair*, *Grimm*, *Eclipse*, *Cocoon* and *Steel Soul* — with their own decoration, controls and scrollbars, and an animated transition. Ambient effects can be turned off for slower PCs.
 - **10 languages**: English, Spanish, French, German, Italian, Brazilian Portuguese, Russian, Japanese, Korean and Simplified Chinese — the languages Silksong itself ships in.
 - **Windows, macOS and Linux**, with the Steam, GOG and Xbox versions of the games, plus Proton, Heroic and Lutris on Linux.
 - **Any screen**: from 640×400 windows to 4K and 21:9 / 32:9 ultrawide monitors. Window size and position are remembered.

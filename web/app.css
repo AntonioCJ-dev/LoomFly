@@ -877,6 +877,8 @@ html.scrolling body::before,html.scrolling body::after{animation-play-state:paus
 
 [data-style=capullo]{--toast-accent:#7d8fe0;--toast-accent-hi:#a9b8fb;--toast-accent-soft:rgba(125,143,224,.18)}
 [data-theme=silk][data-style=capullo]{--toast-accent:#3f6675;--toast-accent-hi:#4f7b8b;--toast-accent-soft:rgba(63,102,117,.12)}
+[data-style=acero]{--toast-accent:#8f9eac;--toast-accent-hi:#dbe5ee;--toast-accent-soft:rgba(143,158,172,.18)}
+[data-theme=silk][data-style=acero]{--toast-accent:#46525c;--toast-accent-hi:#5d6a75;--toast-accent-soft:rgba(70,82,92,.12)}
 [data-theme=silk][data-style=encaje]{--toast-accent:#8f7656;--toast-accent-hi:#6f593f;--toast-accent-soft:rgba(143,118,86,.13)}
 [data-theme=silk][data-style=eclipse]{--toast-accent:#b06808;--toast-accent-hi:#c97c12;--toast-accent-soft:rgba(176,104,8,.12)}
 [data-theme=silk][data-style=abismo]{--toast-accent:#4b2b8e;--toast-accent-hi:#643fb3;--toast-accent-soft:rgba(75,43,142,.12)}
@@ -1027,6 +1029,10 @@ html.scrolling body::before,html.scrolling body::after{animation-play-state:paus
 /* 8. Crisálida (capullo) — Azul petróleo en Seda, lavanda fría en Vacío */
 [data-theme=void][data-style=capullo]{--t-c:#8193e6;--t-hi:#a9b8fb;--t-soft:rgba(129,147,230,.18);--t-btn-fg:#090c1a}
 [data-theme=silk][data-style=capullo]{--t-c:#3a6170;--t-hi:#4a7584;--t-soft:rgba(58,97,112,.13);--t-btn-fg:#ffffff}
+
+/* 9. Alma de acero (acero) — Acero oscuro en Seda, plata en Vacío */
+[data-theme=void][data-style=acero]{--t-c:#b2c0cd;--t-hi:#eaf1f7;--t-soft:rgba(178,192,205,.16);--t-btn-fg:#0a1017}
+[data-theme=silk][data-style=acero]{--t-c:#38434d;--t-hi:#56636f;--t-soft:rgba(56,67,77,.12);--t-btn-fg:#ffffff}
 
 /* Keep toast tokens synced with the final refined palette (no custom-property cycles) */
 .toast.crest.vanilla{--t-c:#6e6879;--t-hi:#9c96a8;--t-soft:rgba(120,115,130,.15)}
@@ -1356,9 +1362,9 @@ html.refit-in :is(.sidebar,main){animation:refitIn .22s ease-out both;animation-
    Void (or Eclipse's sun) glows get a soft halo drawn inside the bar's own track. */
 ::-webkit-scrollbar-thumb{background-color:var(--sb,var(--text-3))}
 .sidebar::-webkit-scrollbar,.cs-pop::-webkit-scrollbar{width:8px}
-:is([data-style=abismo][data-theme=void],[data-style=aguja][data-theme=void],[data-style=sangreazul][data-theme=void],[data-style=grimm][data-theme=void],[data-style=eclipse],[data-style=capullo][data-theme=void]) ::-webkit-scrollbar-thumb{border:0;background-clip:border-box;background-color:transparent;
+:is([data-style=abismo][data-theme=void],[data-style=aguja][data-theme=void],[data-style=sangreazul][data-theme=void],[data-style=grimm][data-theme=void],[data-style=eclipse],[data-style=capullo][data-theme=void],[data-style=acero][data-theme=void]) ::-webkit-scrollbar-thumb{border:0;background-clip:border-box;background-color:transparent;
   background-image:linear-gradient(90deg,transparent 4%,var(--sb-glow) 24%,var(--sb) 40%,var(--sb) 60%,var(--sb-glow) 76%,transparent 96%)}
-:is([data-style=abismo][data-theme=void],[data-style=aguja][data-theme=void],[data-style=sangreazul][data-theme=void],[data-style=grimm][data-theme=void],[data-style=eclipse],[data-style=capullo][data-theme=void]) ::-webkit-scrollbar-thumb:horizontal{background-image:linear-gradient(0deg,transparent 4%,var(--sb-glow) 24%,var(--sb) 40%,var(--sb) 60%,var(--sb-glow) 76%,transparent 96%)}
+:is([data-style=abismo][data-theme=void],[data-style=aguja][data-theme=void],[data-style=sangreazul][data-theme=void],[data-style=grimm][data-theme=void],[data-style=eclipse],[data-style=capullo][data-theme=void],[data-style=acero][data-theme=void]) ::-webkit-scrollbar-thumb:horizontal{background-image:linear-gradient(0deg,transparent 4%,var(--sb-glow) 24%,var(--sb) 40%,var(--sb) 60%,var(--sb-glow) 76%,transparent 96%)}
 [data-style=flor][data-theme=silk]{--sb:#1c1a1e}[data-style=flor][data-theme=void]{--sb:#ffffff}
 [data-style=abismo][data-theme=silk]{--sb:#5b3fa6}[data-style=abismo][data-theme=void]{--sb:#b99bff;--sb-glow:rgba(138,100,224,.65)}
 [data-style=aguja][data-theme=silk]{--sb:#2a1418}[data-style=aguja][data-theme=void]{--sb:#f4f1ea;--sb-glow:rgba(244,241,234,.35)}
@@ -1367,6 +1373,7 @@ html.refit-in :is(.sidebar,main){animation:refitIn .22s ease-out both;animation-
 [data-style=grimm][data-theme=silk]{--sb:#c8102e}[data-style=grimm][data-theme=void]{--sb:#ff3a4f;--sb-glow:rgba(224,33,58,.65)}
 [data-style=eclipse][data-theme=silk]{--sb:#c9971c;--sb-glow:rgba(212,175,95,.45)}[data-style=eclipse][data-theme=void]{--sb:#f4f0ff;--sb-glow:rgba(183,168,255,.6)}
 [data-style=capullo][data-theme=silk]{--sb:#3a6170}[data-style=capullo][data-theme=void]{--sb:#a9b8fb;--sb-glow:rgba(110,132,230,.6)}
+[data-style=acero][data-theme=silk]{--sb:#56636f}[data-style=acero][data-theme=void]{--sb:#e6eef5;--sb-glow:rgba(150,180,210,.45)}
 
 /* in-app folder browser (macOS/Linux) */
 .fp-overlay{position:fixed;inset:0;z-index:300;display:grid;place-items:center;background:rgba(0,0,0,.45);padding:20px}

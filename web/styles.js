@@ -2,7 +2,7 @@
    one for the Silk theme and one for the Void theme; Hornet red is the thread shared by all.
    Output is static SVG regenerated only when the style or theme changes. */
 const Deco = (() => {
-  const STYLES = ['flor', 'abismo', 'aguja', 'encaje', 'sangreazul', 'grimm', 'eclipse', 'capullo'];
+  const STYLES = ['flor', 'abismo', 'aguja', 'encaje', 'sangreazul', 'grimm', 'eclipse', 'capullo', 'acero'];
   const DEFAULT = 'aguja';
   const RED = '#b3142f', RED_DEEP = '#8d0f25', RED_HI = '#e0435c';
 
@@ -190,6 +190,7 @@ const Deco = (() => {
     if (st === 'grimm') { const q = rng(9); return `<path d="${flameD(30, 50, 40, 12, 3, q)}" fill="${t === 'void' ? '#e01f3d' : '#c8102e'}"/><path d="${flameD(30, 50, 22, 6, 2, q)}" fill="${t === 'void' ? '#ff9a5a' : '#140b0d'}"/>`; }
     if (st === 'eclipse') return t === 'void' ? `<circle cx="30" cy="30" r="20" fill="none" stroke="#b7a8ff" stroke-width="3" opacity=".45"/><circle cx="30" cy="30" r="15" fill="#000" stroke="#f4f0ff" stroke-width="1.4"/>` : `${[...Array(12)].map((_, i) => { const a = i * Math.PI / 6; return `<path d="M${f1(30 + Math.cos(a) * 15)} ${f1(30 + Math.sin(a) * 15)}L${f1(30 + Math.cos(a) * 26)} ${f1(30 + Math.sin(a) * 26)}" stroke="#d4af5f" stroke-width="2" stroke-linecap="round"/>`; }).join('')}<circle cx="30" cy="30" r="11" fill="#ffe9a8" stroke="#d4af5f" stroke-width="1.4"/>`;
     if (st === 'capullo') return cocoonMark(t);
+    if (st === 'acero') return steelMark(t);
     if (st === 'flor') return (t === 'void' ? florDefs(id) : '') + flower(id, t, 30, 30, .26, 10);
     return t === 'void'
       ? `<ellipse cx="30" cy="30" rx="24" ry="19" fill="#000" stroke="rgba(185,155,255,.45)"/><path d="M15 31Q22 23 28 31 22 35 15 31ZM32 31Q38 23 45 31 38 35 32 31Z" fill="#fff"/>`
@@ -565,9 +566,17 @@ const Deco = (() => {
     return s;
   }
 
-  /* ------------------------------------------------------------------ Cocoon: an egg of silk, an egg of void */
-  // The two scenes are paintings (web/art). Both stay in the page, stacked, so switching theme is instant.
-  const cocoonBg = () => ['silk', 'void'].map(t => `<img class="cocoon-art ${t}" src="art/cocoon-${t}.webp" alt="" draggable="false">`).join('');
+  /* ------------------------------------------------------------------ Painted styles */
+  // Their scenes are pictures (web/art/<name>-silk|void|preview.webp) instead of generated SVG.
+  // Both themes stay in the page, stacked, so switching between them is instant.
+  const ART = {capullo: 'cocoon', acero: 'steel'};
+  const artBg = st => ['silk', 'void'].map(t => `<img class="style-art ${t}" src="art/${ART[st]}-${t}.webp" alt="" draggable="false">`).join('');
+  // Steel: a snapped blade and its splinters.
+  function steelMark(t) {
+    const v = t === 'void', lit = v ? '#eaf4ff' : '#ffffff', mid = v ? '#3d4f62' : '#8d9aa4', dark = v ? '#10161e' : '#4e5c67', line = v ? '#c3ced8' : '#3a444d';
+    return `<g stroke="${line}" stroke-width="1" stroke-linejoin="round"><path d="M27 3L35 3 29 30 24 34 17 41Z" fill="${lit}"/><path d="M35 3L44 3 39 26 34 25 32 31 29 30Z" fill="${mid}"/><path d="M34 34L43 47 35 42Z" fill="${mid}"/><path d="M27 41L25 56 21 48Z" fill="${dark}"/><path d="M45 33L54 37 46 37Z" fill="${lit}"/><path d="M13 47L7 54 8 48Z" fill="${mid}"/></g>`;
+  }
+  // Cocoon: an egg of silk, an egg of void.
   function cocoonMark(t) {
     const v = t === 'void', line = v ? '#a9b8fb' : '#6c8792';
     return `<path d="M30 13V2M13 33Q6 38 1 33M47 33Q54 38 59 32" fill="none" stroke="${line}" stroke-width="1.6" stroke-linecap="round"/><ellipse cx="30" cy="32" rx="17" ry="19.5" fill="${v ? '#080a16' : '#fffdf8'}" stroke="${line}" stroke-width="1.5"/><path d="M15.5 23Q30 28 44 21M13.4 30Q30 36 46.6 28M14 37Q30 43 46 35M18.5 44.5Q31 48 42.5 42.5" fill="none" stroke="${line}" stroke-width="1.2" stroke-linecap="round" opacity=".8"/>`;
@@ -592,15 +601,15 @@ const Deco = (() => {
   function render(force) {
     const root = document.documentElement, st = cur(), t = root.dataset.theme === 'silk' ? 'silk' : 'void';
     const bg = document.getElementById('decoBg'), hero = document.getElementById('heroArt');
-    const key = st === 'capullo' ? st : st + t;
-    if (st === 'capullo' && key === lastKey && bg && bg.querySelector('.cocoon-art')) { decorateChrome(st, t); return; }
+    const key = ART[st] ? st : st + t;
+    if (ART[st] && key === lastKey && bg && bg.querySelector('.style-art')) { decorateChrome(st, t); return; }
     if (!force && key === lastKey) {
       layoutShip(bg);
       return;
     }
     lastKey = key;
     const BG = {flor: florBg, abismo: abismoBg, aguja: agujaBg, encaje: encajeBg, sangreazul: sangreBg, grimm: grimmBg, eclipse: eclipseBg};
-    if (bg && st === 'capullo') bg.innerHTML = cocoonBg();
+    if (bg && ART[st]) bg.innerHTML = artBg(st);
     else if (bg) bg.innerHTML = `<svg viewBox="0 0 ${REF_W} ${REF_H}" preserveAspectRatio="xMaxYMin slice">${BG[st](t, REF_W, REF_H)}</svg>`;
     // Corsair/Silk: the ship sails on waves drawn by the ambient canvas, so it lives on its own
     // composited layer that the canvas can rock every frame without repainting the background.
@@ -619,7 +628,7 @@ const Deco = (() => {
     decorateChrome(st, t);
   }
   // Styles whose preview is a ready-made picture instead of generated SVG.
-  const previewSrc = st => st === 'capullo' ? 'art/cocoon-preview.webp' : '';
+  const previewSrc = st => ART[st] ? `art/${ART[st]}-preview.webp` : '';
   // Small preview for the style picker: left half Void, right half Silk.
   function preview(st) {
     const BG = {aguja: agujaBg, encaje: encajeBg, sangreazul: sangreBg, grimm: grimmBg, eclipse: eclipseBg};

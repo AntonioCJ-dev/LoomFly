@@ -7,7 +7,7 @@ I18N.add('es', {
   },
   time: {justNow: 'ahora mismo'},
   theme: {label: 'Tema', silk: 'Seda', void: 'Vacío', silkTip: 'Tema Seda (claro)', voidTip: 'Tema Vacío (oscuro)'},
-  style: {flor: 'Flor', abismo: 'Abismo', aguja: 'Aguja', encaje: 'Rosario', sangreazul: 'Navegante', grimm: 'Pesadilla', eclipse: 'Eclipse', capullo: 'Crisálida'},
+  style: {flor: 'Flor', abismo: 'Abismo', aguja: 'Aguja', encaje: 'Rosario', sangreazul: 'Navegante', grimm: 'Pesadilla', eclipse: 'Eclipse', capullo: 'Crisálida', acero: 'Alma de acero'},
   nav: {label: 'Secciones', explore: 'Explorar', installed: 'Instalados', updates: 'Actualizaciones', profiles: 'Perfiles', config: 'Configuración', logs: 'Registros', settings: 'Ajustes'},
   mode: {
     label: 'Modo de juego', modded: 'Con mods', vanilla: 'Vanilla',

@@ -133,10 +133,10 @@
 [data-style=sangreazul] .card,[data-style=sangreazul] .feat{border-radius:8px}
 
 /* ---------------------------------------------------------------- boxless hero for the new styles */
-:is([data-style=flor],[data-style=aguja],[data-style=encaje],[data-style=sangreazul],[data-style=grimm],[data-style=eclipse],[data-style=capullo]) .hero{background:transparent!important;border-color:transparent;box-shadow:none;min-height:250px}
-:is([data-style=flor],[data-style=aguja],[data-style=encaje],[data-style=sangreazul],[data-style=grimm],[data-style=eclipse],[data-style=capullo]) .hero::after{display:none}
-:is([data-style=aguja],[data-style=encaje],[data-style=sangreazul],[data-style=grimm],[data-style=eclipse],[data-style=capullo]) .hero-art{display:none}
-:is([data-style=flor],[data-style=aguja],[data-style=encaje],[data-style=sangreazul],[data-style=grimm],[data-style=eclipse],[data-style=capullo]) .hero-text{padding-left:4px}
+:is([data-style=flor],[data-style=aguja],[data-style=encaje],[data-style=sangreazul],[data-style=grimm],[data-style=eclipse],[data-style=capullo],[data-style=acero]) .hero{background:transparent!important;border-color:transparent;box-shadow:none;min-height:250px}
+:is([data-style=flor],[data-style=aguja],[data-style=encaje],[data-style=sangreazul],[data-style=grimm],[data-style=eclipse],[data-style=capullo],[data-style=acero]) .hero::after{display:none}
+:is([data-style=aguja],[data-style=encaje],[data-style=sangreazul],[data-style=grimm],[data-style=eclipse],[data-style=capullo],[data-style=acero]) .hero-art{display:none}
+:is([data-style=flor],[data-style=aguja],[data-style=encaje],[data-style=sangreazul],[data-style=grimm],[data-style=eclipse],[data-style=capullo],[data-style=acero]) .hero-text{padding-left:4px}
 :is([data-style=aguja],[data-style=encaje]) .hero h1::after{width:44px;height:2px;margin-top:14px}
 [data-style=sangreazul] .hero h1::after{background:repeating-linear-gradient(60deg,var(--rope1) 0 3px,var(--rope2) 3px 6px);height:4px;box-shadow:none}
 /* ornaments for the new styles */
@@ -146,7 +146,7 @@
 /* the big scenes of the new styles sit behind the Browse header; on other pages they step back */
 #decoBg{opacity:var(--deco-op,1);transition:opacity .4s}
 .hero-art{opacity:var(--deco-op,1)}
-:is([data-style=aguja],[data-style=encaje],[data-style=sangreazul],[data-style=grimm],[data-style=eclipse],[data-style=capullo]):not([data-page=explore]) #decoBg{opacity:.32}
+:is([data-style=aguja],[data-style=encaje],[data-style=sangreazul],[data-style=grimm],[data-style=eclipse],[data-style=capullo],[data-style=acero]):not([data-page=explore]) #decoBg{opacity:.32}
 /* Corsair/Silk: the floating ship layer (rocked by the ambient canvas) and its calm-mode fallback */
 .ship-layer{position:absolute;z-index:0;pointer-events:none}
 html:not(.calm) .static-sea{display:none}
@@ -219,10 +219,6 @@ html:not([data-page=explore]) .ship-layer{display:none}
 [data-style=capullo][data-theme=void] .sidebar{background-image:linear-gradient(180deg,#080a17,#05060d 75%)}
 [data-style=capullo][data-theme=void] body::before{background:radial-gradient(45% 40% at 80% 25%,rgba(80,105,210,.14),transparent 70%)}
 [data-style=capullo][data-theme=silk] body::before{background:radial-gradient(60% 50% at 80% 0%,rgba(150,185,196,.22),transparent 70%)}
-/* the painting keeps its size on big screens, so the egg always hangs above the cards */
-.cocoon-art{position:absolute;top:0;right:0;height:clamp(720px,100vh,920px);width:auto;max-width:none;aspect-ratio:1028/800;opacity:0;visibility:hidden}
-@media (max-width:1000px){.cocoon-art{height:640px;right:-170px}}
-[data-theme=silk] .cocoon-art.silk,[data-theme=void] .cocoon-art.void{opacity:1;visibility:visible}
 [data-style=capullo] .btn:not(.btn-icon):not(.btn-play),[data-style=capullo] .seg,[data-style=capullo] .search{border-radius:12px}
 [data-style=capullo] .seg button{border-radius:9px}
 [data-style=capullo] .btn-play{border-radius:14px}
@@ -233,6 +229,29 @@ html:not([data-page=explore]) .ship-layer{display:none}
 [data-style=capullo][data-theme=void] .switch:checked::after{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-13 -13 26 26'%3E%3Cellipse rx='9.6' ry='11.6' fill='%2305060d' stroke='%23c3cef8' stroke-width='1.2'/%3E%3Cpath d='M-8.4 -5Q0 -1.6 8 -6M-9.4 -.4Q0 3.4 9.4 -1.4M-8.6 4.6Q0 8 8.6 3.6' fill='none' stroke='%238193e6' stroke-width='1.1' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat}
 [data-style=capullo] .hero h1::after{width:64px;height:5px;background:linear-gradient(var(--t-c),var(--t-c)) 0 0/100% 1px no-repeat,linear-gradient(var(--t-c),var(--t-c)) 0 50%/78% 1px no-repeat,linear-gradient(var(--t-c),var(--t-c)) 0 100%/52% 1px no-repeat}
 [data-style=capullo] .side-bloom{width:42px;height:42px;left:158px;bottom:242px}
+
+/* ---------------------------------------------------------------- PAINTED STYLES (Cocoon, Steel): shared picture layer */
+/* the painting keeps its size on big screens, so the egg always hangs above the cards */
+.style-art{position:absolute;top:0;right:0;height:clamp(720px,100vh,920px);width:auto;max-width:none;aspect-ratio:1028/800;opacity:0;visibility:hidden}
+@media (max-width:1000px){.style-art{height:640px;right:-170px}}
+[data-theme=silk] .style-art.silk,[data-theme=void] .style-art.void{opacity:1;visibility:visible}
+
+/* ---------------------------------------------------------------- STEEL (polished silver in Silk, blue-black steel in the Void) */
+[data-style=acero][data-theme=silk]{--bg:#e9ecee;--bg-2:#e0e4e7;--surface:rgba(253,254,255,.86);--surface-solid:#fdfeff;--raised:#fff;--hover:#e9edf0;--active:#dce2e6;--line:rgba(50,70,88,.13);--line-2:rgba(50,70,88,.24);--text:#1a2229;--text-2:#505d68;--text-3:#808d98}
+[data-style=acero][data-theme=void]{--bg:#080b10;--bg-2:#06080c;--surface:rgba(16,22,30,.82);--surface-solid:#10161e;--raised:#151d27;--hover:#1a2430;--active:#212d3b;--line:rgba(165,195,225,.10);--line-2:rgba(165,195,225,.18);--text:#edf3f9;--text-2:#9babba;--text-3:#677584}
+[data-style=acero][data-theme=silk] .sidebar{background-image:linear-gradient(180deg,#e4e8eb,#dbe0e4)}
+[data-style=acero][data-theme=void] .sidebar{background-image:linear-gradient(180deg,#0a0e14,#05070a 75%)}
+[data-style=acero][data-theme=void] body::before{background:radial-gradient(45% 40% at 80% 25%,rgba(95,130,165,.12),transparent 70%)}
+[data-style=acero][data-theme=silk] body::before{background:radial-gradient(60% 50% at 80% 0%,rgba(255,255,255,.6),transparent 70%)}
+[data-style=acero] .btn:not(.btn-icon),[data-style=acero] .btn-icon,[data-style=acero] .seg,[data-style=acero] .seg button,[data-style=acero] .search,[data-style=acero] .theme-switch,[data-style=acero] .theme-switch button,[data-style=acero] .theme-knob{border-radius:3px}
+[data-style=acero] .btn-primary,[data-style=acero] .btn-play{clip-path:polygon(0 0,calc(100% - 9px) 0,100% 9px,100% 100%,9px 100%,0 calc(100% - 9px))}
+[data-style=acero] .switch{width:44px;height:24px;border-radius:3px;background:var(--surface-solid)}
+[data-style=acero] .switch::after{top:0;left:0;width:22px;height:22px;border-radius:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-13 -13 26 26'%3E%3Cpath d='M0 -11L-7.5 0 0 11Z' fill='%23f4f6f8'/%3E%3Cpath d='M0 -11L7.5 0 0 11Z' fill='%23cdd5db'/%3E%3Cpath d='M0 -11L7.5 0 0 11 -7.5 0Z' fill='none' stroke='%23a3afb9' stroke-width='1.2' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat}
+[data-style=acero][data-theme=void] .switch::after{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-13 -13 26 26'%3E%3Cpath d='M0 -11L-7.5 0 0 11Z' fill='%232a3643'/%3E%3Cpath d='M0 -11L7.5 0 0 11Z' fill='%23161d26'/%3E%3Cpath d='M0 -11L7.5 0 0 11 -7.5 0Z' fill='none' stroke='%234a5a6a' stroke-width='1.2' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat}
+[data-style=acero] .switch:checked::after{transform:translateX(20px);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-13 -13 26 26'%3E%3Cpath d='M0 -11L-7.5 0 0 11Z' fill='%23ffffff'/%3E%3Cpath d='M0 -11L7.5 0 0 11Z' fill='%238d9aa4'/%3E%3Cpath d='M0 -11L7.5 0 0 11 -7.5 0Z' fill='none' stroke='%2338434d' stroke-width='1.2' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat}
+[data-style=acero][data-theme=void] .switch:checked::after{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-13 -13 26 26'%3E%3Cpath d='M0 -11L-7.5 0 0 11Z' fill='%23eaf4ff'/%3E%3Cpath d='M0 -11L7.5 0 0 11Z' fill='%235c7288'/%3E%3Cpath d='M0 -11L7.5 0 0 11 -7.5 0Z' fill='none' stroke='%23c3ced8' stroke-width='1.2' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat}
+[data-style=acero] .hero h1::after{width:64px;height:4px;background:linear-gradient(90deg,var(--t-c),var(--t-hi));clip-path:polygon(0 0,70% 0,66% 45%,73% 40%,69% 100%,0 100%,0 0,78% 20%,100% 50%,80% 90%,78% 20%)}
+[data-style=acero] .side-bloom{width:40px;height:40px;left:160px;bottom:244px}
 
 /* =====================================================================
    Loomfly 2.0: Bind global --hornet accent & button colors to active style
