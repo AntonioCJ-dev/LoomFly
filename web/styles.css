@@ -147,11 +147,11 @@
 /* the big scenes of the new styles sit behind the Browse header; on other pages they step back */
 #decoBg{opacity:var(--deco-op,1);transition:opacity .4s}
 :is([data-style=flor],[data-style=abismo],[data-style=aguja],[data-style=encaje],[data-style=sangreazul],[data-style=grimm],[data-style=eclipse],[data-style=capullo],[data-style=acero]):not([data-page=explore]) #decoBg{opacity:.32}
+html.scrolled #decoBg{opacity:.32}
 /* Corsair/Silk: the floating ship layer (rocked by the ambient canvas) and its calm-mode fallback */
 .ship-layer{position:absolute;z-index:0;pointer-events:none}
 html:not(.calm) .static-sea{display:none}
 html.calm .ship-layer{display:none}
-html:not([data-page=explore]) .ship-layer{display:none}
 .ship-layer .ship{position:absolute;top:0;will-change:transform;transform-origin:50% 90%}
 .ship-layer .swell{position:absolute;inset:0;width:100%;height:100%}
 /* Keep the sea inside #decoBg/root during view transitions so it never paints above main UI text/controls. */

@@ -88,7 +88,9 @@ const Ambient = (() => {
   // While a page is being scrolled the scene holds still (the clock does not advance either), so every
   // frame goes to the scroll itself; hover effects are also switched off until the wheel stops.
   let scrolling = false, sT;
-  document.addEventListener('scroll', () => {
+  document.addEventListener('scroll', e => {
+    // past the header the picture steps back, as on the other pages, so text stays readable over it
+    if (e.target.id === 'main') document.documentElement.classList.toggle('scrolled', e.target.scrollTop > 170);
     if (!scrolling) { scrolling = true; document.documentElement.classList.add('scrolling'); }
     clearTimeout(sT);
     sT = setTimeout(() => { scrolling = false; document.documentElement.classList.remove('scrolling'); tick = last = performance.now(); }, 220);
@@ -133,14 +135,71 @@ const Ambient = (() => {
     const dy = Math.sin(t * 1.05) * 2.4 * k, ang = Math.sin(t * .8 + 1) * 1.1; // a gentle heave and roll
     sh.ship.style.transform = `translate3d(0,${dy.toFixed(2)}px,0) rotate(${ang.toFixed(2)}deg)`;
   }
+  // What moves in each painting, on top of it. Points are in the picture's own 1028×800 space.
+  //   glow: a light that breathes (or flickers) · flow: specks that go in, out, up or down · star: glints that
+  //   come and go · run: a glint that travels along a line now and then.
+  const SCENES = {
+    flor: {silk: {flow: ['in', 770, 126, '60,52,60', 20]}, void: {glow: [770, 126, 210, '185,165,255', .3], flow: ['out', 770, 126, '225,215,255', 24]}},
+    abismo: {silk: {star: [[660, 176], [884, 64], [938, 206], [772, 34]], tint: '255,255,255'}, void: {glow: [800, 132, 230, '125,80,235', .3], flow: ['out', 800, 132, '175,145,255', 16]}},
+    aguja: {silk: {run: [[884, 28], [770, 92], [660, 154], [560, 209]], tint: '255,255,255'}, void: {glow: [780, 170, 230, '235,215,165', .16], flow: ['up', 780, 320, '240,225,180', 16, 260, 280]}},
+    encaje: {silk: {run: [[520, 70], [620, 150], [730, 176], [850, 146], [960, 60]], tint: '255,255,255'}, void: {run: [[520, 70], [575, 116], [620, 150], [730, 176]], tint: '255,225,228', flow: ['down', 800, 190, '200,70,90', 7, 150, 200]}},
+    sangreazul: {void: {glow: [765, 131, 190, '80,185,255', .26], flow: ['out', 765, 131, '170,225,255', 16]}},
+    grimm: {silk: {flow: ['down', 800, 60, '181,22,32', 12, 380, 270]}, void: {glow: [836, 316, 190, '255,105,40', .34, 1], flow: ['up', 836, 330, '255,165,80', 26, 170, 300]}},
+    eclipse: {silk: {glow: [758, 122, 170, '255,246,214', .5], flow: ['out', 758, 122, '30,24,34', 20]}, void: {glow: [772, 126, 150, '255,195,90', .34], flow: ['down', 766, 170, '245,190,80', 18, 110, 210]}},
+    capullo: {silk: {glow: [742, 174, 260, '255,255,255', .22], flow: ['down', 760, 10, '255,255,255', 18, 460, 380]}, void: {glow: [745, 250, 280, '95,125,235', .26], flow: ['up', 745, 380, '185,200,255', 18, 420, 360]}},
+    acero: {silk: {star: [[868, 172], [776, 238]], tint: '255,255,255', flow: ['down', 800, 200, '90,105,120', 12, 260, 190]}, void: {star: [[868, 172], [776, 238]], tint: '215,235,255', flow: ['down', 800, 200, '170,200,230', 14, 260, 190]}},
+  };
+  const noise1 = n => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
+  function star(x, y, r, tint, a) {
+    if (a < .02) return;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r * .7); g.addColorStop(0, `rgba(${tint},${a})`); g.addColorStop(1, `rgba(${tint},0)`);
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r * .7, 0, 6.283); ctx.fill();
+    ctx.fillStyle = `rgba(255,255,255,${a})`; ctx.beginPath();
+    for (const [dx, dy] of [[r, 1], [1, r * .75]]) { ctx.moveTo(x - dx, y); ctx.lineTo(x, y - dy); ctx.lineTo(x + dx, y); ctx.lineTo(x, y + dy); ctx.closePath(); }
+    ctx.fill();
+  }
+  function drawScene(t) {
+    const root = document.documentElement, sc = SCENES[root.dataset.style]?.[mode]; if (!sc) return;
+    // same size and place as .style-art in styles.css
+    const narrow = innerWidth <= 1000, k = (narrow ? 640 : Math.min(920, Math.max(720, innerHeight))) / 800, X = x => w + (narrow ? 170 : 0) - (1028 - x) * k, Y = y => y * k;
+    ctx.save(); ctx.globalAlpha = root.dataset.page === 'explore' && !root.classList.contains('scrolled') ? 1 : .32;
+    if (sc.glow) {
+      const [x, y, r, col, a, fire] = sc.glow, b = fire ? .62 + .2 * Math.sin(t * 7.3) * Math.sin(t * 3.1) + .18 * Math.sin(t * 1.7) : .5 + .5 * Math.sin(t * .9), R = r * k * (.92 + .1 * b);
+      const g = ctx.createRadialGradient(X(x), Y(y), 0, X(x), Y(y), R); g.addColorStop(0, `rgba(${col},${(a * b).toFixed(3)})`); g.addColorStop(.5, `rgba(${col},${(a * b * .35).toFixed(3)})`); g.addColorStop(1, `rgba(${col},0)`);
+      ctx.fillStyle = g; ctx.fillRect(X(x) - R, Y(y) - R, R * 2, R * 2);
+    }
+    if (sc.flow) {
+      const [kind, cx, cy, col, n, wide = 0, tall = 0] = sc.flow;
+      for (let i = 0; i < n; i++) {
+        const s1 = noise1(i + 1), s2 = noise1(i + 40), s3 = noise1(i + 90), u = (t * (.035 + .045 * s1) + s2) % 1, a = Math.sin(Math.PI * u) * (.45 + .5 * s3), r = (.7 + 1.5 * s3) * k;
+        let x, y, tx = 0, ty = 0;
+        if (kind === 'in' || kind === 'out') {
+          const q = kind === 'in' ? 235 - 175 * Math.pow(u, 1.5) : 95 + 210 * u, b = s1 * 6.283 + (kind === 'in' ? 1.7 * u * u : .25 * u);
+          x = cx + Math.cos(b) * q; y = cy + Math.sin(b) * q * .9;
+          if (kind === 'in') { tx = Math.sin(b) * 5 + Math.cos(b) * 5; ty = -Math.cos(b) * 5 + Math.sin(b) * 5; } // a short stroke, already turning
+        } else {
+          x = cx + (s1 - .5) * wide * (kind === 'up' ? .5 + u : 1) + Math.sin(t * .8 + i) * 7; y = kind === 'up' ? cy - u * tall : cy + u * tall;
+        }
+        if (tx) { ctx.strokeStyle = `rgba(${col},${(a * .7).toFixed(3)})`; ctx.lineWidth = r * .8; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(X(x), Y(y)); ctx.lineTo(X(x + tx), Y(y + ty)); ctx.stroke(); }
+        else { ctx.fillStyle = `rgba(${col},${a.toFixed(3)})`; ctx.beginPath(); ctx.arc(X(x), Y(y), r, 0, 6.283); ctx.fill(); }
+      }
+    }
+    if (sc.star) sc.star.forEach(([x, y], i) => star(X(x), Y(y), 20 * k, sc.tint, .9 * Math.pow(Math.max(0, Math.sin(t * .75 + i * 2.1)), 6)));
+    if (sc.run) {
+      const u = (t % 8) / 2.4; // 2.4 s of light every 8
+      if (u < 1) { const p = sc.run, f = u * (p.length - 1), i = Math.min(p.length - 2, f | 0), v = f - i; star(X(p[i][0] + (p[i + 1][0] - p[i][0]) * v), Y(p[i][1] + (p[i + 1][1] - p[i][1]) * v), 17 * k, sc.tint, .95 * Math.sin(Math.PI * u)); }
+    }
+    ctx.restore();
+  }
   // step=false redraws the current instant without moving particles (used while paused)
   function draw(t, step) {
-    if (Deco.ship() && document.documentElement.dataset.page === 'explore') drawSea(t);
+    if (Deco.ship()) drawSea(t);
     ctx.clearRect(0, 0, w, h);
     const cs = getComputedStyle(document.documentElement);
     const cMain = hexToRgbStr(cs.getPropertyValue('--t-c'), '179,20,47');
     const cHi = hexToRgbStr(cs.getPropertyValue('--t-hi'), '207,36,64');
     const sea = document.documentElement.dataset.style === 'sangreazul';
+    drawScene(t);
     if (mode === 'void') {
       for (const p of parts) {
         if (step) { p.y += p.vy * stepK; p.x += (p.vx + Math.sin(t * .6 + p.ph) * .08) * stepK; }
@@ -151,7 +210,7 @@ const Ambient = (() => {
         ctx.fill();
       }
     } else {
-      const noThreads = Deco.previewSrc(document.documentElement.dataset.style) || (sea && document.documentElement.dataset.page === 'explore' && Deco.ship());
+      const noThreads = sea && Deco.ship(); // that style has its own waves
       if (!noThreads) for (const th of threads) {
         ctx.beginPath();
         for (let x = -20; x <= w + 20; x += 18) {
