@@ -411,12 +411,12 @@ I18N.add('zh-CN', {
     done: '模组已恢复到之前的状态',
   },
   age: {
-    fine: '发布于 {when}，早于游戏的上次更新（{date}），但 Loomfly 已检查：它没有使用你的版本所缺少的内容',
-    game: '{name} 上次更新：{date}',
-    new: '发布于 {when}，晚于游戏的上次更新（{date}）',
+    fine: '发布于 {when}，早于你的游戏版本（{date}），但 Loomfly 已检查：它没有使用其中缺少的内容',
+    game: '你的 {name} 版本发布于 {date}',
+    new: '发布于 {when}，晚于你的游戏版本（{date}）',
     mid: '发布于 {when}：晚于 {name}，但早于游戏的最新补丁（{date}）。通常可以正常使用。',
-    old: '发布于 {when}，早于游戏的上次更新（{date}），可能无法按预期工作。',
-    newPill: '最新补丁之后',
-    oldPill: '上次更新之前',
+    old: '发布于 {when}，早于你的游戏版本（{date}），可能无法按预期工作。',
+    newPill: '晚于你的版本',
+    oldPill: '早于你的版本',
   },
 });

@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"strconv"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -116,9 +117,9 @@ func TestGameDateUnknown(t *testing.T) {
 func TestModDates(t *testing.T) {
 	a, b := pkg("HK-Old", "Old", nil, "1.0"), pkg("HK-Gone", "Gone", nil, "1.0")
 	m := testManager(t, GameHollowKnight, a, b)
-	asked := 0
+	var asked atomic.Int32 // several at once
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		asked++
+		asked.Add(1)
 		if r.Method != "HEAD" {
 			t.Error("the whole file was asked for")
 		}
@@ -134,10 +135,10 @@ func TestModDates(t *testing.T) {
 	if got := m.ModDates([]string{"HK-Old", "HK-Gone", "HK-Nobody"}); len(got) != 1 || got["HK-Old"] != want {
 		t.Fatalf("%v", got)
 	}
-	asked = 0
+	asked.Store(0)
 	n := NewManager(m.dataDir)
 	n.cat = m.cat
-	if got := n.ModDates([]string{"HK-Old"}); got["HK-Old"] != want || asked != 0 {
+	if got := n.ModDates([]string{"HK-Old"}); got["HK-Old"] != want || asked.Load() != 0 {
 		t.Errorf("asked again: %v", got)
 	}
 	n.state.Mods["HK-Old"] = &ModRecord{FullName: "HK-Old", Version: "1.0"}

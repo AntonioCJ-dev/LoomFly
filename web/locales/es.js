@@ -414,12 +414,12 @@ I18N.add('es', {
     done: 'Tus mods están como antes',
   },
   age: {
-    fine: 'De {when}, anterior a la última actualización del juego ({date}), pero Loomfly lo ha mirado y no usa nada que le falte a tu versión',
-    game: 'última actualización de {name}: {date}',
-    new: 'De {when}, posterior a la última actualización del juego ({date})',
+    fine: 'De {when}, anterior a tu versión del juego ({date}), pero Loomfly lo ha mirado y no usa nada que falte en ella',
+    game: 'tu versión de {name} es del {date}',
+    new: 'De {when}, posterior a tu versión del juego ({date})',
     mid: 'De {when}: posterior a {name}, pero anterior al último parche del juego ({date}). Lo normal es que funcione.',
-    old: 'De {when}, anterior a la última actualización del juego ({date}). Puede que no funcione como se espera.',
-    newPill: 'Tras el último parche',
-    oldPill: 'Anterior a la última actualización',
+    old: 'De {when}, anterior a tu versión del juego ({date}). Puede que no funcione como se espera.',
+    newPill: 'Posterior a tu versión',
+    oldPill: 'Anterior a tu versión',
   },
 });

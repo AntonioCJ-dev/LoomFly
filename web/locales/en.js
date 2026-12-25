@@ -414,12 +414,12 @@ I18N.add('en', {
     done: 'Your mods are as they were',
   },
   age: {
-    fine: 'From {when}, before the game’s last update ({date}), but Loomfly has looked at it and it uses nothing that your version lacks',
-    game: '{name} last updated on {date}',
-    new: 'From {when}, after the game’s last update ({date})',
+    fine: 'From {when}, before your version of the game ({date}), but Loomfly has looked at it and it uses nothing that is missing',
+    game: 'your version of {name} is from {date}',
+    new: 'From {when}, after your version of the game ({date})',
     mid: 'From {when}: after {name}, but before the game’s last patch ({date}). It should normally work.',
-    old: 'From {when}, before the game’s last update ({date}). It may not work as expected.',
-    newPill: 'After the last patch',
-    oldPill: 'Before the last update',
+    old: 'From {when}, before your version of the game ({date}). It may not work as expected.',
+    newPill: 'After your version',
+    oldPill: 'Before your version',
   },
 });
