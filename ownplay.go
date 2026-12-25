@@ -29,6 +29,10 @@ const (
 	ownAppearWait = 2 * time.Minute
 )
 
+// ownStray is how long the game may be open without a sign of the helper before it is told: Steam has started it
+// some other way.
+var ownStray = 6 * time.Second
+
 type ownSession struct {
 	PID     int    `json:"pid"`
 	Profile string `json:"profile"`
@@ -64,8 +68,8 @@ func (m *Manager) ownProfile() *Profile {
 func (m *Manager) ownSavesPossible() bool {
 	id, g := m.activeGameID(), m.settings.GamePath
 	switch DetectStore(g) {
-	case "steam": // only Steam can start it (Proton), or its library can't be loaded
-		return canHoldSteam(g)
+	case "steam":
+		return canHoldSteam(g) || m.steamLine() != ""
 	case "xbox": // the Xbox app keeps them in its own containers
 		return false
 	}
@@ -108,17 +112,28 @@ func (m *Manager) PlayOwn(p *Profile) error {
 	if m.isRunning() {
 		return m.Lerr(nil, "closeGameFirst")
 	}
-	exe, err := ownExe()
-	if err != nil {
-		return m.Lerr(err, "ownFailed")
-	}
 	_ = os.Remove(m.ownFile())
-	c := exec.Command(exe, argOwnPlay, m.activeGameID(), p.ID)
-	if err := c.Start(); err != nil {
-		return m.Lerr(err, "ownFailed")
-	}
 	done := make(chan struct{})
-	go func() { _ = c.Wait(); close(done) }()
+	throughSteam := m.steamLine() != ""
+	if throughSteam { // Steam starts the helper, see steamwrap.go
+		if !m.steamLineSet() {
+			return m.Lerr(nil, "steamLineNeeded")
+		}
+		if err := launchSteam(m.activeGame().SteamAppID, nil); err != nil {
+			return m.Lerr(err, "ownFailed")
+		}
+	} else {
+		exe, err := ownExe()
+		if err != nil {
+			return m.Lerr(err, "ownFailed")
+		}
+		c := exec.Command(exe, argOwnPlay, m.activeGameID(), p.ID)
+		if err := c.Start(); err != nil {
+			return m.Lerr(err, "ownFailed")
+		}
+		go func() { _ = c.Wait(); close(done) }()
+	}
+	stray := time.Time{} // since when the game is open without its helper
 	limit := time.After(ownSteamWait + 30*time.Second)
 	for {
 		var s ownSession
@@ -129,6 +144,13 @@ func (m *Manager) PlayOwn(p *Profile) error {
 			case ownFailed:
 				_ = os.Remove(m.ownFile())
 				return m.Lerr(nil, s.Error)
+			}
+		}
+		if throughSteam && m.ownSessionNow() == nil {
+			if stray.IsZero() && m.gameOpen() {
+				stray = time.Now()
+			} else if !stray.IsZero() && time.Since(stray) > ownStray {
+				return m.Lerr(nil, "steamLineNeeded")
 			}
 		}
 		select {
@@ -193,9 +215,9 @@ func runOwnPlay(dataDir, game, id string) {
 	})
 }
 
-func (m *Manager) lookAfter(id string, h ownHooks) {
-	m.helper = true
-	defer func() { m.helper = false }()
+// beat keeps the session's file up to date while a helper looks after a game. say changes what it tells (after a
+// failure it stays, for Loomfly's window to read it) and end finishes it.
+func (m *Manager) beat(id string) (say func(state, err string), end func()) {
 	s := ownSession{PID: os.Getpid(), Profile: id, State: ownStarting}
 	_ = os.MkdirAll(m.spacesDir(), 0o755)
 	_ = writeJSON(m.ownFile(), s)
@@ -213,12 +235,35 @@ func (m *Manager) lookAfter(id string, h ownHooks) {
 			}
 		}
 	}()
-	quiet := func() { close(stop); <-beating }
-	fail := func(key string) {
-		quiet()
-		s.State, s.Error = ownFailed, key
+	over := false
+	quiet := func() {
+		if !over {
+			over = true
+			close(stop)
+			<-beating
+		}
+	}
+	say = func(state, err string) {
+		if state == ownFailed {
+			quiet()
+		}
+		s.State, s.Error = state, err
 		_ = writeJSON(m.ownFile(), s)
 	}
+	return say, func() {
+		if !over {
+			quiet()
+			_ = os.Remove(m.ownFile())
+		}
+	}
+}
+
+func (m *Manager) lookAfter(id string, h ownHooks) {
+	m.helper = true
+	defer func() { m.helper = false }()
+	say, end := m.beat(id)
+	defer end()
+	fail := func(key string) { say(ownFailed, key) }
 	release, ok := h.hold()
 	if !ok {
 		fail("ownNeedsSteam")
@@ -247,13 +292,11 @@ func (m *Manager) lookAfter(id string, h ownHooks) {
 		fail("ownFailed")
 		return
 	}
-	s.State = ownPlaying
-	_ = writeJSON(m.ownFile(), s)
+	say(ownPlaying, "")
 	wait()
 	for m.gameOpen() { // the game may have started itself again
 		time.Sleep(h.pause)
 	}
 	back()
-	quiet()
-	_ = os.Remove(m.ownFile())
+	end() // before Steam is let go
 }

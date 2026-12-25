@@ -148,6 +148,7 @@ async function argsDialog(name) {
 }
 
 Object.assign(featureActs, {
+  history: () => historyDialog(),
   keys: () => openKeys(),
   keyset: el => captureKey(el),
   keyclear: el => saveKey(keyBinds[+el.dataset.i], []),
@@ -155,6 +156,94 @@ Object.assign(featureActs, {
   pargs: el => argsDialog(el.dataset.name),
 });
 
+/* ---------------------------------------------------------------- mods made for another version of the game */
+S.broken = {};
+const brokenPill = name => { const l = S.broken[name]; return l ? `<span class="pill warn" title="${esc(t('check.brokenTip', {list: l.slice(0, 12).join(', ') + (l.length > 12 ? '…' : '')}))}">${ic('alert')}${esc(t('check.brokenPill'))}</span>` : ''; };
+let brokenSig = '';
+// Asked for after drawing, and only when the mods change: the first time, reading them takes a moment.
+async function lookBroken() {
+  const sig = JSON.stringify([S.st.activeGame, S.st.gamePath, S.st.installed.map(r => r.fullName + r.version)]);
+  if (sig === brokenSig) return;
+  brokenSig = sig;
+  let r;
+  try { r = await api.get('/api/modcheck'); } catch { brokenSig = ''; return; }
+  if (sig !== brokenSig || JSON.stringify(r) === JSON.stringify(S.broken)) return;
+  S.broken = r;
+  if (S.view === 'installed') renderInstalled();
+}
+
+/* ---------------------------------------------------------------- what has changed, and going back */
+const CHANGE_ICON = {installed: 'download', updated: 'refresh', older: 'undo', removed: 'trash', enabled: 'power', disabled: 'power'};
+const olderNow = c => c.what === 'updated' && c.from.localeCompare(c.to, 'en', {numeric: true}) > 0;
+// One line for each kind of change: "Updated: Map 1.0 → 1.1".
+function changeLines(changes, max = 4) {
+  const kinds = new Map();
+  for (const c of changes) { const k = olderNow(c) ? 'older' : c.what; if (!kinds.has(k)) kinds.set(k, []); kinds.get(k).push(c); }
+  const one = c => modName(c.name) + (c.what === 'updated' ? ` ${verText(c.from)} → ${verText(c.to)}` : '');
+  const text = {installed: list => t('history.installed', {list}), updated: list => t('history.updated', {list}), older: list => t('history.older', {list}), removed: list => t('history.removed', {list}), enabled: list => t('history.enabled', {list}), disabled: list => t('history.disabled', {list})};
+  return [...kinds].map(([k, l]) => `<div class="change ${k}">${ic(CHANGE_ICON[k])}<span title="${esc(I18N.list(l.map(one)))}">${esc(text[k](I18N.list(l.slice(0, max).map(one)) + (l.length > max ? `… (+${l.length - max})` : '')))}</span></div>`).join('');
+}
+async function historyDialog() {
+  let list;
+  try { list = (await api.get('/api/history')).entries; } catch (e) { toast(e.message, 'err'); return; }
+  const rows = list.map((e, i) => `<div class="list-row history-row"><div class="grow">${changeLines(e.changes)}<small title="${esc(I18N.when(e.when))}">${esc(I18N.ago(e.when))} · ${esc(I18N.when(e.when))}${e.back ? ` · ${esc(t('history.wasBack'))}` : ''}</small></div>
+    <button class="btn btn-secondary btn-sm" data-back="${esc(e.id)}">${i ? '' : ic('undo')}${esc(i ? t('history.before') : t('history.undo'))}</button></div>`).join('');
+  const done = modal({title: t('history.title'), wide: true, body: list.length ? `<p>${esc(t('history.text'))}</p><div class="scroll-list">${rows}</div>` : `<p>${esc(t('history.none'))}</p>`, actions: [{label: t('common.close'), value: null}]});
+  $('#modalCard').onclick = e => { const b = e.target.closest('[data-back]'); if (b) S.closeModal(b.dataset.back); };
+  const id = await done;
+  $('#modalCard').onclick = null;
+  if (id) await goBackTo(list.find(e => e.id === id));
+}
+async function goBackTo(entry) {
+  let p;
+  try { p = await api.get('/api/history/plan?id=' + encodeURIComponent(entry.id)); } catch (e) { toast(e.message, 'err'); return; }
+  const any = p.changes.length || p.profile;
+  const v = await modal({title: t('history.planTitle'), wide: true, body: `<p class="muted small">${esc(I18N.when(entry.when))}</p>${any ? `<p>${esc(t('history.planText'))}</p><div class="scroll-list plan">${changeLines(p.changes, 40)}${p.profile ? `<div class="change">${ic('layers')}<span>${esc(t('history.planProfile', {name: p.profile}))}</span></div>` : ''}</div>` : `<p>${esc(t('history.planNone'))}</p>`}
+    ${p.missing.length ? `<p class="keys-warn">${ic('alert')}<span>${esc(t('history.planMissing', {list: I18N.list(p.missing.map(modName))}))}</span></p>` : ''}`,
+    actions: any ? [{label: t('common.cancel'), value: null}, {label: t('history.go'), value: 'go', primary: true}] : [{label: t('common.close'), value: null}]});
+  if (v !== 'go') return historyDialog();
+  await act(() => api.post('/api/history/back', {name: entry.id}), t('history.done')).catch(() => {});
+}
+$('#openHistory').onclick = historyDialog;
+
+/* ---------------------------------------------------------------- Linux: Steam opens the game through Loomfly */
+// A profile's own saves need Loomfly's line in the game's launch options. True if there is nothing left to do.
+async function steamStep() {
+  if (!S.st?.run?.steamLine) return true;
+  const look = async () => (await api.get('/api/steam-line')).set;
+  if (await look().catch(() => false)) return true;
+  const line = S.st.run.steamLine, game = S.st.settings.activeGame;
+  let set = false;
+  const timer = setInterval(async () => {
+    if (set || S.st.settings.activeGame !== game || !await look().catch(() => false) || set) return;
+    set = true; S.closeModal('set');
+  }, 1500);
+  const wait = modal({title: t('own.stepTitle'), body: `<p>${esc(t('own.stepText'))}</p><code class="pn-code step-code">${esc(line)}</code><p class="muted small">${esc(t('own.stepWait'))}</p>`,
+    actions: [{label: t('own.stepLater'), value: null}, {label: t('own.stepOpen'), value: 'open', primary: true}]});
+  $('#modalCard .btn-primary').onclick = async () => { // it stays open: the line is there to be seen while pasting
+    await navigator.clipboard.writeText(line).catch(() => {});
+    api.post('/api/open', {what: 'steamgame'}).catch(e => toast(e.message, 'err'));
+  };
+  await wait;
+  clearInterval(timer);
+  if (set) { toast(t('own.stepDone')); refreshState().catch(() => {}); }
+  return set;
+}
+
+/* ---------------------------------------------------------------- a game installed with Loomfly open */
+let looked = 0;
+async function findGames(force) {
+  if (!S.st || S.booting || document.hidden || !S.st.games?.some(g => !g.gameValid) || !force && Date.now() - looked < 4000) return;
+  looked = Date.now();
+  const found = (await api.post('/api/game/find').catch(() => null))?.found || [];
+  if (!found.length) return;
+  await refreshState();
+  if (S.view === 'settings') renderView();
+  for (const id of found) toast(t('setup.found', {name: S.st.games.find(g => g.id === id)?.name || id}));
+}
+addEventListener('focus', () => { findGames().catch(() => {}); brokenSig = ''; if (S.st?.gameValid && S.st.installed.length) lookBroken(); }); // the game may have been updated
+setInterval(() => { if (S.st && !S.st.gameValid) findGames().catch(() => {}); }, 15000);
+
 /* ---------------------------------------------------------------- back from Steam */
 // The hint about Steam's launch options goes away by itself once they are set.
-addEventListener('focus', () => { if ($('.platform-note:not(.hidden)') && S.st?.run?.native) refreshState().catch(() => {}); });
+addEventListener('focus', () => { if ($('.platform-note:not(.hidden)') && (S.st?.run?.native || S.st?.run?.steamLine)) refreshState().catch(() => {}); });

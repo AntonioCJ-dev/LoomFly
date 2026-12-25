@@ -128,25 +128,33 @@ func (m *Manager) Rollback(fullName string) error {
 		if prev == nil {
 			return m.Lerr(nil, "noPrevious")
 		}
-		dir := m.previousDir(cur.FullName)
-		hold := dir + ".new"
-		if err := m.stashFiles(cur, hold); err != nil {
-			return m.Lerr(err, "moveFailed", cur.Name)
-		}
-		m.removeFiles(cur, false)
-		prev.Enabled, prev.Dependency, prev.Pinned = cur.Enabled, cur.Dependency, true
-		if CompareVersions(prev.Version, cur.Version) > 0 {
-			prev.Pinned = false // coming back to the newer one
-		}
-		m.unstashFiles(prev, dir)
-		m.state.Mods[cur.FullName] = prev
-		_ = os.RemoveAll(dir)
-		if err := os.Rename(hold, dir); err != nil {
-			_ = os.RemoveAll(hold)
+		if err := m.swapPrevious(cur, prev); err != nil {
+			return err
 		}
 		m.taskLog("%s", m.L("updatedLog", prev.Name, cur.Version, prev.Version))
 		return nil
 	})
+}
+
+// swapPrevious exchanges a mod with the version put aside.
+func (m *Manager) swapPrevious(cur, prev *ModRecord) error {
+	dir := m.previousDir(cur.FullName)
+	hold := dir + ".new"
+	if err := m.stashFiles(cur, hold); err != nil {
+		return m.Lerr(err, "moveFailed", cur.Name)
+	}
+	m.removeFiles(cur, false)
+	prev.Enabled, prev.Dependency, prev.Pinned = cur.Enabled, cur.Dependency, true
+	if CompareVersions(prev.Version, cur.Version) > 0 {
+		prev.Pinned = false // coming back to the newer one
+	}
+	m.unstashFiles(prev, dir)
+	m.state.Mods[cur.FullName] = prev
+	_ = os.RemoveAll(dir)
+	if err := os.Rename(hold, dir); err != nil {
+		_ = os.RemoveAll(hold)
+	}
+	return nil
 }
 
 // SetPinned keeps a mod at its version: "Update all" and dependencies skip it.

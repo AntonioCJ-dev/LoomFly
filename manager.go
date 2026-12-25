@@ -123,6 +123,7 @@ type Manager struct {
 	appUpd  appUpdater
 	savesMu sync.Mutex
 	visitMu sync.Mutex
+	checkMu sync.Mutex
 	play    playTracker
 	running func() bool // replaced by tests
 	// Only in the helper process that looks after a profile's game (ownplay.go): that it is one, and whose saves
@@ -366,16 +367,20 @@ func (m *Manager) Task() TaskInfo {
 }
 
 // run wraps a mutating operation: serialises it, reports progress and persists state.
-func (m *Manager) run(title string, fn func() error) error {
+func (m *Manager) run(title string, fn func() error) error { return m.runAs(title, false, fn) }
+
+func (m *Manager) runAs(title string, back bool, fn func() error) error {
 	if !m.op.TryLock() {
 		return m.Lerr(nil, "busy")
 	}
 	defer m.op.Unlock()
 	m.beginTask(title)
 	m.mu.Lock()
+	game, before, searching := m.activeGameID(), m.modSetNow(), m.Bisect() != nil
 	err := fn()
 	m.saveState()
 	m.syncActiveProfile()
+	m.noteChanges(game, before, searching, back)
 	if err == nil {
 		err = m.settleSpaces()
 	}
@@ -510,6 +515,37 @@ func (m *Manager) SetGamePathFor(gameID, p string) error {
 		m.loadState()
 	}
 	return nil
+}
+
+// FindMissing looks for the games whose folder isn't known, or isn't there any more, and returns the ones it has
+// found: they may have been installed, or moved to another disk, with Loomfly open.
+func (m *Manager) FindMissing() []string {
+	found := []string{}
+	if !m.op.TryLock() {
+		return found
+	}
+	defer m.op.Unlock()
+	for _, g := range builtinGames {
+		m.mu.RLock()
+		p := m.gamePathFor(g.ID)
+		m.mu.RUnlock()
+		if IsGameDirFor(g.ID, p) {
+			continue
+		}
+		c := DetectGamePathsFor(g.ID) // it reads the disk: without holding the page up
+		if len(c) == 0 {
+			continue
+		}
+		m.mu.Lock()
+		m.setGamePathField(g.ID, c[0])
+		m.saveSettings()
+		if g.ID == m.activeGameID() {
+			m.loadState()
+		}
+		m.mu.Unlock()
+		found = append(found, g.ID)
+	}
+	return found
 }
 
 // SwitchGame changes the active game between Silksong and Hollow Knight.

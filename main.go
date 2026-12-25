@@ -71,6 +71,9 @@ func main() {
 		runOwnPlay(appDataDir(), a[2], a[3])
 		return
 	}
+	if a := os.Args; len(a) > 2 && a[1] == argSteam {
+		os.Exit(runUnderSteam(appDataDir(), a[2:]))
+	}
 	exe, _ := ownExe() // before an update renames the file
 	dataDir := appDataDir()
 	_ = os.MkdirAll(dataDir, 0o755)
@@ -86,6 +89,9 @@ func main() {
 	}
 	recoverSaves(dataDir)
 	m := NewManager(dataDir)
+	if runtime.GOOS == "linux" {
+		_ = writeSteamScript(dataDir, exe)
+	}
 	tb := make([]byte, 24)
 	_, _ = rand.Read(tb)
 	s := &Server{m: m, token: hex.EncodeToString(tb), updated: updated}

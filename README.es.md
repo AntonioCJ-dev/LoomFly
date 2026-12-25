@@ -29,7 +29,8 @@
 - **Instalar desde archivo**: arrastra un `.zip` o `.dll` (por ejemplo de Nexus Mods) a la ventana.
 - **Perfiles** para cambiar entre grupos de mods. Se comparten con un código (en Silksong también funciona en **r2modman** y **Gale**) o como archivo `.r2z`.
 - **Perfiles con sus propias partidas y su configuración de mods**, si quieres: prueba un modo de jefes sin tocar tu partida principal.
-- **Revisión antes de jugar**: Loomfly avisa si a un mod le falta algo que necesita, y lo arregla, o si el juego se ha actualizado.
+- **Revisión antes de jugar**: Loomfly avisa si a un mod le falta algo que necesita, y lo arregla, si está hecho para otra versión del juego, o si el juego se ha actualizado.
+- **Qué ha cambiado**: una lista de todo lo que has instalado, actualizado, quitado o activado, para dejar tus mods como estaban en cualquier momento.
 - **Modo vanilla**: juega sin mods sin desinstalar nada.
 - **Editor de configuración** de los `.cfg` y `.json` de los mods con interruptores, desplegables y deslizadores (o como texto). Guarda una copia antes de escribir.
 - **Registros** del cargador y de Unity en directo, con filtros de avisos y errores.
@@ -107,8 +108,9 @@ Descarga `Loomfly-macos-arm64.zip` (Apple Silicon) o `Loomfly-macos-amd64.zip` (
 - **Linux:** extrae y ejecuta `./Loomfly`, o `./install.sh` para añadirlo al menú de aplicaciones.
 - Loomfly se abre en su propia ventana si tienes Chrome, Edge, Brave, Chromium o Vivaldi; si no, en tu navegador. Al cerrar la ventana se cierra.
 - Encuentra los juegos en Steam (también Flatpak, Snap y todas las bibliotecas), Heroic, Lutris y `/Applications`; si no, elige la carpeta con el explorador de carpetas de Loomfly.
-- **Silksong, versión nativa de Linux/macOS:** Loomfly arranca el juego con `run_bepinex.sh` de BepInEx. Para iniciarlo con mods también desde Steam, pon en las opciones de lanzamiento `./run_bepinex.sh %command%`.
-- **Silksong con Proton/Wine:** pon en las opciones de lanzamiento `WINEDLLOVERRIDES="winhttp=n,b" %command%` (Loomfly también lo indica). Hollow Knight no necesita nada más.
+- **Linux con Steam:** Loomfly te enseña una línea para las opciones de lanzamiento del juego (`"…/Loomfly/steam-launch.sh" %command%`). Con ella cargan los mods, sea el juego nativo o vaya con Proton, antes se bajan tus partidas de la nube, funciona también desde la biblioteca de Steam y los perfiles pueden tener sus propias partidas. No está disponible si Steam es un Flatpak o un Snap.
+- **Silksong, versión nativa de macOS:** Loomfly arranca el juego con `run_bepinex.sh` de BepInEx. Para iniciarlo con mods también desde Steam, pon en las opciones de lanzamiento `./run_bepinex.sh %command%`.
+- **Silksong con Wine, o con Steam en Flatpak o Snap:** añade `WINEDLLOVERRIDES="winhttp=n,b"` a las opciones de lanzamiento o al entorno del juego (Loomfly también lo indica). Hollow Knight no necesita nada más.
 
 ### Dónde guarda las cosas
 

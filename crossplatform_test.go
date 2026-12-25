@@ -6,6 +6,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -304,4 +305,39 @@ func TestClosedGameLeavesNoZombie(t *testing.T) {
 		}
 	}
 	t.Error("the closed game is still in the list of processes")
+}
+
+func TestFindsAGameInstalledLater(t *testing.T) {
+	if runtime.GOOS != "linux" {
+		t.Skip("uses Linux folders")
+	}
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("XDG_CONFIG_HOME", "")
+	common := filepath.Join(home, ".local", "share", "Steam", "steamapps", "common")
+	hkLinux(t, filepath.Join(common, "Hollow Knight"))
+	m := NewManager(filepath.Join(home, "data"))
+	if got := m.FindMissing(); len(got) != 0 {
+		t.Fatalf("%v", got)
+	}
+	silksongLinux(t, filepath.Join(common, "Hollow Knight Silksong"))
+	if got := m.FindMissing(); len(got) != 1 || got[0] != GameSilksong || m.settings.GamePath != filepath.Join(common, "Hollow Knight Silksong") {
+		t.Errorf("not found: %v %q", got, m.settings.GamePath)
+	}
+	if got := m.FindMissing(); len(got) != 0 {
+		t.Error("said twice")
+	}
+	// moved to another folder by Steam
+	other := filepath.Join(home, "disk", "steamapps", "common")
+	mkdirs(t, other)
+	touch(t, filepath.Join(home, ".local", "share", "Steam", "steamapps", "libraryfolders.vdf"), `"path" "`+filepath.Join(home, "disk")+`"`, 0o644)
+	if err := os.Rename(filepath.Join(common, "Hollow Knight Silksong"), filepath.Join(other, "Hollow Knight Silksong")); err != nil {
+		t.Fatal(err)
+	}
+	if got := m.FindMissing(); len(got) != 1 || !strings.HasPrefix(m.settings.GamePath, other) {
+		t.Errorf("moved: %v %q", got, m.settings.GamePath)
+	}
+	if NewManager(filepath.Join(home, "data")).gamePathFor(GameSilksong) != m.settings.GamePath {
+		t.Error("not saved")
+	}
 }

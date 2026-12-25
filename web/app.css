@@ -1381,7 +1381,8 @@ html.refit-in :is(.sidebar,main){animation:refitIn .22s ease-out both;animation-
 .fp-item:hover,.fp-item:focus-visible{background:var(--hover)}.fp-item span:first-of-type{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fp-item .ic{width:16px;height:16px;flex:none;opacity:.7}.fp-item.is-game{font-weight:600}.fp-item.is-game .pill{background:var(--hornet-soft);color:var(--hornet-hi)}
 .fp-foot{display:flex;align-items:center;gap:8px}.fp-foot .grow{flex:1}.fp-state{color:var(--text-3)}
-.platform-note{flex-wrap:wrap}.pn-code{font-family:var(--mono,ui-monospace,monospace);font-size:.82rem;padding:3px 8px;border-radius:6px;background:var(--bg-2);user-select:all}
+.change{display:flex;align-items:flex-start;gap:9px;padding:2px 0;line-height:1.45}.change .ic{flex:none;width:15px;height:15px;margin-top:3px;color:var(--text-3)}.change.installed .ic,.change.enabled .ic{color:var(--green)}.change.removed .ic{color:var(--danger,#e5484d)}.change span{min-width:0;overflow-wrap:anywhere}.history-row small{padding-left:24px;margin-top:2px}.history-row .btn{flex:none}.plan .change{padding:4px 0}
+.step-code{display:block;margin:12px 0;padding:10px 12px;overflow-wrap:anywhere}.platform-note{flex-wrap:wrap}.pn-code{font-family:var(--mono,ui-monospace,monospace);font-size:.82rem;padding:3px 8px;border-radius:6px;background:var(--bg-2);user-select:all}
 
 /* the search box's own clear button, in the colours of the style */
 input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;width:16px;height:16px;margin-left:6px;cursor:pointer;background:var(--text-3);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 4l8 8M12 4l-8 8' stroke='%23000' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat}
@@ -1445,6 +1446,8 @@ input[type=search]::-webkit-search-cancel-button:hover{background:var(--text)}
 .pcard .menu{width:max-content;max-width:min(300px,80vw)}
 
 /* keys of the mods, asking for help, launch options, and mods updated since the last big version */
+.pill.warn{border-color:transparent;background:var(--amber-soft);color:var(--amber);cursor:help;flex:none}
+.name-row{display:flex;align-items:center;gap:8px;min-width:0}.name-row .name{flex:0 1 auto;min-width:0}.name-row .pill{height:19px;font-size:11px;padding:0 7px}
 .pill.sea{border-color:transparent;background:color-mix(in srgb,var(--text) 9%,transparent);color:var(--text-2)}
 .pill.sea .ic{color:var(--green)}
 .keys-row{margin-bottom:6px;border-bottom:1px solid var(--line);border-radius:var(--r) var(--r) 0 0;padding-bottom:11px;flex:none}

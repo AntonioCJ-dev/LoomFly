@@ -152,12 +152,16 @@ func steamLaunchOptions(userdata []string, appID string) string {
 
 // steamRunsScript: Steam starts the game through BepInEx's script, because the user has told it to.
 func steamRunsScript(appID string) bool {
+	return strings.Contains(steamOptionsNow(appID), runScript)
+}
+
+func steamOptionsNow(appID string) string {
 	if runtime.GOOS == "windows" {
-		return false
+		return ""
 	}
 	dirs := []string{}
 	for _, l := range steamLibrariesForBrowse() {
 		dirs = append(dirs, filepath.Join(l, "userdata"))
 	}
-	return strings.Contains(steamLaunchOptions(dirs, appID), runScript)
+	return steamLaunchOptions(dirs, appID)
 }

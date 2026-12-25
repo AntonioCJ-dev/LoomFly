@@ -2,6 +2,10 @@ package main
 
 func init() {
 	registerLang("en", map[string]string{
+		"backMissing":       "{0} {1} can’t be downloaded any more",
+		"historyGone":       "That change isn’t in the list any more",
+		"taskBack":          "Going back to how it was",
+		"steamLineNeeded":   "This profile has its own saves, and for that Steam has to open the game through Loomfly. Set the game’s launch options in Steam as Loomfly shows you, and press Play again.",
 		"updateCheckFailed": "Couldn’t check for a new version of Loomfly",
 		"ownFailed":         "The game couldn’t be started with the profile’s saves. Your usual saves are in place.",
 		"ownNeedsSteam":     "Open Steam, sign in and press Play again: this profile’s saves need it.",
@@ -115,6 +119,10 @@ func init() {
 	})
 
 	registerLang("es", map[string]string{
+		"backMissing":       "{0} {1} ya no se puede descargar",
+		"historyGone":       "Ese cambio ya no está en la lista",
+		"taskBack":          "Volviendo a como estaba",
+		"steamLineNeeded":   "Este perfil tiene sus propias partidas y, para usarlas, Steam tiene que abrir el juego a través de Loomfly. Pon en Steam las opciones de lanzamiento que te enseña Loomfly y vuelve a pulsar Jugar.",
 		"updateCheckFailed": "No se pudo comprobar si hay una versión nueva de Loomfly",
 		"ownFailed":         "No se pudo abrir el juego con las partidas del perfil. Tus partidas de siempre están en su sitio.",
 		"ownNeedsSteam":     "Abre Steam, inicia sesión y vuelve a pulsar Jugar: las partidas de este perfil lo necesitan.",
@@ -228,6 +236,10 @@ func init() {
 	})
 
 	registerLang("fr", map[string]string{
+		"backMissing":       "{0} {1} ne peut plus être téléchargé",
+		"historyGone":       "Ce changement n’est plus dans la liste",
+		"taskBack":          "Retour à l’état d’avant",
+		"steamLineNeeded":   "Ce profil a ses propres sauvegardes : pour les utiliser, Steam doit lancer le jeu via Loomfly. Réglez dans Steam les options de lancement que Loomfly vous montre, puis appuyez de nouveau sur Jouer.",
 		"updateCheckFailed": "Impossible de vérifier s’il existe une nouvelle version de Loomfly",
 		"ownFailed":         "Impossible de lancer le jeu avec les sauvegardes du profil. Vos sauvegardes habituelles sont en place.",
 		"ownNeedsSteam":     "Ouvrez Steam, connectez-vous et appuyez de nouveau sur Jouer : les sauvegardes de ce profil en ont besoin.",
@@ -341,6 +353,10 @@ func init() {
 	})
 
 	registerLang("de", map[string]string{
+		"backMissing":       "{0} {1} kann nicht mehr heruntergeladen werden",
+		"historyGone":       "Diese Änderung ist nicht mehr in der Liste",
+		"taskBack":          "Der frühere Stand wird wiederhergestellt",
+		"steamLineNeeded":   "Dieses Profil hat eigene Spielstände. Dafür muss Steam das Spiel über Loomfly starten. Trage in Steam die Startoptionen ein, die Loomfly dir zeigt, und drücke noch einmal auf Spielen.",
 		"updateCheckFailed": "Es konnte nicht geprüft werden, ob es eine neue Loomfly-Version gibt",
 		"ownFailed":         "Das Spiel konnte nicht mit den Spielständen des Profils gestartet werden. Deine üblichen Spielstände sind an ihrem Platz.",
 		"ownNeedsSteam":     "Öffne Steam, melde dich an und drücke noch einmal auf Spielen: Die Spielstände dieses Profils brauchen es.",
@@ -454,6 +470,10 @@ func init() {
 	})
 
 	registerLang("it", map[string]string{
+		"backMissing":       "{0} {1} non si può più scaricare",
+		"historyGone":       "Quella modifica non è più nell’elenco",
+		"taskBack":          "Ritorno a com’era",
+		"steamLineNeeded":   "Questo profilo ha i propri salvataggi e per usarli Steam deve aprire il gioco tramite Loomfly. Imposta in Steam le opzioni di avvio che ti mostra Loomfly e premi di nuovo Gioca.",
 		"updateCheckFailed": "Impossibile verificare se c’è una nuova versione di Loomfly",
 		"ownFailed":         "Impossibile avviare il gioco con i salvataggi del profilo. I tuoi salvataggi di sempre sono al loro posto.",
 		"ownNeedsSteam":     "Apri Steam, accedi e premi di nuovo Gioca: i salvataggi di questo profilo ne hanno bisogno.",
@@ -567,6 +587,10 @@ func init() {
 	})
 
 	registerLang("pt-BR", map[string]string{
+		"backMissing":       "{0} {1} não pode mais ser baixado",
+		"historyGone":       "Essa mudança não está mais na lista",
+		"taskBack":          "Voltando a como estava",
+		"steamLineNeeded":   "Este perfil tem seus próprios saves e, para usá-los, o Steam precisa abrir o jogo pelo Loomfly. Defina no Steam as opções de inicialização que o Loomfly mostra e aperte Jogar de novo.",
 		"updateCheckFailed": "Não foi possível verificar se há uma versão nova do Loomfly",
 		"ownFailed":         "Não foi possível abrir o jogo com os saves do perfil. Seus saves de sempre estão no lugar.",
 		"ownNeedsSteam":     "Abra a Steam, entre na conta e aperte Jogar de novo: os saves deste perfil precisam dela.",
@@ -680,6 +704,10 @@ func init() {
 	})
 
 	registerLang("ru", map[string]string{
+		"backMissing":       "{0} {1} больше нельзя скачать",
+		"historyGone":       "Этого изменения больше нет в списке",
+		"taskBack":          "Возвращаем как было",
+		"steamLineNeeded":   "У этого профиля свои сохранения, и для них Steam должен запускать игру через Loomfly. Укажите в Steam параметры запуска, которые показывает Loomfly, и снова нажмите «Играть».",
 		"updateCheckFailed": "Не удалось проверить наличие новой версии Loomfly",
 		"ownFailed":         "Не удалось запустить игру с сохранениями профиля. Обычные сохранения на месте.",
 		"ownNeedsSteam":     "Откройте Steam, войдите в аккаунт и снова нажмите «Играть»: это нужно для сохранений профиля.",
@@ -793,6 +821,10 @@ func init() {
 	})
 
 	registerLang("ja", map[string]string{
+		"backMissing":       "{0} {1} はもうダウンロードできません",
+		"historyGone":       "その変更はもう一覧にありません",
+		"taskBack":          "以前の状態に戻しています",
+		"steamLineNeeded":   "このプロファイルには専用のセーブデータがあり、使うには Steam が Loomfly を通してゲームを起動する必要があります。Loomfly に表示される起動オプションを Steam に設定して、もう一度「プレイ」を押してください。",
 		"updateCheckFailed": "Loomfly の新しいバージョンを確認できませんでした",
 		"ownFailed":         "プロファイルのセーブデータでゲームを起動できませんでした。いつものセーブデータは元の場所にあります。",
 		"ownNeedsSteam":     "Steam を開いてサインインし、もう一度プレイを押してください。このプロファイルのセーブデータに必要です。",
@@ -906,6 +938,10 @@ func init() {
 	})
 
 	registerLang("ko", map[string]string{
+		"backMissing":       "{0} {1} 버전은 더 이상 다운로드할 수 없습니다",
+		"historyGone":       "그 변경은 더 이상 목록에 없습니다",
+		"taskBack":          "이전 상태로 되돌리는 중",
+		"steamLineNeeded":   "이 프로필에는 전용 세이브가 있으며, 사용하려면 Steam이 Loomfly를 통해 게임을 실행해야 합니다. Loomfly가 보여 주는 실행 옵션을 Steam에 설정한 뒤 다시 플레이를 누르세요.",
 		"updateCheckFailed": "Loomfly의 새 버전을 확인하지 못했습니다",
 		"ownFailed":         "프로필의 세이브로 게임을 시작하지 못했습니다. 평소 세이브는 제자리에 있습니다.",
 		"ownNeedsSteam":     "Steam을 열고 로그인한 뒤 플레이를 다시 누르세요. 이 프로필의 세이브에 필요합니다.",
@@ -1019,6 +1055,10 @@ func init() {
 	})
 
 	registerLang("zh-CN", map[string]string{
+		"backMissing":       "{0} {1} 已无法下载",
+		"historyGone":       "该更改已不在列表中",
+		"taskBack":          "正在恢复到之前的状态",
+		"steamLineNeeded":   "此配置有自己的存档，需要由 Steam 通过 Loomfly 启动游戏才能使用。请在 Steam 中填入 Loomfly 显示的启动选项，然后再次点击“开始游戏”。",
 		"updateCheckFailed": "无法检查 Loomfly 的新版本",
 		"ownFailed":         "无法使用该配置的存档启动游戏。你平时的存档仍在原处。",
 		"ownNeedsSteam":     "请打开 Steam 并登录，然后再次点击开始：此配置的存档需要它。",

@@ -20,7 +20,7 @@ const I18N = (() => {
   let nf = new Intl.NumberFormat('en');
   let cf = new Intl.NumberFormat('en', {notation: 'compact', maximumFractionDigits: 1});
   let rtf = new Intl.RelativeTimeFormat('en', {numeric: 'auto'});
-  let df = new Intl.DateTimeFormat('en', {day: 'numeric', month: 'short', year: 'numeric'});
+  let df, tf = new Intl.DateTimeFormat('en', {day: 'numeric', month: 'short', year: 'numeric'});
 
   function lookup(key, l) {
     let v = dicts[l];
@@ -63,6 +63,7 @@ const I18N = (() => {
     cf = new Intl.NumberFormat(l, {notation: 'compact', maximumFractionDigits: 1});
     rtf = new Intl.RelativeTimeFormat(l, {numeric: 'auto'});
     df = new Intl.DateTimeFormat(l, {day: 'numeric', month: 'short', year: 'numeric'});
+    tf = new Intl.DateTimeFormat(l, {weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit'});
     document.documentElement.lang = l;
     try { localStorage.setItem('loomfly-lang', l); } catch { /* */ }
   }
@@ -81,6 +82,7 @@ const I18N = (() => {
     num: n => nf.format(n),
     compact: n => cf.format(n),
     date: d => df.format(new Date(d)),
+    when: d => tf.format(new Date(d)),
     ago(iso) {
       if (!iso) return '';
       const s = (new Date(iso) - Date.now()) / 1000;

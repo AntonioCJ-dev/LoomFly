@@ -167,13 +167,13 @@ async function toggleOwn(name, what) {
   if (S.cfgDirty && !saves && !confirm(t('config.discardConfirm'))) return;
   let empty = false;
   if (on && saves) {
-    const v = await modal({title: t('own.savesTitle', {name}), body: `<p>${esc(t('own.savesText'))}</p><p class="muted small">${esc(t('own.steam'))}</p>`,
+    const v = await modal({title: t('own.savesTitle', {name}), body: `<p>${esc(t('own.savesText'))}</p><p class="muted small">${esc(t('own.steam'))}${S.st.run?.steamLine && S.st.run.wine ? ' ' + esc(t('own.proton')) : ''}</p>`,
       actions: [{label: t('common.cancel'), value: null}, {label: t('own.empty'), value: 'empty'}, {label: t('own.copy'), value: 'copy', primary: true}]});
     if (!v) return;
     empty = v === 'empty';
   } else if (!await confirmBox(t(`own.${k}${on ? '' : 'Off'}Title`, {name}), t(`own.${k}${on ? '' : 'Off'}Text`, {name}), t(on ? 'own.use' : `own.${k}Off`))) return;
   S.cfgDirty = false; S.cfgPath = null;
-  await act(() => api.post('/api/profile/own', {name, what, on, empty}), t(on ? `own.${k}Done` : 'own.offDone', {name})).catch(() => {});
+  await act(() => api.post('/api/profile/own', {name, what, on, empty}), t(on ? `own.${k}Done` : 'own.offDone', {name})).then(() => on && saves && steamStep()).catch(() => {});
 }
 
 /* ---------------------------------------------------------------- a look before playing */
@@ -182,18 +182,27 @@ async function readyToPlay() {
   let r;
   try { r = await api.get('/api/preflight'); } catch { return true; } // never a reason not to play
   const g = r.game;
-  if (!r.needs.length && !g) return true;
+  const bad = r.broken || [];
+  if (!r.needs.length && !bad.length && !g) return true;
   const names = l => I18N.list(l.slice(0, 4).map(modName)) + (l.length > 4 ? '…' : '');
   const what = n => t(`check.${n.kind}`, {name: modName(n.name), have: n.have || '', v: n.version || ''});
   const fixable = r.needs.some(n => n.canFix);
   const body = `${g ? `<p><strong>${esc(t('check.gameTitle', {game: gameInfo().shortName}))}</strong> ${esc(t('check.gameText', {when: I18N.ago(g.when)}))}</p>${g.old.length ? `<p class="muted small">${esc(t('check.gameOld', {count: g.old.length, list: names(g.old)}).replace(/…[.。]/, '…'))}</p>` : ''}` : ''}
-    ${r.needs.length ? `<div class="scroll-list">${r.needs.map(n => `<div class="list-row">${thumb(S.byName.get(n.name.toLowerCase())?.icon, modName(n.name), 'thumb-sm')}<div class="grow">${esc(what(n))}<small>${esc(t('check.by', {list: names(n.by)}))}${n.canFix ? '' : ` · ${esc(t('check.noFix'))}`}</small></div></div>`).join('')}</div>
+    ${r.needs.length || bad.length ? `<div class="scroll-list">${bad.map(b => `<div class="list-row">${thumb(S.byName.get(b.name.toLowerCase())?.icon, modName(b.name), 'thumb-sm')}<div class="grow">${esc(t('check.broken', {name: modName(b.name)}))}<small>${esc(t('check.brokenTip', {list: b.missing.slice(0, 3).join(', ') + (b.missing.length > 3 ? '…' : '')}))}</small></div>
+      <button class="btn btn-secondary btn-sm" data-broken="${b.update ? 'update' : 'off'}" data-name="${esc(b.name)}">${esc(b.update ? t('check.update') : t('common.disable'))}</button></div>`).join('')}${r.needs.map(n => `<div class="list-row">${thumb(S.byName.get(n.name.toLowerCase())?.icon, modName(n.name), 'thumb-sm')}<div class="grow">${esc(what(n))}<small>${esc(t('check.by', {list: names(n.by)}))}${n.canFix ? '' : ` · ${esc(t('check.noFix'))}`}</small></div></div>`).join('')}</div>
     <label class="check check-flush"><input type="checkbox" id="checkIgnore"><span>${esc(t('check.ignore'))}</span></label>` : ''}`;
-  const v = await modal({title: t('check.title'), body, wide: true, actions: [{label: t('common.cancel'), value: null},
+  const asked = modal({title: t('check.title'), body, wide: true, actions: [{label: t('common.cancel'), value: null},
     ...(g ? [{label: t('check.vanilla'), value: 'vanilla'}] : []),
     {label: t('check.anyway'), value: 'play', primary: !fixable},
     ...(fixable ? [{label: t('check.fix'), value: 'fix', primary: true}] : [])]});
+  $$('#modalCard [data-broken]').forEach(b => b.onclick = () => S.closeModal(b)); // one mod: then another look
+  const v = await asked;
   if (!v) return false;
+  if (v.dataset) {
+    const {broken, name} = v.dataset;
+    try { await act(() => broken === 'update' ? api.post('/api/install', {name, version: ''}) : api.post('/api/enable', {name, enabled: false, cascade: true})); } catch { return false; }
+    return readyToPlay();
+  }
   if ($('#checkIgnore')?.checked && v === 'play') await api.post('/api/preflight/ignore').catch(() => {});
   try {
     if (v === 'vanilla') await act(() => api.post('/api/mods-active', {active: false}));
@@ -324,7 +333,7 @@ async function renderDoctor(force) {
   }).join('')}</div>`;
   const on = S.st.installed.filter(r => r.enabled).length;
   el.innerHTML = `<div class="doctor-head"><div><h2>${esc(t('doctor.title'))}</h2>${d.empty ? '' : `<span class="muted small">${esc(t('doctor.when', {when: I18N.ago(d.when)}))}${d.stale ? ` · ${esc(t('doctor.stale'))}` : ''}</span>`}</div>
-    ${S.st.bisect || on < 2 ? '' : `<button class="btn btn-secondary btn-sm" data-act="bisectStart" title="${esc(t('doctor.searchHint'))}">${ic('search')}${esc(t('doctor.search'))}</button>`}</div>${body}`;
+    <div class="row-gap"><button class="btn btn-ghost btn-sm" data-act="history">${ic('history')}${esc(t('history.menu'))}</button>${S.st.bisect || on < 2 ? '' : `<button class="btn btn-secondary btn-sm" data-act="bisectStart" title="${esc(t('doctor.searchHint'))}">${ic('search')}${esc(t('doctor.search'))}</button>`}</div></div>${body}`;
 }
 async function startBisect() {
   if (!await confirmBox(t('bisect.title'), `${t('doctor.searchHint')} ${t('bisect.startText')}`, t('bisect.start'))) return;

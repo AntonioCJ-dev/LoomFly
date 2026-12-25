@@ -680,6 +680,7 @@ async function refreshState() {
   syncGameTerms();
   renderChrome();
   renderView();
+  if (S.st.gameValid && S.st.installed.length) lookBroken();
 }
 // Translations are written for Silksong (Thunderstore + BepInEx); other games swap in their own words.
 let termsFor = null;
@@ -745,6 +746,7 @@ async function switchGame(gameId) {
   closeDetail();
   await refreshState();
   applyGameStyle($(`[data-game-set=${gameId}]`));
+  if (!S.st.gameValid) findGames(true).catch(() => {});
   await loadCatalog(false);
   if (!S.catalog.length || S.st.settings.autoRefresh) {
     await loadCatalog(true);
@@ -793,7 +795,9 @@ function renderChrome() {
 function renderPlatformNotes() {
   const run = S.st?.run || {}, bep = gameInfo().backend === 'bepinex' && S.st?.gameValid;
   let text = '', code = '';
-  if (bep && run.wine && run.store === 'steam') { text = t('platform.proton'); code = 'WINEDLLOVERRIDES="winhttp=n,b" %command%'; }
+  if (bep && run.steamLine && !run.steamLineSet && !run.viaSteam) { text = t('platform.steam'); code = run.steamLine; }
+  else if (bep && run.steamLine) text = '';
+  else if (bep && run.wine && run.store === 'steam') { text = t('platform.proton'); code = 'WINEDLLOVERRIDES="winhttp=n,b" %command%'; }
   else if (bep && run.wine) { text = t('platform.wine'); code = 'WINEDLLOVERRIDES="winhttp=n,b"'; }
   else if (bep && run.native && run.store === 'steam' && !run.viaSteam) { text = t('platform.native'); code = './run_bepinex.sh %command%'; }
   $$('.platform-note').forEach(el => {
@@ -1061,7 +1065,7 @@ function renderInstalled() {
         const legacy = r.local && /^Instalado desde (.+)$/.exec(r.description || '');
         const desc = r.local && r.description?.startsWith('local:') ? t('installed.fromFile', {file: r.description.slice(6)}) : legacy ? t('installed.fromFile', {file: legacy[1]}) : (r.description || '');
         return `<div class="tr ${r.enabled ? '' : 'off'} ${S.selected === r.fullName ? 'sel' : ''}" data-open="${p ? esc(r.fullName) : ''}">
-          <div class="cell-mod">${thumb(r.icon || p?.icon, r.name, 'thumb-sm')}<div class="t"><span class="name">${esc(pretty(r.name))}</span><span class="sub">${esc(r.owner)} · ${esc(desc)}</span></div></div>
+          <div class="cell-mod">${thumb(r.icon || p?.icon, r.name, 'thumb-sm')}<div class="t"><span class="name-row"><span class="name">${esc(pretty(r.name))}</span>${brokenPill(r.fullName)}</span><span class="sub">${esc(r.owner)} · ${esc(desc)}</span></div></div>
           <div class="cell-ver">${ver}</div>
           <div class="cell-src">${origin}</div>
           <div class="cell-end">
@@ -1430,7 +1434,7 @@ async function openDetail(fullName) {
     </div>
     <div class="d-head">${thumb(v.icon, p.name, 'thumb-lg')}
       <div class="d-title"><h2>${esc(pretty(p.name))}</h2><div class="by">${esc(t('detail.by', {owner: p.owner}))}${rec ? ` · ${esc(t('detail.youHave', {v: verText(rec.version)}))}` : ''}</div>
-      <div class="d-tags">${rec ? (rec.enabled ? `<span class="pill green">${ic('check')}${esc(t('badge.installed'))}</span>` : `<span class="pill">${esc(t('badge.disabled'))}</span>`) : ''}${p.is_deprecated ? `<span class="pill red">${esc(t('badge.deprecated'))}</span>` : ''}${agePill(v.date_created)}${cats.map(c => `<span class="pill ghost">${esc(catName(c))}</span>`).join('')}</div></div>
+      <div class="d-tags">${rec ? (rec.enabled ? `<span class="pill green">${ic('check')}${esc(t('badge.installed'))}</span>` : `<span class="pill">${esc(t('badge.disabled'))}</span>`) : ''}${p.is_deprecated ? `<span class="pill red">${esc(t('badge.deprecated'))}</span>` : ''}${rec ? brokenPill(rec.fullName) : ''}${agePill(v.date_created)}${cats.map(c => `<span class="pill ghost">${esc(catName(c))}</span>`).join('')}</div></div>
     </div>
     <p class="d-desc">${esc(v.description)}</p>
     <div class="d-actions">${actions}${favBtn(p.full_name, '')}</div>
@@ -1789,6 +1793,7 @@ $('#profileSelect').onchange = async e => {
 async function launch() {
   if (!await readyToPlay()) return false;
   const own = S.st.modsActive && S.st.profiles.some(p => p.name === S.st.settings.activeProfile && p.ownSaves);
+  if (own && !await steamStep()) return false;
   if (own) { S.ownAction = S.opening = true; showTask({running: true, title: t('own.opening'), detail: ' ', progress: -1}); $('#play').disabled = true; }
   try {
     const r = await api.post('/api/launch');

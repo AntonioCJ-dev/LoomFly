@@ -37,7 +37,36 @@ type GameChange struct {
 	Of   int       `json:"of"`  // enabled mods, without counting libraries
 }
 
+// BrokenMod uses parts of the game that the installed version doesn't have (modcheck.go).
+type BrokenMod struct {
+	Name    string   `json:"name"`
+	Missing []string `json:"missing"`
+	Update  string   `json:"update,omitempty"` // a newer version of the mod
+}
+
+func (b BrokenMod) key(build string) string { return "game:" + strings.ToLower(b.Name) + ":" + build }
+
+// broken lists the enabled mods made for another version of the game, and what tells them apart from the next time.
+func (m *Manager) broken() (list []BrokenMod, keys []string) {
+	all := m.brokenMods()
+	build, _ := installedBuild(m.activeGameID(), m.settings.GamePath)
+	newer := map[string]string{}
+	for _, u := range m.updates() {
+		newer[u.FullName] = u.To
+	}
+	list = []BrokenMod{}
+	for _, k := range sortedKeys(all) {
+		if r := m.state.Mods[k]; r != nil && r.Enabled {
+			b := BrokenMod{Name: k, Missing: all[k], Update: newer[k]}
+			list = append(list, b)
+			keys = append(keys, b.key(build+"@"+r.Version))
+		}
+	}
+	return list, keys
+}
+
 type Preflight struct {
+	Broken []BrokenMod `json:"broken"`
 	Needs  []Need      `json:"needs"`
 	Game   *GameChange `json:"game,omitempty"`
 	Loader bool        `json:"loader"` // the loader is missing
@@ -116,6 +145,13 @@ func (m *Manager) Preflight() Preflight {
 			p.Needs = append(p.Needs, n)
 		}
 	}
+	p.Broken = []BrokenMod{}
+	list, keys := m.broken()
+	for i, b := range list {
+		if !ignored[keys[i]] {
+			p.Broken = append(p.Broken, b)
+		}
+	}
 	p.Game = m.gameChange()
 	return p
 }
@@ -157,6 +193,8 @@ func (m *Manager) IgnoreNeeds() {
 	for _, n := range m.needs() {
 		keys = append(keys, n.key())
 	}
+	_, broken := m.broken()
+	keys = append(keys, broken...)
 	if m.settings.IgnoredNeeds == nil {
 		m.settings.IgnoredNeeds = map[string][]string{}
 	}

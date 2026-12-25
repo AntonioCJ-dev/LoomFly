@@ -155,6 +155,10 @@ func (s *Server) state() map[string]any {
 	}
 	m.mu.RUnlock()
 	played, playing := m.Playtime()
+	steamLine := ""
+	if valid {
+		steamLine = m.steamLine()
+	}
 	return map[string]any{
 		"version":         appVersion,
 		"activeGame":      activeID,
@@ -183,12 +187,14 @@ func (s *Server) state() map[string]any {
 		"ownSaves":        valid && m.ownSavesPossible(),
 		"platform":        platformName(),
 		"run": map[string]any{ // how this install runs: decides the setup hints shown on Linux/macOS
-			"host":     runtime.GOOS,
-			"build":    gameBuild(activeID, g),
-			"wine":     valid && runsThroughWine(activeID, g),
-			"native":   valid && nativeUnixBuild(activeID, g),
-			"viaSteam": valid && nativeUnixBuild(activeID, g) && steamRunsScript(gameInfo.SteamAppID),
-			"store":    DetectStore(g),
+			"host":         runtime.GOOS,
+			"build":        gameBuild(activeID, g),
+			"wine":         valid && runsThroughWine(activeID, g),
+			"native":       valid && nativeUnixBuild(activeID, g),
+			"viaSteam":     valid && m.steamLoadsMods(),
+			"store":        DetectStore(g),
+			"steamLine":    steamLine,
+			"steamLineSet": steamLine != "" && m.steamLineSet(),
 		},
 	}
 }
@@ -462,6 +468,9 @@ func (s *Server) routes(mux *http.ServeMux) {
 		}
 		writeJSONResp(w, map[string]any{"paths": DetectGamePathsFor(gid)})
 	})
+	mux.HandleFunc("POST /api/game/find", func(w http.ResponseWriter, r *http.Request) {
+		writeJSONResp(w, map[string]any{"found": m.FindMissing()})
+	})
 	mux.HandleFunc("POST /api/launch", func(w http.ResponseWriter, r *http.Request) {
 		if err := m.requireGame(); err != nil {
 			writeErr(w, err)
@@ -493,11 +502,16 @@ func (s *Server) routes(mux *http.ServeMux) {
 			reply(w, map[string]string{"warn": warn}, m.PlayOwn(p))
 			return
 		}
-		err := LaunchGameFor(gid, m.settings.GamePath, m.launchModeFor(gid), m.launchArgs())
+		err := m.launchGame()
 		if errors.Is(err, errUseLauncher) {
 			err = m.Lerr(nil, "launchFromLauncher")
 		}
 		reply(w, map[string]string{"warn": warn}, err)
+	})
+	mux.HandleFunc("GET /api/steam-line", func(w http.ResponseWriter, r *http.Request) {
+		m.mu.RLock()
+		defer m.mu.RUnlock()
+		writeJSONResp(w, map[string]bool{"set": m.steamLineSet()})
 	})
 	mux.HandleFunc("POST /api/open", func(w http.ResponseWriter, r *http.Request) {
 		q := decode(r)
@@ -554,6 +568,9 @@ func (s *Server) routes(mux *http.ServeMux) {
 				return
 			}
 			target = p
+		case "steamgame":
+			reply(w, nil, OpenURL("steam://gameproperties/"+GetGameConfig(gid).SteamAppID))
+			return
 		case "url":
 			if !strings.HasPrefix(q.URL, "https://") && !strings.HasPrefix(q.URL, "http://") {
 				writeErr(w, m.Lerr(nil, "invalidLink"))
@@ -654,6 +671,20 @@ func (s *Server) routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/preflight", func(w http.ResponseWriter, r *http.Request) { writeJSONResp(w, m.Preflight()) })
 	mux.HandleFunc("POST /api/preflight/fix", func(w http.ResponseWriter, r *http.Request) { reply(w, nil, m.FixNeeds()) })
 	mux.HandleFunc("POST /api/preflight/ignore", func(w http.ResponseWriter, r *http.Request) { m.IgnoreNeeds(); reply(w, nil, nil) })
+	mux.HandleFunc("GET /api/modcheck", func(w http.ResponseWriter, r *http.Request) { writeJSONResp(w, m.BrokenMods()) })
+	mux.HandleFunc("GET /api/history", func(w http.ResponseWriter, r *http.Request) {
+		m.mu.RLock()
+		list := m.History()
+		m.mu.RUnlock()
+		for i := range list {
+			list[i].Before = nil // only Loomfly needs it
+		}
+		writeJSONResp(w, map[string]any{"entries": append([]HistoryEntry{}, list...)})
+	})
+	mux.HandleFunc("GET /api/history/plan", func(w http.ResponseWriter, r *http.Request) {
+		writeJSONResp(w, m.PlanBack(r.URL.Query().Get("id")))
+	})
+	mux.HandleFunc("POST /api/history/back", func(w http.ResponseWriter, r *http.Request) { reply(w, nil, m.GoBack(decode(r).Name)) })
 	mux.HandleFunc("GET /api/news", func(w http.ResponseWriter, r *http.Request) {
 		writeJSONResp(w, m.CatalogNews(r.URL.Query().Get("seen") == "1"))
 	})

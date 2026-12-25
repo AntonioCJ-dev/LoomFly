@@ -113,6 +113,17 @@ func (m *Manager) Report() string {
 		}
 		line("- Last game: %s%s", d.When.UTC().Format("2006-01-02 15:04 UTC"), s)
 	}
+	if b, _ := m.broken(); len(b) > 0 {
+		line("\n**Made for another version of the game** (it doesn't have this)")
+		for _, x := range b {
+			l := x.Missing
+			more := ""
+			if len(l) > 6 {
+				l, more = l[:6], fmt.Sprintf(" and %d more", len(l)-6)
+			}
+			line("- %s: %s%s", x.Name, strings.Join(l, ", "), more)
+		}
+	}
 	line("\n**Problems in the last game**")
 	if d.Empty {
 		line("No log yet.")
