@@ -103,10 +103,15 @@ jobs:
         with:
           subject-path: dist/*
 
+      # What is new, written by hand in docs/notes/<tag>.md. Loomfly shows it when it offers the update.
+      - name: Release notes
+        run: cp "docs/notes/$GITHUB_REF_NAME.md" notes.md 2>/dev/null || echo > notes.md
+
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
           name: 'Loomfly ${{ env.VERSION }} – Mod manager for Hollow Knight & Silksong'
+          body_path: notes.md # goes before the generated list of changes
           generate_release_notes: true
           files: |
             dist/Loomfly-windows.zip
