@@ -187,6 +187,11 @@ func LaunchGame(gameDir string, mode string) error {
 	return LaunchGameFor(GameSilksong, gameDir, mode, nil)
 }
 
+func galaxyInstalled() bool {
+	d := regString(registry.LOCAL_MACHINE, `SOFTWARE\WOW6432Node\GOG.com\GalaxyClient\paths`, "client")
+	return d != "" && fileExists(filepath.Join(d, "GalaxyClient.exe"))
+}
+
 func steamProgram() string {
 	if p := filepath.FromSlash(regString(registry.CURRENT_USER, `Software\Valve\Steam`, "SteamExe")); fileExists(p) {
 		return p

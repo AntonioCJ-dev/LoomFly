@@ -120,6 +120,7 @@ I18N.add('zh-CN', {
     stylePerGameHint: 'Loomfly 会记住你为每个游戏选择的样式。',
     themeAuto: '跟随系统的浅色或深色模式',
     themeAutoHint: '系统为浅色时使用“丝绸”，深色时使用“虚空”。',
+    savesXbox: '此版本的存档由 Xbox 应用以自己的方式保存，Loomfly 无法复制。',
     savesCopies: '备份…',
     backupSaves: '使用模组游戏前备份存档',
     backupSavesHint: '保留最近 20 个备份。没有变化时不会备份。',

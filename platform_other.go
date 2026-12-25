@@ -252,6 +252,10 @@ func LaunchGame(gameDir string, mode string) error {
 	return LaunchGameFor(GameSilksong, gameDir, mode, nil)
 }
 
+func galaxyInstalled() bool {
+	return runtime.GOOS == "darwin" && dirExists("/Applications/GOG Galaxy.app")
+}
+
 func steamProgram() string {
 	if runtime.GOOS != "linux" {
 		return ""

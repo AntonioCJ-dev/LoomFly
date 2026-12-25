@@ -123,6 +123,7 @@ I18N.add('es', {
     stylePerGameHint: 'Loomfly recuerda el estilo que eliges con cada juego.',
     themeAuto: 'Seguir el modo claro u oscuro del sistema',
     themeAutoHint: 'Seda cuando el sistema está en claro y Vacío cuando está en oscuro.',
+    savesXbox: 'La aplicación de Xbox guarda las partidas de esta versión a su manera, así que Loomfly no puede copiarlas.',
     savesCopies: 'Copias…',
     backupSaves: 'Copiar tus partidas antes de jugar con mods',
     backupSavesHint: 'Se guardan las 20 últimas copias. Si no ha cambiado nada, no se copia.',

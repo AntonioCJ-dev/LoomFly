@@ -120,6 +120,7 @@ I18N.add('ko', {
     stylePerGameHint: '게임마다 고른 스타일을 Loomfly가 기억합니다.',
     themeAuto: '시스템의 라이트/다크 모드 따르기',
     themeAutoHint: '시스템이 밝으면 비단, 어두우면 공허로 바뀝니다.',
+    savesXbox: '이 버전의 세이브는 Xbox 앱이 자체 방식으로 보관하므로 Loomfly가 복사할 수 없습니다.',
     savesCopies: '사본…',
     backupSaves: '모드로 플레이하기 전에 저장 파일 복사',
     backupSavesHint: '최근 사본 20개를 보관합니다. 바뀐 것이 없으면 복사하지 않습니다.',

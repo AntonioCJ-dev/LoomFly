@@ -120,6 +120,7 @@ I18N.add('ja', {
     stylePerGameHint: 'ゲームごとに選んだスタイルを Loomfly が覚えます。',
     themeAuto: 'システムのライト／ダークモードに合わせる',
     themeAutoHint: 'ライトのときは「絹」、ダークのときは「虚空」になります。',
+    savesXbox: 'この版のセーブデータは Xbox アプリが独自の方法で保存しているため、Loomfly ではコピーできません。',
     savesCopies: 'コピー…',
     backupSaves: 'Mod ありで遊ぶ前にセーブデータをコピー',
     backupSavesHint: '最新の 20 個を保存します。変更がなければコピーしません。',

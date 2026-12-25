@@ -123,6 +123,7 @@ I18N.add('de', {
     stylePerGameHint: 'Loomfly merkt sich den Stil, den du beim jeweiligen Spiel wählst.',
     themeAuto: 'Hellem oder dunklem Modus des Systems folgen',
     themeAutoHint: 'Seide, wenn das System hell ist, und Leere, wenn es dunkel ist.',
+    savesXbox: 'Die Xbox-App bewahrt die Spielstände dieser Version auf ihre eigene Weise auf, daher kann Loomfly sie nicht kopieren.',
     savesCopies: 'Kopien…',
     backupSaves: 'Spielstände vor dem Spielen mit Mods kopieren',
     backupSavesHint: 'Die letzten 20 Kopien bleiben erhalten. Hat sich nichts geändert, wird nichts kopiert.',

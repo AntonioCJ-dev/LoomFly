@@ -59,14 +59,20 @@ func (m *Manager) ownProfile() *Profile {
 	return nil
 }
 
-// ownSavesPossible: a game that only Steam can start (Proton), or whose Steam library Loomfly can't load, would
-// have its cloud mixed up.
+// ownSavesPossible: not where Loomfly would leave the profile's saves within reach of the store's cloud, or where
+// the game keeps them somewhere else.
 func (m *Manager) ownSavesPossible() bool {
-	g := m.settings.GamePath
-	if DetectStore(g) == "steam" {
+	id, g := m.activeGameID(), m.settings.GamePath
+	switch DetectStore(g) {
+	case "steam": // only Steam can start it (Proton), or its library can't be loaded
 		return canHoldSteam(g)
+	case "xbox": // the Xbox app keeps them in its own containers
+		return false
 	}
-	return !runsThroughWine(m.activeGameID(), g) // there its own launcher has to start it
+	if files, _ := filepath.Glob(filepath.Join(g, "goggame-*.info")); len(files) > 0 && galaxyInstalled() {
+		return false // GOG Galaxy has a cloud too, and it hasn't been tested
+	}
+	return !runsThroughWine(id, g) // there its own launcher has to start it
 }
 
 // viewGame looks at another game without changing what the user has chosen.

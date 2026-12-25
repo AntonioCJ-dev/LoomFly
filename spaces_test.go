@@ -480,3 +480,15 @@ func TestCatalogNews(t *testing.T) {
 		t.Error("dismissed news came back")
 	}
 }
+
+func TestOwnSavesOnlyWhereTheyWork(t *testing.T) {
+	m, _, _ := spaceTest(t, GameSilksong)
+	_, _ = m.CreateProfile("P", true)
+	if !m.ownSavesPossible() {
+		t.Fatal("a plain copy of the game should have them")
+	}
+	put(t, filepath.Join(m.settings.GamePath, "gamelaunchhelper.exe"), "")
+	if DetectStore(m.settings.GamePath) == "xbox" && (m.ownSavesPossible() || m.SetProfileOwn("P", spaceSaves, true, true) == nil) {
+		t.Error("offered with the Xbox app, which keeps the saves elsewhere")
+	}
+}

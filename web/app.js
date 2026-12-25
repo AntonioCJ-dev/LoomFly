@@ -1137,7 +1137,7 @@ function renderProfiles() {
             <button data-act="pshortcut" data-name="${esc(p.name)}">${ic('monitor')}${esc(t('shortcut.menu'))}</button>
             ${st.ownSaves || p.ownSaves ? `<button data-act="pown" data-what="saves" data-name="${esc(p.name)}">${ic('save')}${esc(t(p.ownSaves ? 'own.savesOff' : 'own.savesOn'))}</button>` : ''}
             <button data-act="pown" data-what="config" data-name="${esc(p.name)}">${ic('sliders')}${esc(t(p.ownConfig ? 'own.configOff' : 'own.configOn'))}</button>
-            <button data-act="pargs" data-name="${esc(p.name)}">${ic('terminal')}${esc(t('args.menu'))}</button>
+            ${st.run?.store === 'xbox' && !p.args ? '' : `<button data-act="pargs" data-name="${esc(p.name)}">${ic('terminal')}${esc(t('args.menu'))}</button>`}
             <button data-act="pshare" data-name="${esc(p.name)}">${ic('share')}${esc(t('profiles.share'))}</button>
             <button data-act="pexport" data-name="${esc(p.name)}">${ic('download')}${esc(t('profiles.export'))}</button>
             <button data-act="prename" data-name="${esc(p.name)}">${ic('pencil')}${esc(t('common.rename'))}</button>
@@ -1356,7 +1356,9 @@ function renderSettings() {
     : t('settings.loaderMissing');
   $('#setRemoveCfg').checked = s.removeConfigOnRemove;
   $('#setAutoRefresh').checked = s.autoRefresh;
-  $('#setBackup').checked = s.backupSaves;
+  const xbox = st.run?.store === 'xbox' && st.gameValid;
+  $('#setBackup').checked = s.backupSaves && !xbox; $('#setBackup').disabled = $('#savesCopies').disabled = xbox;
+  $('#setBackup').closest('.field').querySelector('.muted').textContent = t(xbox ? 'settings.savesXbox' : 'settings.backupSavesHint');
   $('#setCheckPlay').checked = s.checkBeforePlay;
   $('#setNews').checked = s.showNews;
   $('#setCheckUpdates').checked = s.checkUpdates;
