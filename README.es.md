@@ -5,7 +5,7 @@
 <h1 align="center">Loomfly</h1>
 
 <p align="center">
-  Gestor de mods para <b>Hollow Knight</b> y <b>Hollow Knight: Silksong</b>, al estilo de Lumafly.<br>
+  Gestor de mods para <b>Hollow Knight</b> y <b>Hollow Knight: Silksong</b>. Dos juegos, un solo cargador.<br>
   Explora e instala mods con un clic; las dependencias, los perfiles y las actualizaciones se gestionan solos.
 </p>
 
@@ -14,7 +14,9 @@
   <a href="README.md">English</a>
 </p>
 
-![Loomfly con el tema Vacío](docs/screenshot-void.jpg)
+| Seda (claro) | Vacío (oscuro) |
+|---|---|
+| ![Loomfly con el tema Seda](docs/browse-light.webp) | ![Loomfly con el tema Vacío](docs/browse-dark.webp) |
 
 ## Funciones
 
@@ -28,18 +30,50 @@
 - **Modo vanilla**: juega sin mods sin desinstalar nada.
 - **Editor de configuración** de los `.cfg` y `.json` de los mods con interruptores, desplegables y deslizadores (o como texto). Guarda una copia antes de escribir.
 - **Registros** del cargador y de Unity en directo, con filtros de avisos y errores.
-- **Dos temas y nueve estilos**: *Seda* (claro) y *Vacío* (oscuro), cada uno en uno de nueve estilos —*Flor* (por defecto), *Abismo*, *Aguja*, *Encaje*, *Corsario*, *Grimm*, *Eclipse*, *Crisálida* y *Alma de acero*— con su propia decoración, controles y barras de desplazamiento, y transición animada. Los efectos de ambiente se pueden desactivar en PC lentos.
+- **Dos temas y nueve estilos**: *Seda* (claro) y *Vacío* (oscuro), cada uno en uno de nueve estilos —*Aguja* (por defecto), *Abismo*, *Navegante*, *Eclipse*, *Pesadilla*, *Crisálida*, *Rosario*, *Alma de acero* y *Flor*— con su propia decoración, controles y barras de desplazamiento, y transición animada. Los efectos de ambiente se pueden desactivar en PC lentos.
 - **10 idiomas**: los mismos en los que salió Silksong.
 - **Windows, macOS y Linux**, con las versiones de Steam, GOG y Xbox de los juegos, y también Proton, Heroic y Lutris en Linux.
 - **Cualquier pantalla**: desde ventanas de 640×400 hasta 4K y ultrapanorámicas 21:9 / 32:9. Recuerda el tamaño y la posición de la ventana.
 
-| Tema Seda | Ficha de un mod |
+## Capturas
+
+| Seda (claro) | Vacío (oscuro) |
 |---|---|
-| ![Tema Seda](docs/screenshot-silk.jpg) | ![Ficha de un mod](docs/screenshot-detail.jpg) |
-| **Mods instalados** | **Perfiles** |
-| ![Mods instalados](docs/screenshot-installed.jpg) | ![Perfiles](docs/screenshot-profiles.jpg) |
-| **Hollow Knight, estilo Grimm** | |
-| ![Mods de Hollow Knight con el estilo Grimm](docs/screenshot-hollowknight.jpg) | |
+| **Explorar mods de Hollow Knight** | |
+| ![Explorar mods de Hollow Knight, claro](docs/hollowknight-light.webp) | ![Explorar mods de Hollow Knight, oscuro](docs/hollowknight-dark.webp) |
+| **Ficha de un mod** | |
+| ![Ficha de un mod, claro](docs/details-light.webp) | ![Ficha de un mod, oscuro](docs/details-dark.webp) |
+| **Mods instalados** | |
+| ![Mods instalados, claro](docs/installed-light.webp) | ![Mods instalados, oscuro](docs/installed-dark.webp) |
+| **Perfiles** | |
+| ![Perfiles, claro](docs/profiles-light.webp) | ![Perfiles, oscuro](docs/profiles-dark.webp) |
+| **Configuración de los mods** | |
+| ![Configuración de los mods, claro](docs/mod-settings-light.webp) | ![Configuración de los mods, oscuro](docs/mod-settings-dark.webp) |
+
+### Los nueve estilos
+
+Cada estilo tiene su versión clara y su versión oscura. Se cambia en **Ajustes → Apariencia**.
+
+| Seda (claro) | Vacío (oscuro) |
+|---|---|
+| **Aguja (por defecto)** | |
+| ![Aguja (por defecto), claro](docs/style-needle-light.webp) | ![Aguja (por defecto), oscuro](docs/style-needle-dark.webp) |
+| **Abismo** | |
+| ![Abismo, claro](docs/style-abyss-light.webp) | ![Abismo, oscuro](docs/style-abyss-dark.webp) |
+| **Navegante** | |
+| ![Navegante, claro](docs/style-seafarer-light.webp) | ![Navegante, oscuro](docs/style-seafarer-dark.webp) |
+| **Eclipse** | |
+| ![Eclipse, claro](docs/style-eclipse-light.webp) | ![Eclipse, oscuro](docs/style-eclipse-dark.webp) |
+| **Pesadilla** | |
+| ![Pesadilla, claro](docs/style-nightmare-light.webp) | ![Pesadilla, oscuro](docs/style-nightmare-dark.webp) |
+| **Crisálida** | |
+| ![Crisálida, claro](docs/style-cocoon-light.webp) | ![Crisálida, oscuro](docs/style-cocoon-dark.webp) |
+| **Rosario** | |
+| ![Rosario, claro](docs/style-rosary-light.webp) | ![Rosario, oscuro](docs/style-rosary-dark.webp) |
+| **Alma de acero** | |
+| ![Alma de acero, claro](docs/style-steel-soul-light.webp) | ![Alma de acero, oscuro](docs/style-steel-soul-dark.webp) |
+| **Flor** | |
+| ![Flor, claro](docs/style-flower-light.webp) | ![Flor, oscuro](docs/style-flower-dark.webp) |
 
 ## Instalación
 
@@ -68,7 +102,7 @@ Descarga `Loomfly-macos-arm64.zip` (Apple Silicon) o `Loomfly-macos-amd64.zip` (
 
 | Qué | Silksong | Hollow Knight |
 |---|---|---|
-| Mods | `<juego>/BepInEx/plugins/<Autor-Mod>/` (igual que r2modman y Gale) | `<juego>/hollow_knight_Data/Managed/Mods/<Mod>/` (igual que Scarab y Lumafly) |
+| Mods | `<juego>/BepInEx/plugins/<Autor-Mod>/` (igual que r2modman y Gale) | `<juego>/hollow_knight_Data/Managed/Mods/<Mod>/` (igual que Scarab) |
 | Mods desactivados | `<juego>/BepInEx/loomfly_disabled/` | `…/Mods/Disabled/` |
 | Registro de mods instalados | `<juego>/BepInEx/loomfly-state.json` | `…/Mods/loomfly-state.json` |
 

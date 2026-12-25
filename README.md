@@ -12,12 +12,15 @@
 <p align="center">
   <a href="../../releases/latest"><b>Download</b></a> (Windows, macOS, Linux) ·
   <a href="#features">Features</a> ·
+  <a href="#screenshots">Screenshots</a> ·
   <a href="#building-from-source">Build</a> ·
   <a href="#translating">Translate</a> ·
   <a href="README.es.md">Español</a>
 </p>
 
-![Loomfly in the Void theme](docs/screenshot-void.jpg)
+| Silk (light) | Void (dark) |
+|---|---|
+| ![Loomfly in the Silk theme](docs/browse-light.webp) | ![Loomfly in the Void theme](docs/browse-dark.webp) |
 
 ## Features
 
@@ -31,18 +34,50 @@
 - **Vanilla mode**: launch the original game without uninstalling anything.
 - **Mod settings editor** for `.cfg` and `.json` settings, with switches, dropdowns and sliders (or plain text). A backup is written before saving.
 - **Logs**: live loader and Unity logs with warning/error filters.
-- **Two themes, nine styles**: *Silk* (light) and *Void* (dark), each drawn in one of nine styles — *Flower* (default), *Abyss*, *Needle*, *Lace*, *Corsair*, *Grimm*, *Eclipse*, *Cocoon* and *Steel Soul* — with their own decoration, controls and scrollbars, and an animated transition. Ambient effects can be turned off for slower PCs.
+- **Two themes, nine styles**: *Silk* (light) and *Void* (dark), each drawn in one of nine styles — *Needle* (default), *Abyss*, *Seafarer*, *Eclipse*, *Nightmare*, *Cocoon*, *Rosary*, *Steel Soul* and *Flower* — with their own decoration, controls and scrollbars, and an animated transition. Ambient effects can be turned off for slower PCs.
 - **10 languages**: English, Spanish, French, German, Italian, Brazilian Portuguese, Russian, Japanese, Korean and Simplified Chinese — the languages Silksong itself ships in.
 - **Windows, macOS and Linux**, with the Steam, GOG and Xbox versions of the games, plus Proton, Heroic and Lutris on Linux.
 - **Any screen**: from 640×400 windows to 4K and 21:9 / 32:9 ultrawide monitors. Window size and position are remembered.
 
-| Silk theme | Mod details |
+## Screenshots
+
+| Silk (light) | Void (dark) |
 |---|---|
-| ![Silk theme](docs/screenshot-silk.jpg) | ![Mod details](docs/screenshot-detail.jpg) |
-| **Installed mods** | **Profiles** |
-| ![Installed mods](docs/screenshot-installed.jpg) | ![Profiles](docs/screenshot-profiles.jpg) |
-| **Hollow Knight, Grimm style** | |
-| ![Hollow Knight mods in the Grimm style](docs/screenshot-hollowknight.jpg) | |
+| **Browse Hollow Knight mods** | |
+| ![Browse Hollow Knight mods, light](docs/hollowknight-light.webp) | ![Browse Hollow Knight mods, dark](docs/hollowknight-dark.webp) |
+| **Mod details** | |
+| ![Mod details, light](docs/details-light.webp) | ![Mod details, dark](docs/details-dark.webp) |
+| **Installed mods** | |
+| ![Installed mods, light](docs/installed-light.webp) | ![Installed mods, dark](docs/installed-dark.webp) |
+| **Profiles** | |
+| ![Profiles, light](docs/profiles-light.webp) | ![Profiles, dark](docs/profiles-dark.webp) |
+| **Mod settings** | |
+| ![Mod settings, light](docs/mod-settings-light.webp) | ![Mod settings, dark](docs/mod-settings-dark.webp) |
+
+### The nine styles
+
+Every style has its own light and dark version. Change it in **Settings → Appearance**.
+
+| Silk (light) | Void (dark) |
+|---|---|
+| **Needle (default)** | |
+| ![Needle (default), light](docs/style-needle-light.webp) | ![Needle (default), dark](docs/style-needle-dark.webp) |
+| **Abyss** | |
+| ![Abyss, light](docs/style-abyss-light.webp) | ![Abyss, dark](docs/style-abyss-dark.webp) |
+| **Seafarer** | |
+| ![Seafarer, light](docs/style-seafarer-light.webp) | ![Seafarer, dark](docs/style-seafarer-dark.webp) |
+| **Eclipse** | |
+| ![Eclipse, light](docs/style-eclipse-light.webp) | ![Eclipse, dark](docs/style-eclipse-dark.webp) |
+| **Nightmare** | |
+| ![Nightmare, light](docs/style-nightmare-light.webp) | ![Nightmare, dark](docs/style-nightmare-dark.webp) |
+| **Cocoon** | |
+| ![Cocoon, light](docs/style-cocoon-light.webp) | ![Cocoon, dark](docs/style-cocoon-dark.webp) |
+| **Rosary** | |
+| ![Rosary, light](docs/style-rosary-light.webp) | ![Rosary, dark](docs/style-rosary-dark.webp) |
+| **Steel Soul** | |
+| ![Steel Soul, light](docs/style-steel-soul-light.webp) | ![Steel Soul, dark](docs/style-steel-soul-dark.webp) |
+| **Flower** | |
+| ![Flower, light](docs/style-flower-light.webp) | ![Flower, dark](docs/style-flower-dark.webp) |
 
 ## Installing
 
@@ -71,7 +106,7 @@ Download `Loomfly-macos-arm64.zip` (Apple Silicon) or `Loomfly-macos-amd64.zip` 
 
 | What | Silksong | Hollow Knight |
 |---|---|---|
-| Mods | `<game>/BepInEx/plugins/<Author-Mod>/` (same layout as r2modman and Gale) | `<game>/hollow_knight_Data/Managed/Mods/<Mod>/` (same layout as Scarab and Lumafly) |
+| Mods | `<game>/BepInEx/plugins/<Author-Mod>/` (same layout as r2modman and Gale) | `<game>/hollow_knight_Data/Managed/Mods/<Mod>/` (same layout as Scarab) |
 | Disabled mods | `<game>/BepInEx/loomfly_disabled/` | `…/Mods/Disabled/` |
 | Installed-mod records | `<game>/BepInEx/loomfly-state.json` | `…/Mods/loomfly-state.json` |
 
