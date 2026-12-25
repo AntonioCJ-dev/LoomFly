@@ -197,7 +197,7 @@ Loomfly is applying to the [SignPath Foundation](https://signpath.org) open-sour
 - **Committers and reviewers:** [AntonioCJ-dev](https://github.com/AntonioCJ-dev)
 - **Approvers:** [AntonioCJ-dev](https://github.com/AntonioCJ-dev)
 
-Every download is built by [GitHub Actions](.github/workflows/release.yml) from a version tag of this repository. Each release includes `SHA256SUMS.txt`, and from 2.4.0 on you can check where a file was built with `gh attestation verify Loomfly.exe --repo AntonioCJ-dev/LoomFly`.
+Every download is built by [GitHub Actions](.github/workflows/release.yml) from a version tag of this repository. Each release includes `SHA256SUMS.txt`, and for versions after 2.4.0 you can check where a file was built with `gh attestation verify Loomfly.exe --repo AntonioCJ-dev/LoomFly`.
 
 ### Privacy
 
