@@ -26,9 +26,8 @@ func runWindow(url string, s *Server) {
 		<-quit
 		return
 	}
-	profile := filepath.Join(s.m.dataDir, "window")
 	open := func() *exec.Cmd {
-		if exe := findAppBrowser(); exe != "" {
+		if exe, profile := appBrowser(s.m.dataDir); exe != "" {
 			cmd := exec.Command(exe, "--app="+url, "--user-data-dir="+profile, "--class=Loomfly", "--name=Loomfly",
 				"--no-first-run", "--no-default-browser-check", "--disable-features=Translate", "--window-size=1280,820")
 			if cmd.Start() == nil {
@@ -82,6 +81,28 @@ func waitForWindowClose(s *Server, cmd *exec.Cmd, quit <-chan struct{}) {
 			}
 		}
 	}
+}
+
+// flatpakBrowsers are the same ones as Flatpaks, the way to install them on the Steam Deck.
+var flatpakBrowsers = []string{"com.google.Chrome", "org.chromium.Chromium", "com.microsoft.Edge", "com.brave.Browser", "com.vivaldi.Vivaldi"}
+
+// appBrowser returns the browser for Loomfly's window and the folder where it keeps its things.
+func appBrowser(dataDir string) (exe, profile string) {
+	if exe = findAppBrowser(); exe != "" {
+		return exe, filepath.Join(dataDir, "window")
+	}
+	if runtime.GOOS != "linux" {
+		return "", ""
+	}
+	home, _ := os.UserHomeDir()
+	for _, id := range flatpakBrowsers {
+		for _, root := range []string{filepath.Join(home, ".local", "share", "flatpak"), "/var/lib/flatpak"} {
+			if p := filepath.Join(root, "exports", "bin", id); fileExists(p) {
+				return p, filepath.Join(home, ".var", "app", id, "loomfly") // the only place it can write in
+			}
+		}
+	}
+	return "", ""
 }
 
 // findAppBrowser returns a Chromium-based browser that supports --app windows.
