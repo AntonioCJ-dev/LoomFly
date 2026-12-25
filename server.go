@@ -487,6 +487,10 @@ func (s *Server) routes(mux *http.ServeMux) {
 			writeErr(w, err)
 			return
 		}
+		if m.ownProfile() != nil && ownPaused(m) {
+			writeErr(w, m.Lerr(nil, "ownPaused"))
+			return
+		}
 		if m.ownProfile() != nil && !m.ownSavesPossible() { // rather than playing with the usual ones unawares
 			writeErr(w, m.Lerr(nil, "ownNotHere"))
 			return

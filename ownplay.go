@@ -4,6 +4,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"time"
 )
 
@@ -32,6 +33,10 @@ const (
 // ownStray is how long the game may be open without a sign of the helper before it is told: Steam has started it
 // some other way.
 var ownStray = 6 * time.Second
+
+// ownPaused: on Windows, Steam's Stop button ends every process of a game that is slow to close, this helper
+// included, and Steam Cloud looks at the folder at once, with the profile's saves still in it.
+var ownPaused = func(m *Manager) bool { return runtime.GOOS == "windows" && DetectStore(m.settings.GamePath) == "steam" }
 
 type ownSession struct {
 	PID     int    `json:"pid"`
@@ -66,6 +71,9 @@ func (m *Manager) ownProfile() *Profile {
 // ownSavesPossible: not where Loomfly would leave the profile's saves within reach of the store's cloud, or where
 // the game keeps them somewhere else.
 func (m *Manager) ownSavesPossible() bool {
+	if ownPaused(m) {
+		return false
+	}
 	id, g := m.activeGameID(), m.settings.GamePath
 	switch DetectStore(g) {
 	case "steam":
@@ -109,6 +117,9 @@ func recoverSaves(dataDir string) {
 
 // PlayOwn starts the helper and waits until the game is starting or something went wrong.
 func (m *Manager) PlayOwn(p *Profile) error {
+	if ownPaused(m) {
+		return m.Lerr(nil, "ownPaused")
+	}
 	if m.isRunning() {
 		return m.Lerr(nil, "closeGameFirst")
 	}

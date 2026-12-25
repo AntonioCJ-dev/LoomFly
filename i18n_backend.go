@@ -2,6 +2,7 @@ package main
 
 func init() {
 	registerLang("en", map[string]string{
+		"ownPaused":         "Profiles with their own saves are paused on Windows: Steam’s Stop button could make Steam Cloud delete your usual saves. They are kept safe until a new version brings them back. To play now, use another profile.",
 		"backMissing":       "{0} {1} can’t be downloaded any more",
 		"historyGone":       "That change isn’t in the list any more",
 		"taskBack":          "Going back to how it was",
@@ -119,6 +120,7 @@ func init() {
 	})
 
 	registerLang("es", map[string]string{
+		"ownPaused":         "Los perfiles con partidas propias están en pausa en Windows: el botón Detener de Steam podría hacer que la nube borre tus partidas de siempre. Quedan guardadas hasta que una versión nueva los recupere. Para jugar ahora, usa otro perfil.",
 		"backMissing":       "{0} {1} ya no se puede descargar",
 		"historyGone":       "Ese cambio ya no está en la lista",
 		"taskBack":          "Volviendo a como estaba",
@@ -236,6 +238,7 @@ func init() {
 	})
 
 	registerLang("fr", map[string]string{
+		"ownPaused":         "Les profils avec leurs propres sauvegardes sont suspendus sous Windows : le bouton Arrêter de Steam pourrait faire supprimer vos sauvegardes habituelles du cloud. Ils sont conservés jusqu’à une prochaine version. Pour jouer, utilisez un autre profil.",
 		"backMissing":       "{0} {1} ne peut plus être téléchargé",
 		"historyGone":       "Ce changement n’est plus dans la liste",
 		"taskBack":          "Retour à l’état d’avant",
@@ -353,6 +356,7 @@ func init() {
 	})
 
 	registerLang("de", map[string]string{
+		"ownPaused":         "Profile mit eigenen Spielständen pausieren unter Windows: Der Stopp-Knopf von Steam könnte deine üblichen Spielstände aus der Steam Cloud löschen lassen. Sie bleiben bis zu einer neuen Version sicher aufbewahrt. Nutze zum Spielen ein anderes Profil.",
 		"backMissing":       "{0} {1} kann nicht mehr heruntergeladen werden",
 		"historyGone":       "Diese Änderung ist nicht mehr in der Liste",
 		"taskBack":          "Der frühere Stand wird wiederhergestellt",
@@ -470,6 +474,7 @@ func init() {
 	})
 
 	registerLang("it", map[string]string{
+		"ownPaused":         "I profili con salvataggi propri sono in pausa su Windows: il pulsante Interrompi di Steam potrebbe far cancellare dal cloud i tuoi salvataggi abituali. Restano al sicuro fino a una nuova versione. Per giocare ora, usa un altro profilo.",
 		"backMissing":       "{0} {1} non si può più scaricare",
 		"historyGone":       "Quella modifica non è più nell’elenco",
 		"taskBack":          "Ritorno a com’era",
@@ -587,6 +592,7 @@ func init() {
 	})
 
 	registerLang("pt-BR", map[string]string{
+		"ownPaused":         "Perfis com saves próprios estão pausados no Windows: o botão Parar da Steam poderia fazer a nuvem apagar seus saves de sempre. Eles ficam guardados até uma nova versão. Para jogar agora, use outro perfil.",
 		"backMissing":       "{0} {1} não pode mais ser baixado",
 		"historyGone":       "Essa mudança não está mais na lista",
 		"taskBack":          "Voltando a como estava",
@@ -704,6 +710,7 @@ func init() {
 	})
 
 	registerLang("ru", map[string]string{
+		"ownPaused":         "Профили с отдельными сохранениями в Windows приостановлены: из-за кнопки «Остановить» в Steam облако могло удалить ваши обычные сохранения. Они будут в сохранности до новой версии. Чтобы играть сейчас, выберите другой профиль.",
 		"backMissing":       "{0} {1} больше нельзя скачать",
 		"historyGone":       "Этого изменения больше нет в списке",
 		"taskBack":          "Возвращаем как было",
@@ -821,6 +828,7 @@ func init() {
 	})
 
 	registerLang("ja", map[string]string{
+		"ownPaused":         "Windowsでは専用セーブ付きプロファイルを一時停止しています。Steamの「停止」ボタンにより、普段のセーブがSteamクラウドから削除されるおそれがあるためです。新しい版で再開するまで安全に保管されます。今遊ぶには別のプロファイルをお使いください。",
 		"backMissing":       "{0} {1} はもうダウンロードできません",
 		"historyGone":       "その変更はもう一覧にありません",
 		"taskBack":          "以前の状態に戻しています",
@@ -938,6 +946,7 @@ func init() {
 	})
 
 	registerLang("ko", map[string]string{
+		"ownPaused":         "Windows에서는 전용 저장 프로필을 일시 중지했습니다. Steam의 중지 버튼 때문에 Steam 클라우드에서 평소 저장이 삭제될 수 있습니다. 새 버전이 나올 때까지 안전하게 보관됩니다. 지금 플레이하려면 다른 프로필을 사용하세요.",
 		"backMissing":       "{0} {1} 버전은 더 이상 다운로드할 수 없습니다",
 		"historyGone":       "그 변경은 더 이상 목록에 없습니다",
 		"taskBack":          "이전 상태로 되돌리는 중",
@@ -1055,6 +1064,7 @@ func init() {
 	})
 
 	registerLang("zh-CN", map[string]string{
+		"ownPaused":         "Windows 上带独立存档的配置已暂停：Steam 的“停止”按钮可能导致云端删除你平时的存档。它们会安全保留到新版本恢复此功能。现在要游戏，请使用其他配置。",
 		"backMissing":       "{0} {1} 已无法下载",
 		"historyGone":       "该更改已不在列表中",
 		"taskBack":          "正在恢复到之前的状态",
