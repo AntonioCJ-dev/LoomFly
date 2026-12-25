@@ -37,11 +37,14 @@
 - **Vanilla mode**: launch the original game without uninstalling anything.
 - **Mod settings editor** for `.cfg` and `.json` settings, with switches, dropdowns and sliders (or plain text). A backup is written before saving.
 - **Logs**: live loader and Unity logs with warning/error filters.
+- **Which mods are from after the expansion?** Mods updated since *Sea of Sorrow* say so, and you can show only those.
 - **Which mod is failing?** Loomfly reads the logs of your last game, names the mod behind each error and lets you disable it. If the logs don't say, it finds the mod by turning half of them off at a time.
 - **Save backups** before every game with mods, with a list to go back to any of them.
 - **Go back to a mod's previous version** and pin it so it isn't updated.
 - **Mods installed by hand** can be added to Loomfly without moving any file.
-- **Shortcuts and play time** for each profile, plus favourite mods.
+- **Ask for help** with one button: it copies your versions, your mods and what failed, without anything that says who you are.
+- **Mod keys** in one place: see which key each mod uses, which ones clash, and change them.
+- **Shortcuts, launch options and play time** for each profile, plus favourite mods. Duplicate a profile to try things on the copy.
 - **Updates itself when you say so**: Loomfly tells you about a new version and, with one button, checks it, installs it and restarts. If it doesn't start, the previous one comes back. On macOS the button opens the download page.
 - **Two themes, nine styles**: *Silk* (light) and *Void* (dark), each drawn in one of nine styles — *Needle* (default), *Abyss*, *Seafarer*, *Eclipse*, *Nightmare*, *Cocoon*, *Rosary*, *Steel Soul* and *Flower* — with their own decoration, controls and scrollbars, and an animated transition. Ambient effects can be turned off for slower PCs.
 - **10 languages**: English, Spanish, French, German, Italian, Brazilian Portuguese, Russian, Japanese, Korean and Simplified Chinese — the languages Silksong itself ships in.

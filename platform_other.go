@@ -249,7 +249,15 @@ func SetProtocolHandler(bool) error { return nil }
 func ProtocolHandlerIsUs() bool     { return false }
 
 func LaunchGame(gameDir string, mode string) error {
-	return LaunchGameFor(GameSilksong, gameDir, mode)
+	return LaunchGameFor(GameSilksong, gameDir, mode, nil)
+}
+
+func steamProgram() string {
+	if runtime.GOOS != "linux" {
+		return ""
+	}
+	p, _ := exec.LookPath("steam")
+	return p
 }
 
 func DetectStore(gameDir string) string {
@@ -266,10 +274,10 @@ func DetectStore(gameDir string) string {
 	}
 }
 
-func LaunchGameFor(gameID, gameDir, mode string) error {
+func LaunchGameFor(gameID, gameDir, mode string, args []string) error {
 	cfg := GetGameConfig(gameID)
 	store := DetectStore(gameDir)
-	steam := func() error { return OpenURL("steam://rungameid/" + cfg.SteamAppID) }
+	steam := func() error { return launchSteam(cfg.SteamAppID, args) }
 	if runsThroughWine(gameID, gameDir) {
 		// Windows build: Proton starts it from Steam; Heroic/Lutris/Bottles games start from their launcher.
 		if store == "steam" || mode == "steam" {
@@ -288,7 +296,7 @@ func LaunchGameFor(gameID, gameDir, mode string) error {
 			return steam()
 		}
 	}
-	if ok, err := launchNative(gameID, gameDir); ok {
+	if ok, err := launchNative(gameID, gameDir, args); ok {
 		return err
 	}
 	return os.ErrNotExist

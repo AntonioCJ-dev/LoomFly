@@ -67,6 +67,7 @@ type slimPkg struct {
 	Deps        []string `json:"deps"`
 	Size        int64    `json:"size"`
 	Dependants  int      `json:"dependants"`
+	Released    string   `json:"released"` // the latest version
 }
 
 func (s *Server) catalog() []slimPkg {
@@ -103,7 +104,7 @@ func (s *Server) catalog() []slimPkg {
 			Version: l.VersionNumber, Categories: cats, Downloads: p.TotalDownloads(), Rating: p.RatingScore,
 			Updated: p.DateUpdated, Created: p.DateCreated, Deprecated: p.IsDeprecated, NSFW: p.HasNSFWContent,
 			Pinned: p.IsPinned, URL: p.PackageURL, Website: l.WebsiteURL, Donation: p.DonationLink, Deps: deps,
-			Size: l.FileSize, Dependants: dependants[strings.ToLower(p.FullName)],
+			Size: l.FileSize, Released: l.DateCreated, Dependants: dependants[strings.ToLower(p.FullName)],
 		})
 	}
 	return out
@@ -155,31 +156,32 @@ func (s *Server) state() map[string]any {
 	m.mu.RUnlock()
 	played, playing := m.Playtime()
 	return map[string]any{
-		"version":        appVersion,
-		"activeGame":     activeID,
-		"gameInfo":       gameInfo,
-		"games":          gamesOut,
-		"settings":       settings,
-		"gamePath":       g,
-		"gameValid":      valid,
-		"gameExe":        FindGameExeFor(activeID, g),
-		"loader":         loader,
-		"loaderUpdate":   m.LoaderUpdate(),
-		"modsActive":     valid && m.ModsActive(),
-		"installed":      mods,
-		"updates":        ups,
-		"orphans":        orph,
-		"profiles":       m.Profiles(),
-		"catalogFetched": m.cat.Fetched(),
-		"catalogCount":   len(m.cat.All()),
-		"protocolIsUs":   ProtocolHandlerIsUs(),
-		"unmanaged":      m.Unmanaged(),
-		"previous":       previous,
-		"playtime":       played,
-		"playing":        playing,
-		"bisect":         m.Bisect(),
-		"ownSaves":       valid && m.ownSavesPossible(),
-		"platform":       platformName(),
+		"version":         appVersion,
+		"activeGame":      activeID,
+		"gameInfo":        gameInfo,
+		"games":           gamesOut,
+		"settings":        settings,
+		"gamePath":        g,
+		"gameValid":       valid,
+		"gameExe":         FindGameExeFor(activeID, g),
+		"loader":          loader,
+		"loaderUpdate":    m.LoaderUpdate(),
+		"modsActive":      valid && m.ModsActive(),
+		"installed":       mods,
+		"updates":         ups,
+		"orphans":         orph,
+		"profiles":        m.Profiles(),
+		"catalogFetched":  m.cat.Fetched(),
+		"catalogCount":    len(m.cat.All()),
+		"protocolIsUs":    ProtocolHandlerIsUs(),
+		"unmanaged":       m.Unmanaged(),
+		"previous":        previous,
+		"playtime":        played,
+		"playing":         playing,
+		"bisect":          m.Bisect(),
+		"beforeMilestone": m.BeforeMilestone(),
+		"ownSaves":        valid && m.ownSavesPossible(),
+		"platform":        platformName(),
 		"run": map[string]any{ // how this install runs: decides the setup hints shown on Linux/macOS
 			"host":   runtime.GOOS,
 			"build":  gameBuild(activeID, g),
@@ -254,6 +256,7 @@ type req struct {
 	Names   []string `json:"names"`
 	Play    string   `json:"play"`
 	Fails   bool     `json:"fails"`
+	Section string   `json:"section"`
 }
 
 func (s *Server) Start() (string, error) {
@@ -482,7 +485,7 @@ func (s *Server) routes(mux *http.ServeMux) {
 			reply(w, map[string]string{"warn": warn}, m.PlayOwn(p))
 			return
 		}
-		err := LaunchGameFor(gid, m.settings.GamePath, m.launchModeFor(gid))
+		err := LaunchGameFor(gid, m.settings.GamePath, m.launchModeFor(gid), m.launchArgs())
 		if errors.Is(err, errUseLauncher) {
 			err = m.Lerr(nil, "launchFromLauncher")
 		}
@@ -621,6 +624,21 @@ func (s *Server) routes(mux *http.ServeMux) {
 		n, err := m.CreateProfile(q.Name, q.Empty)
 		reply(w, map[string]string{"name": n}, err)
 	})
+	mux.HandleFunc("POST /api/profile/duplicate", func(w http.ResponseWriter, r *http.Request) {
+		q := decode(r)
+		n, err := m.DuplicateProfile(q.Old, q.Name)
+		reply(w, map[string]string{"name": n}, err)
+	})
+	mux.HandleFunc("POST /api/profile/args", func(w http.ResponseWriter, r *http.Request) {
+		q := decode(r)
+		reply(w, nil, m.SetProfileArgs(q.Name, q.Content))
+	})
+	mux.HandleFunc("GET /api/keys", func(w http.ResponseWriter, r *http.Request) { writeJSONResp(w, map[string]any{"binds": m.Keys()}) })
+	mux.HandleFunc("POST /api/keys", func(w http.ResponseWriter, r *http.Request) {
+		q := decode(r)
+		reply(w, nil, m.SetKey(q.Path, q.Section, q.Name, q.Content))
+	})
+	mux.HandleFunc("GET /api/report", func(w http.ResponseWriter, r *http.Request) { writeJSONResp(w, map[string]string{"text": m.Report()}) })
 	mux.HandleFunc("POST /api/profile/own", func(w http.ResponseWriter, r *http.Request) {
 		q := decode(r)
 		reply(w, nil, m.SetProfileOwn(q.Name, q.What, q.On, q.Empty))

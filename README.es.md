@@ -33,11 +33,14 @@
 - **Modo vanilla**: juega sin mods sin desinstalar nada.
 - **Editor de configuración** de los `.cfg` y `.json` de los mods con interruptores, desplegables y deslizadores (o como texto). Guarda una copia antes de escribir.
 - **Registros** del cargador y de Unity en directo, con filtros de avisos y errores.
+- **¿Qué mods son posteriores a la expansión?** Los que se han actualizado tras *Sea of Sorrow* lo indican, y puedes ver solo esos.
 - **¿Qué mod está fallando?** Loomfly lee los registros de la última partida, dice qué mod hay detrás de cada error y te deja desactivarlo. Si los registros no lo dicen, lo busca desactivando la mitad de los mods cada vez.
 - **Copias de tus partidas** antes de cada partida con mods, con una lista para volver a cualquiera.
 - **Volver a la versión anterior de un mod** y fijarla para que no se actualice.
 - **Los mods puestos a mano** se pueden añadir a Loomfly sin mover ningún archivo.
-- **Accesos directos y tiempo de juego** de cada perfil, y mods favoritos.
+- **Pedir ayuda** con un botón: copia tus versiones, tus mods y qué ha fallado, sin nada que diga quién eres.
+- **Las teclas de los mods**, juntas: qué tecla usa cada uno, cuáles chocan, y cambiarlas.
+- **Accesos directos, opciones de arranque y tiempo de juego** de cada perfil, y mods favoritos. Duplica un perfil para probar cosas en la copia.
 - **Se actualiza cuando tú quieras**: Loomfly avisa de la versión nueva y, con un botón, la comprueba, la instala y se reinicia. Si no arranca, vuelve la anterior. En macOS el botón abre la página de descarga.
 - **Dos temas y nueve estilos**: *Seda* (claro) y *Vacío* (oscuro), cada uno en uno de nueve estilos —*Aguja* (por defecto), *Abismo*, *Navegante*, *Eclipse*, *Pesadilla*, *Crisálida*, *Rosario*, *Alma de acero* y *Flor*— con su propia decoración, controles y barras de desplazamiento, y transición animada. Los efectos de ambiente se pueden desactivar en PC lentos.
 - **10 idiomas**: los mismos en los que salió Silksong.

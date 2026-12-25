@@ -205,7 +205,7 @@ func TestRunScriptAndNativeLaunch(t *testing.T) {
 		t.Fatalf("script not prepared: %v\n%s", st.Mode(), b)
 	}
 	// Modded + "auto": Loomfly starts the game through the script
-	if err := LaunchGameFor(GameSilksong, dir, "auto"); err != nil {
+	if err := LaunchGameFor(GameSilksong, dir, "auto", nil); err != nil {
 		t.Fatal(err)
 	}
 	waitFor(t, filepath.Join(dir, "launched.txt"), "Hollow Knight Silksong.x86_64 1")
@@ -217,16 +217,16 @@ func TestRunScriptAndNativeLaunch(t *testing.T) {
 		t.Error("vanilla not mirrored into run_bepinex.sh")
 	}
 	touch(t, filepath.Join(dir, "doorstop_config.ini"), "[General]\nenabled = false\n", 0o644)
-	touch(t, filepath.Join(dir, "Hollow Knight Silksong.x86_64"), "#!/bin/sh\necho game > game.txt\n", 0o755)
-	if err := LaunchGameFor(GameSilksong, dir, "direct"); err != nil {
+	touch(t, filepath.Join(dir, "Hollow Knight Silksong.x86_64"), "#!/bin/sh\necho game $# $2 > game.txt\n", 0o755)
+	if err := LaunchGameFor(GameSilksong, dir, "direct", []string{"-popupwindow", "two words"}); err != nil {
 		t.Fatal(err)
 	}
-	waitFor(t, filepath.Join(dir, "game.txt"), "game")
+	waitFor(t, filepath.Join(dir, "game.txt"), "game 2 two words")
 
 	// Windows build from Heroic/Lutris: must be started from that launcher
 	w := filepath.Join(t.TempDir(), "Hollow Knight")
 	hkWindows(t, w)
-	if err := LaunchGameFor(GameHollowKnight, w, "auto"); !errors.Is(err, errUseLauncher) {
+	if err := LaunchGameFor(GameHollowKnight, w, "auto", nil); !errors.Is(err, errUseLauncher) {
 		t.Errorf("wine launch: %v", err)
 	}
 }

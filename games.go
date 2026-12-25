@@ -37,6 +37,8 @@ type GameConfig struct {
 	LoaderName     string   `json:"loaderName"`
 	SourceName     string   `json:"sourceName"`
 	WebsiteURL     string   `json:"websiteUrl"`
+	// The latest version that left many mods in doubt, if any
+	Milestone *Milestone `json:"milestone,omitempty"`
 }
 
 var builtinGames = []GameConfig{
@@ -57,6 +59,7 @@ var builtinGames = []GameConfig{
 		LoaderName:     "BepInEx",
 		SourceName:     "Thunderstore",
 		WebsiteURL:     "https://thunderstore.io/c/hollow-knight-silksong/",
+		Milestone:      &Milestone{Name: "Sea of Sorrow", Date: "2026-12-11"},
 	},
 	{
 		ID:            GameHollowKnight,

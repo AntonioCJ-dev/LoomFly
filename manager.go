@@ -92,6 +92,7 @@ type Profile struct {
 	ID        string `json:"id,omitempty"`
 	OwnSaves  bool   `json:"ownSaves,omitempty"`
 	OwnConfig bool   `json:"ownConfig,omitempty"`
+	Args      string `json:"args,omitempty"` // launch options (launchargs.go)
 }
 
 type TaskInfo struct {

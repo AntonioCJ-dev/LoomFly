@@ -44,6 +44,7 @@ const ICONS = {
   link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
   power: '<path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/>',
   globe: '<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>',
+  keyboard: '<rect width="20" height="16" x="2" y="4" rx="2"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10"/>',
   box: '<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>',
   history: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>',
   gitBranch: '<path d="M6 3v12"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/>',
@@ -867,6 +868,7 @@ function filteredCatalog() {
   const list = visibleCatalog().filter(p =>
     (!S.cat || (S.cat === FAV ? isFav(p.fullName) : p.categories.includes(S.cat))) &&
     (!S.hideInstalled || !im.has(p.fullName.toLowerCase())) &&
+    (!S.onlyRecent || isRecent(p)) &&
     (!q || pretty(p.name).toLowerCase().includes(q) || p.owner.toLowerCase().includes(q) || p.description.toLowerCase().includes(q)));
   const byName = (a, b) => pretty(a.name).localeCompare(pretty(b.name), I18N.lang);
   const cmp = {
@@ -892,6 +894,7 @@ function cardAction(p, rec, up) {
 function cardHTML(p, rec, up) {
   const tags = p.categories.slice(0, 3).map(c => `<span class="pill ghost">${esc(catName(c))}</span>`);
   if (p.deprecated) tags.unshift(`<span class="pill red">${esc(t('badge.deprecated'))}</span>`);
+  if (isRecent(p)) tags.push(recentPill(p));
   if (p.deps.length) tags.push(`<span class="pill ghost" title="${esc(t('explore.depsTip', {count: p.deps.length}))}">${ic('gitBranch')}${I18N.num(p.deps.length)}</span>`);
   const statsHTML = isHK() && !p.downloads && !p.updated
     ? `<span title="${esc(t('detail.version'))}">${ic('package')}<strong>${esc(p.version || '—')}</strong></span>${p.dependants ? `<span title="${esc(t('detail.usedBy', {count: p.dependants}))}">${ic('gitBranch')}${I18N.num(p.dependants)}</span>` : ''}`
@@ -988,6 +991,7 @@ function renderExplore() {
   $('#setDeprecated').checked = st.settings.showDeprecated;
   $('#setNSFW').checked = st.settings.showNSFW;
   $('#fltInstalled').checked = S.hideInstalled;
+  renderRecentFilter();
   const list = $('#exploreList');
   if (!S.catalog.length) {
     $('#catalogInfo').textContent = t('explore.loading');
@@ -1023,7 +1027,10 @@ function renderInstalled() {
   const st = S.st, um = updateMap();
   const all = st.installed;
   const counts = {all: all.length, on: all.filter(r => r.enabled).length, off: all.filter(r => !r.enabled).length, up: all.filter(r => um.has(r.fullName.toLowerCase())).length};
-  $('#instFilter').innerHTML = [['all', t('installed.filterAll')], ['on', t('installed.filterOn')], ['off', t('installed.filterOff')], ['up', t('installed.filterUpdates')]]
+  const old = new Set(st.beforeMilestone), oldTab = old.size ? [['old', t('since.instOlder', {name: milestone().name})]] : [];
+  counts.old = old.size;
+  if (S.instFilter === 'old' && !old.size) S.instFilter = 'all';
+  $('#instFilter').innerHTML = [['all', t('installed.filterAll')], ['on', t('installed.filterOn')], ['off', t('installed.filterOff')], ['up', t('installed.filterUpdates')], ...oldTab]
     .map(([k, l]) => `<button data-inst="${k}" class="${S.instFilter === k ? 'on' : ''}">${esc(l)}<span class="n">${I18N.num(counts[k])}</span></button>`).join('');
   $('#installedInfo').textContent = !all.length ? t('installed.infoEmpty')
     : st.settings.activeProfile ? t('installed.infoProfile', {on: counts.on, total: all.length, profile: st.settings.activeProfile})
@@ -1033,6 +1040,7 @@ function renderInstalled() {
     if (S.instFilter === 'on' && !r.enabled) return false;
     if (S.instFilter === 'off' && r.enabled) return false;
     if (S.instFilter === 'up' && !um.has(r.fullName.toLowerCase())) return false;
+    if (S.instFilter === 'old' && !old.has(r.fullName)) return false;
     return !q || pretty(r.name).toLowerCase().includes(q) || r.owner.toLowerCase().includes(q);
   });
   const tb = $('#installedTable');
@@ -1125,9 +1133,11 @@ function renderProfiles() {
         <div class="menu-wrap">
           <button class="btn btn-ghost btn-sm btn-icon" data-menu="pm-${idx}" title="${esc(t('common.moreActions'))}">${ic('more')}</button>
           <div class="menu" id="pm-${idx}">
+            <button data-act="pdup" data-name="${esc(p.name)}">${ic('copy')}${esc(t('dup.menu'))}</button>
             <button data-act="pshortcut" data-name="${esc(p.name)}">${ic('monitor')}${esc(t('shortcut.menu'))}</button>
             ${st.ownSaves || p.ownSaves ? `<button data-act="pown" data-what="saves" data-name="${esc(p.name)}">${ic('save')}${esc(t(p.ownSaves ? 'own.savesOff' : 'own.savesOn'))}</button>` : ''}
             <button data-act="pown" data-what="config" data-name="${esc(p.name)}">${ic('sliders')}${esc(t(p.ownConfig ? 'own.configOff' : 'own.configOn'))}</button>
+            <button data-act="pargs" data-name="${esc(p.name)}">${ic('terminal')}${esc(t('args.menu'))}</button>
             <button data-act="pshare" data-name="${esc(p.name)}">${ic('share')}${esc(t('profiles.share'))}</button>
             <button data-act="pexport" data-name="${esc(p.name)}">${ic('download')}${esc(t('profiles.export'))}</button>
             <button data-act="prename" data-name="${esc(p.name)}">${ic('pencil')}${esc(t('common.rename'))}</button>
@@ -1155,9 +1165,11 @@ async function renderConfigList() {
   try { files = (await api.get('/api/configs')).files || []; } catch { /* */ }
   const q = $('#configFilter').value.trim().toLowerCase();
   const shown = files.filter(f => !q || f.path.toLowerCase().includes(q) || (f.owner || '').toLowerCase().includes(q));
-  $('#configList').innerHTML = shown.map(f => `<button class="file ${f.path === S.cfgPath ? 'on' : ''}" data-cfg="${esc(f.path)}">${ic('fileCode')}<div class="t"><span>${esc(cfgTitle(f.name))}</span><small>${esc(f.owner ? pretty(f.owner) : f.path)}</small></div></button>`).join('')
-    || `<p class="muted small" style="padding:8px 10px">${esc(files.length ? t('config.noMatch') : t('config.noFiles'))}</p>`;
-  if (!S.cfgPath) $('#configEditor').innerHTML = emptyState('sliders', t('config.pickTitle'), t('config.pickText'));
+  const keys = !files.length || q ? '' : keysRow(S.keysOpen && !S.cfgPath);
+  $('#configList').innerHTML = keys + (shown.map(f => `<button class="file ${f.path === S.cfgPath ? 'on' : ''}" data-cfg="${esc(f.path)}">${ic('fileCode')}<div class="t"><span>${esc(cfgTitle(f.name))}</span><small>${esc(f.owner ? pretty(f.owner) : f.path)}</small></div></button>`).join('')
+    || `<p class="muted small" style="padding:8px 10px">${esc(files.length ? t('config.noMatch') : t('config.noFiles'))}</p>`);
+  if (!S.cfgPath && S.keysOpen && files.length) drawKeys();
+  else if (!S.cfgPath) $('#configEditor').innerHTML = emptyState('sliders', t('config.pickTitle'), t('config.pickText'));
 }
 function parseCfg(text) {
   const lines = text.split(/\r?\n/);
@@ -1184,7 +1196,7 @@ async function openConfig(path) {
   if (S.cfgDirty && path !== S.cfgPath && !confirm(t('config.discardConfirm'))) return;
   try { S.cfgText = (await api.get('/api/config?path=' + encodeURIComponent(path))).content; }
   catch (e) { toast(e.message, 'err'); return; }
-  S.cfgPath = path; S.cfgDirty = false;
+  S.cfgPath = path; S.cfgDirty = S.keysOpen = false; delete $('#configEditor').dataset.keys;
   S.cfgRaw = !path.toLowerCase().endsWith('.cfg');
   $$('.file').forEach(b => b.classList.toggle('on', b.dataset.cfg === path));
   drawConfigEditor();
@@ -1415,7 +1427,7 @@ async function openDetail(fullName) {
     </div>
     <div class="d-head">${thumb(v.icon, p.name, 'thumb-lg')}
       <div class="d-title"><h2>${esc(pretty(p.name))}</h2><div class="by">${esc(t('detail.by', {owner: p.owner}))}${rec ? ` · ${esc(t('detail.youHave', {v: verText(rec.version)}))}` : ''}</div>
-      <div class="d-tags">${rec ? (rec.enabled ? `<span class="pill green">${ic('check')}${esc(t('badge.installed'))}</span>` : `<span class="pill">${esc(t('badge.disabled'))}</span>`) : ''}${p.is_deprecated ? `<span class="pill red">${esc(t('badge.deprecated'))}</span>` : ''}${cats.map(c => `<span class="pill ghost">${esc(catName(c))}</span>`).join('')}</div></div>
+      <div class="d-tags">${rec ? (rec.enabled ? `<span class="pill green">${ic('check')}${esc(t('badge.installed'))}</span>` : `<span class="pill">${esc(t('badge.disabled'))}</span>`) : ''}${p.is_deprecated ? `<span class="pill red">${esc(t('badge.deprecated'))}</span>` : ''}${agePill(v.date_created)}${cats.map(c => `<span class="pill ghost">${esc(catName(c))}</span>`).join('')}</div></div>
     </div>
     <p class="d-desc">${esc(v.description)}</p>
     <div class="d-actions">${actions}${favBtn(p.full_name, '')}</div>
@@ -1666,7 +1678,7 @@ document.addEventListener('click', async e => {
       case 'openmod': return api.post('/api/open', {what: 'mod', name: n}).catch(err => toast(err.message, 'err'));
       case 'changelog': S.openTab = 'changelog'; return openDetail(n);
       case 'closeDetail': return closeDetail();
-      case 'clearFilters': S.q = ''; $('#search').value = ''; S.cat = ''; S.hideInstalled = false; return renderExplore();
+      case 'clearFilters': S.q = ''; $('#search').value = ''; S.cat = ''; S.hideInstalled = S.onlyRecent = false; return renderExplore();
       case 'orphans': return act(() => api.post('/api/remove-orphans'), t('ops.orphansRemoved')).catch(() => {});
       case 'loader': return act(() => api.post('/api/loader/install'), t('ops.loaderInstalled')).catch(() => {});
       case 'detect': return detectGame('#welcomeDetect');

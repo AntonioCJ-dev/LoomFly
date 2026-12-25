@@ -60,9 +60,16 @@ func bepinexEnabled(gameDir string) bool {
 	return mm != nil && string(mm[2]) == "true"
 }
 
+func openArgs(app string, args []string) []string {
+	if len(args) == 0 {
+		return []string{app}
+	}
+	return append([]string{app, "--args"}, args...)
+}
+
 // launchNative starts a native Linux/macOS build: through run_bepinex.sh when BepInEx is on,
 // otherwise the game itself. ok=false when this isn't a native build Loomfly can start directly.
-func launchNative(gameID, gameDir string) (bool, error) {
+func launchNative(gameID, gameDir string, args []string) (bool, error) {
 	if !nativeUnixBuild(gameID, gameDir) {
 		return false, nil
 	}
@@ -70,18 +77,18 @@ func launchNative(gameID, gameDir string) (bool, error) {
 		_ = prepareRunScript(gameID, gameDir, true)
 		// The game is passed as the first argument, so the script works whatever executable name the
 		// BepInEx pack was written for.
-		cmd := exec.Command(filepath.Join(gameDir, runScript), nativeExe(gameID, gameDir))
+		cmd := exec.Command(filepath.Join(gameDir, runScript), append([]string{nativeExe(gameID, gameDir)}, args...)...)
 		cmd.Dir = gameDir
 		return true, cmd.Start()
 	}
 	if app := macAppFor(gameID, gameDir); app != "" {
-		return true, exec.Command("open", app).Start()
+		return true, exec.Command("open", openArgs(app, args)...).Start()
 	}
 	exe := FindGameExeFor(gameID, gameDir)
 	if exe == "" {
 		return true, os.ErrNotExist
 	}
-	cmd := exec.Command(exe)
+	cmd := exec.Command(exe, args...)
 	cmd.Dir = gameDir
 	return true, cmd.Start()
 }

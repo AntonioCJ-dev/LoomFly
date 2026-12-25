@@ -152,6 +152,12 @@ func runOwnPlay(dataDir, game, id string) {
 	m.viewGame(GetGameConfig(game).ID)
 	dir := m.settings.GamePath
 	steam := DetectStore(dir) == "steam"
+	args := []string{}
+	for i := range m.profiles {
+		if m.profiles[i].ID == id {
+			args = splitArgs(m.profiles[i].Args)
+		}
+	}
 	m.lookAfter(id, ownHooks{
 		pause: time.Second,
 		hold: func() (func(), bool) {
@@ -162,14 +168,14 @@ func runOwnPlay(dataDir, game, id string) {
 		},
 		start: func() (func(), error) {
 			if steam {
-				c := exec.Command(FindGameExeFor(m.activeGameID(), dir))
+				c := exec.Command(FindGameExeFor(m.activeGameID(), dir), args...)
 				c.Dir = dir // the environment tells the game its Steam number (see holdSteam)
 				if err := c.Start(); err != nil {
 					return nil, err
 				}
 				return func() { _ = c.Wait() }, nil
 			}
-			if err := LaunchGameFor(m.activeGameID(), dir, m.launchModeFor(m.activeGameID())); err != nil {
+			if err := LaunchGameFor(m.activeGameID(), dir, m.launchModeFor(m.activeGameID()), args); err != nil {
 				return nil, err
 			}
 			return func() { // started through a launcher: wait for it to appear

@@ -1,0 +1,194 @@
+package main
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"regexp"
+	"runtime"
+	"sort"
+	"strings"
+	"time"
+)
+
+// A text to paste where someone can help: a mod's author or the community. In English, whatever the
+// language of the interface, and without anything that says who wrote it.
+
+var (
+	userDirRe  = regexp.MustCompile(`(?i)([\\/])(users|home|documents and settings)([\\/]+)[^\\/\r\n"'<>|:]+`)
+	steamIDRe  = regexp.MustCompile(`\b7656119\d{10}\b`)
+	savesIDRe  = regexp.MustCompile(`(?i)(Silksong[\\/]+)\d{5,}`)
+	gameVerRe  = regexp.MustCompile(`\b[12]\.\d{1,2}\.\d{4,6}(?:\.\d{1,5})?\b`)
+	codeVerRe  = regexp.MustCompile(`1\x00\.\x00\d\x00\.\x00(?:\d\x00){1,3}\.\x00(?:\d\x00){4,6}`)
+	reportMods = 200
+)
+
+func scrub(s string) string {
+	s = userDirRe.ReplaceAllString(s, "$1$2$3…")
+	s = steamIDRe.ReplaceAllString(s, "…")
+	s = savesIDRe.ReplaceAllString(s, "$1…")
+	if h, err := os.UserHomeDir(); err == nil && len(h) > 3 {
+		s = strings.ReplaceAll(s, h, "~")
+	}
+	return s
+}
+
+// gameVersion is the number the game shows in its menu, "" if it isn't where Unity keeps it.
+func gameVersion(gameID, dir string) string {
+	managed := managedDir(gameID, dir)
+	if managed == "" {
+		return ""
+	}
+	if b, err := os.ReadFile(filepath.Join(filepath.Dir(managed), "globalgamemanagers")); err == nil {
+		if v := gameVerRe.Find(b); v != nil {
+			return string(v)
+		}
+	}
+	// Hollow Knight has it only in its code, as UTF-16
+	if b, err := os.ReadFile(filepath.Join(managed, "Assembly-CSharp.dll")); err == nil {
+		if v := codeVerRe.Find(b); v != nil {
+			return strings.ReplaceAll(string(v), "\x00", "")
+		}
+	}
+	return ""
+}
+
+// Report is the text; mods counts the ones in it.
+func (m *Manager) Report() string {
+	d := m.Diagnose()
+	old := map[string]bool{}
+	for _, n := range m.BeforeMilestone() {
+		old[n] = true
+	}
+	loose := m.Unmanaged()
+	on := m.ModsActive()
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	g, dir := m.activeGame(), m.settings.GamePath
+	var b strings.Builder
+	line := func(f string, a ...any) { fmt.Fprintf(&b, f+"\n", a...) }
+	osName := map[string]string{"windows": "Windows", "darwin": "macOS", "linux": "Linux"}[runtime.GOOS]
+	if runsThroughWine(g.ID, dir) {
+		osName += " (Proton/Wine)"
+	}
+	line("**%s**", g.Name)
+	ver := gameVersion(g.ID, dir)
+	build, _ := installedBuild(g.ID, dir)
+	if strings.HasPrefix(build, "steam:") {
+		ver = strings.TrimSpace(ver + " (Steam build " + build[6:] + ")")
+	}
+	if ver == "" {
+		ver = "unknown"
+	}
+	store := map[string]string{"steam": "Steam", "gog": "GOG", "xbox": "Xbox / Game Pass"}[DetectStore(dir)]
+	if store == "" {
+		store = "other"
+	}
+	line("- Game version: %s", ver)
+	line("- Store: %s, on %s", store, osName)
+	loader := "not installed"
+	if m.state.Loader != nil {
+		loader = m.state.Loader.Version
+	}
+	line("- %s: %s", g.LoaderName, loader)
+	line("- Loomfly: %s", appVersion)
+	if !on {
+		line("- Mods are switched off (Vanilla)")
+	}
+	if !d.When.IsZero() {
+		s := ""
+		if d.Stale {
+			s = " (the mods have changed since then)"
+		}
+		line("- Last game: %s%s", d.When.UTC().Format("2006-01-02 15:04 UTC"), s)
+	}
+	line("\n**Problems in the last game**")
+	if d.Empty {
+		line("No log yet.")
+	} else if len(d.Issues) == 0 {
+		line("None found in the logs.")
+	}
+	for i, is := range d.Issues {
+		if i == 6 {
+			line("…and %d more", len(d.Issues)-i)
+			break
+		}
+		who := is.FullName
+		if who == "" {
+			who = is.Name
+		}
+		if r := m.state.Mods[is.FullName]; r != nil {
+			who += " " + r.Version
+		}
+		what := map[string]string{issueMissing: "didn’t load, it needs " + is.Needs, issueLoad: "didn’t load", issueException: "threw an exception", issueError: "logged an error"}[is.Kind]
+		if is.Count > 1 {
+			what += fmt.Sprintf(" (×%d)", is.Count)
+		}
+		line("- %s: %s", who, what)
+		line("```\n%s\n```", strings.ReplaceAll(strings.TrimSpace(is.Sample), "```", "'''"))
+	}
+	var active, off []string
+	for k, r := range m.state.Mods {
+		if !r.Enabled {
+			off = append(off, k)
+			continue
+		}
+		t := k + " " + r.Version
+		if r.Local {
+			t = r.Name + " " + r.Version + " (from a file)"
+		}
+		if old[k] {
+			t += " *"
+		}
+		active = append(active, strings.TrimSpace(t))
+	}
+	sort.Slice(active, func(i, j int) bool { return strings.ToLower(active[i]) < strings.ToLower(active[j]) })
+	line("\n**Enabled mods (%d)**", len(active))
+	if len(active) > reportMods {
+		active = append(active[:reportMods], "…")
+	}
+	if len(active) > 0 {
+		line("```\n%s\n```", strings.Join(active, "\n"))
+	}
+	if ms := g.Milestone; ms != nil && len(old) > 0 {
+		line("\\* version from before %s (%s)", ms.Name, ms.Date)
+	}
+	if len(off) > 0 {
+		line("Disabled: %d", len(off))
+	}
+	if len(loose) > 0 {
+		line("Installed outside Loomfly: %s", strings.Join(loose, ", "))
+	}
+	return scrub(b.String())
+}
+
+// Milestone is a change of the game big enough to leave older mods in doubt.
+type Milestone struct {
+	Name string `json:"name"`
+	Date string `json:"date"` // yyyy-mm-dd
+}
+
+func (ms *Milestone) before(date string) bool {
+	when, err := time.Parse(time.RFC3339, date)
+	return err == nil && when.UTC().Format("2006-01-02") < ms.Date
+}
+
+// BeforeMilestone lists the installed mods whose version, the one in use, is older than the game's milestone.
+func (m *Manager) BeforeMilestone() []string {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	out := []string{}
+	ms := m.activeGame().Milestone
+	if ms == nil {
+		return out
+	}
+	for k, r := range m.state.Mods {
+		if p := m.cat.Get(k); p != nil && !r.Local {
+			if v := p.Version(r.Version); v != nil && ms.before(v.DateCreated) {
+				out = append(out, k)
+			}
+		}
+	}
+	sort.Strings(out)
+	return out
+}

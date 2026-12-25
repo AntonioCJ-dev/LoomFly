@@ -147,6 +147,7 @@ try {
           <h3 class="filter-title" data-i18n="explore.show"></h3>
           <div class="filter-list">
             <label class="check"><input type="checkbox" id="fltInstalled"><span data-i18n="explore.hideInstalled"></span></label>
+            <label class="check hidden"><input type="checkbox" id="fltRecent"><span></span></label>
             <label class="check"><input type="checkbox" id="setDeprecated"><span data-i18n="explore.deprecated"></span></label>
             <label class="check"><input type="checkbox" id="setNSFW"><span data-i18n="explore.nsfw"></span></label>
           </div>
@@ -235,6 +236,7 @@ try {
       <header class="page-head">
         <div class="titles"><h1 data-i18n="logs.title"></h1><p class="muted mono-path" id="logPath"></p></div>
         <div class="actions">
+          <button class="btn btn-secondary" id="askHelp"><i data-ic="share"></i><span data-i18n="help.btn"></span></button>
           <button class="btn btn-ghost btn-icon" id="logCopy" data-i18n-title="common.copy"><i data-ic="copy"></i></button>
           <button class="btn btn-ghost btn-icon" id="logRefresh" data-i18n-title="common.reload"><i data-ic="refresh"></i></button>
         </div>
@@ -369,5 +371,6 @@ try {
 <script src="styles.js"></script>
 <script src="app.js"></script>
 <script src="features.js"></script>
+<script src="tools.js"></script>
 </body>
 </html>

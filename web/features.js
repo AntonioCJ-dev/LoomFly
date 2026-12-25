@@ -159,7 +159,7 @@ async function runShortcut(req) {
 }
 
 /* ---------------------------------------------------------------- profiles with their own saves and settings */
-const ownPills = p => p.ownSaves || p.ownConfig ? `<div class="own-pills">${p.ownSaves ? `<span class="pill ghost">${ic('save')}${esc(t('own.savesPill'))}</span>` : ''}${p.ownConfig ? `<span class="pill ghost">${ic('sliders')}${esc(t('own.configPill'))}</span>` : ''}</div>` : '';
+const ownPills = p => p.ownSaves || p.ownConfig || p.args ? `<div class="own-pills">${p.ownSaves ? `<span class="pill ghost">${ic('save')}${esc(t('own.savesPill'))}</span>` : ''}${p.ownConfig ? `<span class="pill ghost">${ic('sliders')}${esc(t('own.configPill'))}</span>` : ''}${p.args ? `<span class="pill ghost" title="${esc(p.args)}">${ic('terminal')}${esc(t('args.pill'))}</span>` : ''}</div>` : '';
 async function toggleOwn(name, what) {
   const p = S.st.profiles.find(x => x.name === name);
   if (!p) return;

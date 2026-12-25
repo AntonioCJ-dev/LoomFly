@@ -184,7 +184,14 @@ func OpenPath(p string) error {
 }
 
 func LaunchGame(gameDir string, mode string) error {
-	return LaunchGameFor(GameSilksong, gameDir, mode)
+	return LaunchGameFor(GameSilksong, gameDir, mode, nil)
+}
+
+func steamProgram() string {
+	if p := filepath.FromSlash(regString(registry.CURRENT_USER, `Software\Valve\Steam`, "SteamExe")); fileExists(p) {
+		return p
+	}
+	return ""
 }
 
 func DetectStore(gameDir string) string {
@@ -203,11 +210,11 @@ func DetectStore(gameDir string) string {
 	}
 }
 
-func LaunchGameFor(gameID, gameDir, mode string) error {
+func LaunchGameFor(gameID, gameDir, mode string, args []string) error {
 	cfg := GetGameConfig(gameID)
 	store := DetectStore(gameDir)
 	if mode == "steam" || (mode == "auto" && store == "steam") {
-		return OpenURL("steam://rungameid/" + cfg.SteamAppID)
+		return launchSteam(cfg.SteamAppID, args)
 	}
 	// PC Game Pass / Microsoft Store games require gamelaunchhelper.exe when present.
 	if mode == "auto" && store == "xbox" {
@@ -226,7 +233,7 @@ func LaunchGameFor(gameID, gameDir, mode string) error {
 	if exe == "" {
 		return os.ErrNotExist
 	}
-	cmd := exec.Command(exe)
+	cmd := exec.Command(exe, args...)
 	cmd.Dir = gameDir
 	return cmd.Start()
 }
