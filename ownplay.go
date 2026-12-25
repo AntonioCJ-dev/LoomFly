@@ -4,7 +4,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"runtime"
 	"time"
 )
 
@@ -16,8 +15,8 @@ import (
 //
 // Steam Cloud is the reason for the care. Starting a game from Steam downloads every save that is missing, and
 // when the last process of a game ends, Steam uploads whatever is in the folder and deletes the rest from the
-// cloud. So the game is started directly, and the helper counts as part of the game for Steam (holdSteam) until
-// the usual saves are back: the cloud never sees the profile's.
+// cloud. Its Stop button may even end this helper, and look at the folder in that same second. So with Steam the
+// usual saves aren't moved at all: it is the game that is sent somewhere else (apart.go).
 
 const (
 	argOwnPlay    = "--play-own"
@@ -33,10 +32,6 @@ const (
 // ownStray is how long the game may be open without a sign of the helper before it is told: Steam has started it
 // some other way.
 var ownStray = 6 * time.Second
-
-// ownPaused: on Windows, Steam's Stop button ends every process of a game that is slow to close, this helper
-// included, and Steam Cloud looks at the folder at once, with the profile's saves still in it.
-var ownPaused = func(m *Manager) bool { return runtime.GOOS == "windows" && DetectStore(m.settings.GamePath) == "steam" }
 
 type ownSession struct {
 	PID     int    `json:"pid"`
@@ -71,9 +66,6 @@ func (m *Manager) ownProfile() *Profile {
 // ownSavesPossible: not where Loomfly would leave the profile's saves within reach of the store's cloud, or where
 // the game keeps them somewhere else.
 func (m *Manager) ownSavesPossible() bool {
-	if ownPaused(m) {
-		return false
-	}
 	id, g := m.activeGameID(), m.settings.GamePath
 	switch DetectStore(g) {
 	case "steam":
@@ -105,6 +97,11 @@ func recoverSaves(dataDir string) {
 		if info, err := os.Stat(filepath.Join(dataDir, "spaces", g.ID, "session.json")); err == nil && time.Since(info.ModTime()) < ownBeatMax {
 			continue // its helper is alive
 		}
+		if fileExists(filepath.Join(dataDir, "spaces", g.ID, "apart")) {
+			m := NewManager(dataDir)
+			m.viewGame(g.ID)
+			m.finishApart()
+		}
 		st := spaceState{}
 		if readJSON(filepath.Join(dataDir, "spaces", g.ID, "now.json"), &st); st[spaceSaves] == nil || st[spaceSaves].At == spaceCommon && !st[spaceSaves].Loading {
 			continue
@@ -115,11 +112,17 @@ func recoverSaves(dataDir string) {
 	}
 }
 
+func (m *Manager) profileByID(id string) int {
+	for i := range m.profiles {
+		if m.profiles[i].ID == id && id != "" {
+			return i
+		}
+	}
+	return -1
+}
+
 // PlayOwn starts the helper and waits until the game is starting or something went wrong.
 func (m *Manager) PlayOwn(p *Profile) error {
-	if ownPaused(m) {
-		return m.Lerr(nil, "ownPaused")
-	}
 	if m.isRunning() {
 		return m.Lerr(nil, "closeGameFirst")
 	}
@@ -179,7 +182,8 @@ func (m *Manager) PlayOwn(p *Profile) error {
 
 type ownHooks struct {
 	hold  func() (release func(), ok bool)
-	start func() (wait func(), err error)
+	apart func(id string) (env []string, done func(), err error) // nil: the saves are moved instead
+	start func(env []string) (wait func(), err error)
 	pause time.Duration
 }
 
@@ -192,12 +196,10 @@ func runOwnPlay(dataDir, game, id string) {
 	dir := m.settings.GamePath
 	steam := DetectStore(dir) == "steam"
 	args := []string{}
-	for i := range m.profiles {
-		if m.profiles[i].ID == id {
-			args = splitArgs(m.profiles[i].Args)
-		}
+	if i := m.profileByID(id); i >= 0 {
+		args = splitArgs(m.profiles[i].Args)
 	}
-	m.lookAfter(id, ownHooks{
+	h := ownHooks{
 		pause: time.Second,
 		hold: func() (func(), bool) {
 			if !steam {
@@ -205,10 +207,11 @@ func runOwnPlay(dataDir, game, id string) {
 			}
 			return holdSteam(dir, m.activeGame().SteamAppID, ownSteamWait)
 		},
-		start: func() (func(), error) {
+		start: func(env []string) (func(), error) {
 			if steam {
 				c := exec.Command(FindGameExeFor(m.activeGameID(), dir), args...)
 				c.Dir = dir // the environment tells the game its Steam number (see holdSteam)
+				c.Env = append(os.Environ(), env...)
 				if err := c.Start(); err != nil {
 					return nil, err
 				}
@@ -223,7 +226,11 @@ func runOwnPlay(dataDir, game, id string) {
 				}
 			}, nil
 		},
-	})
+	}
+	if steam {
+		h.apart = m.playApart
+	}
+	m.lookAfter(id, h)
 }
 
 // beat keeps the session's file up to date while a helper looks after a game. say changes what it tells (after a
@@ -281,7 +288,9 @@ func (m *Manager) lookAfter(id string, h ownHooks) {
 		return
 	}
 	defer release() // last of all: with this, Steam looks at the folder
-	m.sessionOf = id
+	if h.apart == nil {
+		m.sessionOf = id
+	}
 	back := func() bool {
 		m.sessionOf = ""
 		for i := 0; i < 30; i++ { // a file may still be held for a moment
@@ -297,8 +306,22 @@ func (m *Manager) lookAfter(id string, h ownHooks) {
 		fail("spaceSavesFailed")
 		return
 	}
-	wait, err := h.start()
+	var env []string
+	over := func() {}
+	if h.apart != nil {
+		e, done, err := h.apart(id)
+		if err != nil { // nothing is played with other saves than the profile's
+			fail("ownFailed")
+			return
+		}
+		env, over = e, done
+		if i := m.profileByID(id); i >= 0 {
+			_, _ = m.backupFrom(m.spaceStore(id, spaceSaves), backupAuto, m.profiles[i].Name)
+		}
+	}
+	wait, err := h.start(env)
 	if err != nil {
+		over()
 		back()
 		fail("ownFailed")
 		return
@@ -308,6 +331,7 @@ func (m *Manager) lookAfter(id string, h ownHooks) {
 	for m.gameOpen() { // the game may have started itself again
 		time.Sleep(h.pause)
 	}
+	over()
 	back()
 	end() // before Steam is let go
 }

@@ -14,9 +14,9 @@
   <a href="README.md">English</a>
 </p>
 
-| Seda (claro) | Vacío (oscuro) |
+| Claro | Oscuro |
 |---|---|
-| ![Loomfly con el tema Seda](docs/browse-light.webp) | ![Loomfly con el tema Vacío](docs/browse-dark.webp) |
+| ![Loomfly en claro](docs/browse-light.webp) | ![Loomfly en oscuro](docs/browse-dark.webp) |
 
 ## Funciones
 
@@ -28,12 +28,15 @@
 - **Ver qué cambia una actualización** antes de instalarla, y qué hay nuevo en el catálogo desde tu última visita.
 - **Instalar desde archivo**: arrastra un `.zip` o `.dll` (por ejemplo de Nexus Mods) a la ventana.
 - **Perfiles** para cambiar entre grupos de mods. Se comparten con un código (en Silksong también funciona en **r2modman** y **Gale**) o como archivo `.r2z`.
-- **Perfiles con sus propias partidas y su configuración de mods**, si quieres: prueba un modo de jefes sin tocar tu partida principal.
+- **Perfiles con sus propias partidas y su configuración de mods**, si quieres: prueba un modo de jefes sin tocar tu partida principal. Tus partidas de siempre [no se mueven nunca](#cómo-guarda-un-perfil-sus-propias-partidas), así que la nube de Steam solo ve esas.
 - **Revisión antes de jugar**: Loomfly avisa si a un mod le falta algo que necesita, y lo arregla, si está hecho para otra versión del juego, o si el juego se ha actualizado.
 - **Qué ha cambiado**: una lista de todo lo que has instalado, actualizado, quitado o activado, para dejar tus mods como estaban en cualquier momento.
 - **Modo vanilla**: juega sin mods sin desinstalar nada.
 - **Editor de configuración** de los `.cfg` y `.json` de los mods con interruptores, desplegables y deslizadores (o como texto). Guarda una copia antes de escribir.
 - **Registros** del cargador y de Unity en directo, con filtros de avisos y errores.
+- **Colecciones para empezar**: practicar jefes, randomizer, debug y multijugador, para los dos juegos. Elige los mods que quieras de cada una y Loomfly crea un perfil con ellos.
+- **Los mismos mods que un amigo**: pega su código, mira qué cambia, e iguala tus mods o crea un perfil aparte.
+- **Mods que esperan una actualización**: cuando un mod que puede fallar tiene versión nueva, Loomfly la examina por dentro y te dice si es para tu juego.
 - **¿Este mod es anterior al juego?** Loomfly averigua de cuándo es tu versión del juego, y un icono en cada mod dice si es posterior, si es posterior a *Sea of Sorrow*, o si es anterior y puede que no funcione como se espera.
 - **¿Qué mod está fallando?** Loomfly lee los registros de la última partida, dice qué mod hay detrás de cada error y te deja desactivarlo. Si los registros no lo dicen, lo busca desactivando la mitad de los mods cada vez.
 - **Copias de tus partidas** antes de cada partida con mods, con una lista para volver a cualquiera.
@@ -43,14 +46,14 @@
 - **Las teclas de los mods**, juntas: qué tecla usa cada uno, cuáles chocan, y cambiarlas.
 - **Accesos directos, opciones de arranque y tiempo de juego** de cada perfil, y mods favoritos. Duplica un perfil para probar cosas en la copia.
 - **Se actualiza cuando tú quieras**: Loomfly avisa de la versión nueva y, con un botón, la comprueba, la instala y se reinicia. Si no arranca, vuelve la anterior. En macOS el botón abre la página de descarga.
-- **Dos temas y nueve estilos**: *Seda* (claro) y *Vacío* (oscuro), cada uno en uno de nueve estilos —*Aguja* (por defecto), *Abismo*, *Navegante*, *Eclipse*, *Pesadilla*, *Crisálida*, *Rosario*, *Alma de acero* y *Flor*— con su propia decoración, controles y barras de desplazamiento, y transición animada. Los efectos de ambiente se pueden desactivar en PC lentos.
+- **Nueve temas, en claro y en oscuro**: *Aguja* (por defecto), *Abismo*, *Navegante*, *Eclipse*, *Pesadilla*, *Crisálida*, *Rosario*, *Alma de acero* y *Flor*, cada uno con su propia decoración, controles y barras de desplazamiento, y transición animada. Los efectos de ambiente se pueden desactivar en PC lentos.
 - **10 idiomas**: los mismos en los que salió Silksong.
 - **Windows, macOS y Linux**, con las versiones de Steam, GOG y Xbox de los juegos, y también Proton, Heroic y Lutris en Linux.
 - **Cualquier pantalla**: desde ventanas de 640×400 hasta 4K y ultrapanorámicas 21:9 / 32:9. Recuerda el tamaño y la posición de la ventana.
 
 ## Capturas
 
-| Seda (claro) | Vacío (oscuro) |
+| Claro | Oscuro |
 |---|---|
 | **Explorar mods de Hollow Knight** | |
 | ![Explorar mods de Hollow Knight, claro](docs/hollowknight-light.webp) | ![Explorar mods de Hollow Knight, oscuro](docs/hollowknight-dark.webp) |
@@ -65,9 +68,9 @@
 
 ### Los nueve estilos
 
-Cada estilo tiene su versión clara y su versión oscura. Se cambia en **Ajustes → Apariencia**.
+Cada estilo tiene su versión clara y su versión oscura. Se cambia en **Temas**, o con el sol o la luna que hay junto al logo para pasar de claro a oscuro.
 
-| Seda (claro) | Vacío (oscuro) |
+| Claro | Oscuro |
 |---|---|
 | **Aguja (por defecto)** | |
 | ![Aguja (por defecto), claro](docs/style-needle-light.webp) | ![Aguja (por defecto), oscuro](docs/style-needle-dark.webp) |
@@ -121,6 +124,15 @@ Descarga `Loomfly-macos-arm64.zip` (Apple Silicon) o `Loomfly-macos-amd64.zip` (
 | Registro de mods instalados | `<juego>/BepInEx/loomfly-state.json` | `…/Mods/loomfly-state.json` |
 
 Los ajustes, perfiles y la caché de descargas están en `%APPDATA%\Loomfly` en Windows, `~/Library/Application Support/Loomfly` en macOS y `~/.config/Loomfly` en Linux.
+
+### Cómo guarda un perfil sus propias partidas
+
+Con la versión de Steam, tus partidas de siempre se quedan donde están. Loomfly abre el juego con otro sitio donde buscarlas:
+
+- **Windows:** el juego recibe un doble de tu carpeta de usuario en `%APPDATA%\Loomfly\spaces`, hecho de enlaces a la de verdad, donde solo cambia la carpeta del juego. Para eso, mientras el juego está abierto Loomfly añade un valor en `HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders`: el sitio de `LocalLow`, que es el que Windows ya usa. Los enlaces y el valor se quitan al cerrar el juego.
+- **Linux:** lo mismo, con un doble de `~/.config` o una copia de la carpeta de Proton del juego.
+
+Con otras copias del juego en Windows, que no tienen nube, las partidas del perfil se colocan antes de abrir el juego y las tuyas vuelven al cerrarlo, siempre con copia de seguridad. Loomfly también guarda copias de las partidas de cada perfil.
 
 Para dejar un juego limpio: **Ajustes → Zona peligrosa → Quitar todo el modding**. Las partidas y los perfiles no se tocan.
 

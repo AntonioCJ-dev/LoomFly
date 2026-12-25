@@ -3,6 +3,7 @@ package main
 import (
 	"archive/zip"
 	"bytes"
+	"cmp"
 	"encoding/base64"
 	"fmt"
 	"io"
@@ -37,7 +38,7 @@ type r2xProfile struct {
 	Mods        []r2xMod `yaml:"mods"`
 }
 
-const profileAPI = "https://thunderstore.io/api/experimental/legacyprofile/"
+var profileAPI = cmp.Or(os.Getenv("LOOMFLY_CODES"), "https://thunderstore.io/api/experimental/legacyprofile/") // the other one, to try things out
 
 func parseVer(v string) r2xVersion {
 	p := strings.Split(v, ".")
@@ -192,6 +193,27 @@ func (m *Manager) fetchProfileCode(code string) ([]byte, error) {
 	return data, nil
 }
 
+// profileIn reads the list of mods of a shared profile.
+func (m *Manager) profileIn(zr *zip.Reader) (*r2xProfile, error) {
+	for _, f := range zr.File {
+		if !strings.EqualFold(path.Base(cleanZipPath(f.Name)), "export.r2x") {
+			continue
+		}
+		rc, err := f.Open()
+		if err != nil {
+			return nil, m.Lerr(err, "r2xInvalid")
+		}
+		b, _ := io.ReadAll(io.LimitReader(rc, 8<<20))
+		rc.Close()
+		prof := &r2xProfile{}
+		if err := yaml.Unmarshal(b, prof); err != nil {
+			return nil, m.Lerr(err, "r2xInvalid")
+		}
+		return prof, nil
+	}
+	return nil, m.Lerr(nil, "r2xMissing")
+}
+
 func (m *Manager) ImportCode(code string) (string, error) {
 	m.beginTask(m.L("taskDownloadProfile"))
 	data, err := m.fetchProfileCode(code)
@@ -204,31 +226,10 @@ func (m *Manager) ImportCode(code string) (string, error) {
 
 // ImportProfileZip installs an .r2z profile (from a code or a file), creating a Loomfly profile.
 func (m *Manager) ImportProfileZip(data []byte, fallbackName string) (string, error) {
-	zr, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
+	zr, prof, err := m.readProfileZip(data)
 	if err != nil {
-		e := m.Lerr(nil, "profileFileInvalid")
-		m.endTask(e)
-		return "", e
-	}
-	var prof r2xProfile
-	found := false
-	for _, f := range zr.File {
-		if strings.EqualFold(path.Base(cleanZipPath(f.Name)), "export.r2x") {
-			rc, _ := f.Open()
-			b, _ := io.ReadAll(rc)
-			rc.Close()
-			if err := yaml.Unmarshal(b, &prof); err != nil {
-				e := m.Lerr(err, "r2xInvalid")
-				m.endTask(e)
-				return "", e
-			}
-			found = true
-		}
-	}
-	if !found {
-		e := m.Lerr(nil, "r2xMissing")
-		m.endTask(e)
-		return "", e
+		m.endTask(err)
+		return "", err
 	}
 	if prof.ProfileName == "" {
 		prof.ProfileName = fallbackName

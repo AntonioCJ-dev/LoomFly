@@ -360,7 +360,7 @@ async function followSystem(animate = true) {
   const next = sysTheme();
   api.post('/api/settings', {theme: next}).catch(() => {});
   S.st.settings.theme = next;
-  if (animate) await reveal(() => applyTheme(next), $(`[data-theme-set=${next}]`), next); else applyTheme(next);
+  if (animate) await reveal(() => applyTheme(next), $('#lightBtn'), next); else applyTheme(next);
 }
 sysDark.addEventListener('change', () => followSystem());
 const styleFor = game => { const s = S.st.settings; return s.stylePerGame && s.styles?.[game] || s.style; };
@@ -406,7 +406,6 @@ $('#checkApp').onclick = async e => {
   const i = await AppUpdate.check(true); b.disabled = false;
   if (i?.available) AppUpdate.open(); else if (i) toast(t('appUpdate.latest'));
 };
-$('#setThemeAuto').onchange = async e => { await saveSetting({themeAuto: e.target.checked}); followSystem(); };
 $('#setStylePerGame').onchange = async e => {
   const styles = {...(S.st.settings.styles || {}), [S.st.activeGame]: Deco.current()};
   await saveSetting({stylePerGame: e.target.checked, styles});

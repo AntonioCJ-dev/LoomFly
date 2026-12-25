@@ -2,7 +2,11 @@ package main
 
 func init() {
 	registerLang("en", map[string]string{
-		"ownPaused":         "Profiles with their own saves are paused on Windows: Steam’s Stop button could make Steam Cloud delete your usual saves. They are kept safe until a new version brings them back. To play now, use another profile.",
+		"collectionGone":    "That collection has changed. Open it again.",
+		"taskCollection":    "Preparing “{0}”",
+		"taskMatch":         "Matching “{0}”",
+		"warnUpdateBroken":  "{0} {1} was left out: it may fail with your version of the game, and the one you have doesn’t have that problem",
+		"brokenInstall":     "Made for another version of the game: {0}",
 		"backMissing":       "{0} {1} can’t be downloaded any more",
 		"historyGone":       "That change isn’t in the list any more",
 		"taskBack":          "Going back to how it was",
@@ -120,7 +124,11 @@ func init() {
 	})
 
 	registerLang("es", map[string]string{
-		"ownPaused":         "Los perfiles con partidas propias están en pausa en Windows: el botón Detener de Steam podría hacer que la nube borre tus partidas de siempre. Quedan guardadas hasta que una versión nueva los recupere. Para jugar ahora, usa otro perfil.",
+		"collectionGone":    "Esa colección ha cambiado. Vuelve a abrirla.",
+		"taskCollection":    "Preparando «{0}»",
+		"taskMatch":         "Igualando con «{0}»",
+		"warnUpdateBroken":  "{0} {1} no se ha instalado: puede fallar con tu versión del juego, y la que tienes no tiene ese problema",
+		"brokenInstall":     "Hecho para otra versión del juego: {0}",
 		"backMissing":       "{0} {1} ya no se puede descargar",
 		"historyGone":       "Ese cambio ya no está en la lista",
 		"taskBack":          "Volviendo a como estaba",
@@ -238,7 +246,11 @@ func init() {
 	})
 
 	registerLang("fr", map[string]string{
-		"ownPaused":         "Les profils avec leurs propres sauvegardes sont suspendus sous Windows : le bouton Arrêter de Steam pourrait faire supprimer vos sauvegardes habituelles du cloud. Ils sont conservés jusqu’à une prochaine version. Pour jouer, utilisez un autre profil.",
+		"collectionGone":    "Cette collection a changé. Ouvrez-la à nouveau.",
+		"taskCollection":    "Préparation de « {0} »",
+		"taskMatch":         "Alignement sur « {0} »",
+		"warnUpdateBroken":  "{0} {1} a été laissé de côté : il peut échouer avec votre version du jeu, et celle que vous avez n’a pas ce problème",
+		"brokenInstall":     "Conçu pour une autre version du jeu : {0}",
 		"backMissing":       "{0} {1} ne peut plus être téléchargé",
 		"historyGone":       "Ce changement n’est plus dans la liste",
 		"taskBack":          "Retour à l’état d’avant",
@@ -356,7 +368,11 @@ func init() {
 	})
 
 	registerLang("de", map[string]string{
-		"ownPaused":         "Profile mit eigenen Spielständen pausieren unter Windows: Der Stopp-Knopf von Steam könnte deine üblichen Spielstände aus der Steam Cloud löschen lassen. Sie bleiben bis zu einer neuen Version sicher aufbewahrt. Nutze zum Spielen ein anderes Profil.",
+		"collectionGone":    "Diese Sammlung hat sich geändert. Öffne sie noch einmal.",
+		"taskCollection":    "„{0}“ wird vorbereitet",
+		"taskMatch":         "Abgleich mit „{0}“",
+		"warnUpdateBroken":  "{0} {1} wurde ausgelassen: Es kann mit deiner Spielversion fehlschlagen, deine jetzige hat dieses Problem nicht",
+		"brokenInstall":     "Für eine andere Version des Spiels gemacht: {0}",
 		"backMissing":       "{0} {1} kann nicht mehr heruntergeladen werden",
 		"historyGone":       "Diese Änderung ist nicht mehr in der Liste",
 		"taskBack":          "Der frühere Stand wird wiederhergestellt",
@@ -474,7 +490,11 @@ func init() {
 	})
 
 	registerLang("it", map[string]string{
-		"ownPaused":         "I profili con salvataggi propri sono in pausa su Windows: il pulsante Interrompi di Steam potrebbe far cancellare dal cloud i tuoi salvataggi abituali. Restano al sicuro fino a una nuova versione. Per giocare ora, usa un altro profilo.",
+		"collectionGone":    "Questa raccolta è cambiata. Aprila di nuovo.",
+		"taskCollection":    "Preparazione di «{0}»",
+		"taskMatch":         "Allineamento con «{0}»",
+		"warnUpdateBroken":  "{0} {1} non è stato installato: può non funzionare con la tua versione del gioco, e quella che hai non ha questo problema",
+		"brokenInstall":     "Fatto per un’altra versione del gioco: {0}",
 		"backMissing":       "{0} {1} non si può più scaricare",
 		"historyGone":       "Quella modifica non è più nell’elenco",
 		"taskBack":          "Ritorno a com’era",
@@ -592,7 +612,11 @@ func init() {
 	})
 
 	registerLang("pt-BR", map[string]string{
-		"ownPaused":         "Perfis com saves próprios estão pausados no Windows: o botão Parar da Steam poderia fazer a nuvem apagar seus saves de sempre. Eles ficam guardados até uma nova versão. Para jogar agora, use outro perfil.",
+		"collectionGone":    "Essa coleção mudou. Abra-a novamente.",
+		"taskCollection":    "Preparando “{0}”",
+		"taskMatch":         "Igualando a “{0}”",
+		"warnUpdateBroken":  "{0} {1} ficou de fora: pode falhar com a sua versão do jogo, e a que você tem não tem esse problema",
+		"brokenInstall":     "Feito para outra versão do jogo: {0}",
 		"backMissing":       "{0} {1} não pode mais ser baixado",
 		"historyGone":       "Essa mudança não está mais na lista",
 		"taskBack":          "Voltando a como estava",
@@ -710,7 +734,11 @@ func init() {
 	})
 
 	registerLang("ru", map[string]string{
-		"ownPaused":         "Профили с отдельными сохранениями в Windows приостановлены: из-за кнопки «Остановить» в Steam облако могло удалить ваши обычные сохранения. Они будут в сохранности до новой версии. Чтобы играть сейчас, выберите другой профиль.",
+		"collectionGone":    "Эта подборка изменилась. Откройте её снова.",
+		"taskCollection":    "Подготовка «{0}»",
+		"taskMatch":         "Приведение к «{0}»",
+		"warnUpdateBroken":  "{0} {1} пропущен: может не работать с вашей версией игры, а у установленной версии этой проблемы нет",
+		"brokenInstall":     "Сделано для другой версии игры: {0}",
 		"backMissing":       "{0} {1} больше нельзя скачать",
 		"historyGone":       "Этого изменения больше нет в списке",
 		"taskBack":          "Возвращаем как было",
@@ -828,7 +856,11 @@ func init() {
 	})
 
 	registerLang("ja", map[string]string{
-		"ownPaused":         "Windowsでは専用セーブ付きプロファイルを一時停止しています。Steamの「停止」ボタンにより、普段のセーブがSteamクラウドから削除されるおそれがあるためです。新しい版で再開するまで安全に保管されます。今遊ぶには別のプロファイルをお使いください。",
+		"collectionGone":    "このコレクションは変更されました。もう一度開いてください。",
+		"taskCollection":    "「{0}」を準備中",
+		"taskMatch":         "「{0}」に合わせています",
+		"warnUpdateBroken":  "{0} {1} は見送りました：お使いのゲームのバージョンでは動かない可能性があり、今の版にはその問題がありません",
+		"brokenInstall":     "ゲームの別バージョン用です：{0}",
 		"backMissing":       "{0} {1} はもうダウンロードできません",
 		"historyGone":       "その変更はもう一覧にありません",
 		"taskBack":          "以前の状態に戻しています",
@@ -946,7 +978,11 @@ func init() {
 	})
 
 	registerLang("ko", map[string]string{
-		"ownPaused":         "Windows에서는 전용 저장 프로필을 일시 중지했습니다. Steam의 중지 버튼 때문에 Steam 클라우드에서 평소 저장이 삭제될 수 있습니다. 새 버전이 나올 때까지 안전하게 보관됩니다. 지금 플레이하려면 다른 프로필을 사용하세요.",
+		"collectionGone":    "이 모음이 바뀌었습니다. 다시 열어 주세요.",
+		"taskCollection":    "“{0}” 준비 중",
+		"taskMatch":         "“{0}”에 맞추는 중",
+		"warnUpdateBroken":  "{0} {1}은(는) 제외했습니다: 현재 게임 버전에서 오류가 날 수 있으며, 지금 설치된 버전에는 그 문제가 없습니다",
+		"brokenInstall":     "다른 게임 버전용입니다: {0}",
 		"backMissing":       "{0} {1} 버전은 더 이상 다운로드할 수 없습니다",
 		"historyGone":       "그 변경은 더 이상 목록에 없습니다",
 		"taskBack":          "이전 상태로 되돌리는 중",
@@ -1064,7 +1100,11 @@ func init() {
 	})
 
 	registerLang("zh-CN", map[string]string{
-		"ownPaused":         "Windows 上带独立存档的配置已暂停：Steam 的“停止”按钮可能导致云端删除你平时的存档。它们会安全保留到新版本恢复此功能。现在要游戏，请使用其他配置。",
+		"collectionGone":    "该合集已更改，请重新打开。",
+		"taskCollection":    "正在准备“{0}”",
+		"taskMatch":         "正在与“{0}”保持一致",
+		"warnUpdateBroken":  "已跳过 {0} {1}：它可能无法在你的游戏版本上运行，而你现有的版本没有这个问题",
+		"brokenInstall":     "为其他游戏版本制作：{0}",
 		"backMissing":       "{0} {1} 已无法下载",
 		"historyGone":       "该更改已不在列表中",
 		"taskBack":          "正在恢复到之前的状态",

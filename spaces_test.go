@@ -199,7 +199,7 @@ func TestLookAfter(t *testing.T) {
 				}
 				return func() { atRelease = save("user1.dat") + "," + save("user2.dat") }, true
 			},
-			start: func() (func(), error) {
+			start: func([]string) (func(), error) {
 				if save("user1.dat") == "main" || save("user2.dat") != "" {
 					t.Error("the game sees the usual saves")
 				}
@@ -248,7 +248,7 @@ func TestLookAfter(t *testing.T) {
 		t.Errorf("no Steam: %+v", s)
 	}
 	h = hooks("x")
-	h.start = func() (func(), error) { return nil, os.ErrNotExist }
+	h.start = func([]string) (func(), error) { return nil, os.ErrNotExist }
 	m.lookAfter(id, h)
 	if readJSON(m.ownFile(), &s); s.Error != "ownFailed" || save("user1.dat") != "main" {
 		t.Errorf("no game: %+v", s)

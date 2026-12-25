@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -68,6 +69,7 @@ type ModRecord struct {
 	Dependencies []string  `json:"dependencies"`
 	InstalledAt  time.Time `json:"installedAt"`
 	Pinned       bool      `json:"pinned,omitempty"` // stays at this version
+	ByHand       bool      `json:"byHand,omitempty"` // it was already in the game's folder, put there by hand
 }
 
 type LoaderRecord struct {
@@ -120,14 +122,18 @@ type Manager struct {
 	task    TaskInfo
 	playReq *PlayRequest
 
-	appUpd  appUpdater
-	savesMu sync.Mutex
-	visitMu sync.Mutex
-	checkMu sync.Mutex
-	dates   gameDates
-	links   modDates
-	play    playTracker
-	running func() bool // replaced by tests
+	appUpd       appUpdater
+	savesMu      sync.Mutex
+	visitMu      sync.Mutex
+	checkMu      sync.Mutex
+	colMu        sync.Mutex
+	codeMu       sync.Mutex
+	lastCode     string // the last code asked for, and what it has
+	lastCodeData []byte
+	dates        gameDates
+	links        modDates
+	play         playTracker
+	running      func() bool // replaced by tests
 	// Only in the helper process that looks after a profile's game (ownplay.go): that it is one, and whose saves
 	// have to be in place right now.
 	helper    bool
@@ -610,17 +616,56 @@ func (m *Manager) modFilePath(r *ModRecord, rel string) string {
 // ---------------------------------------------------------------- downloads
 
 func (m *Manager) download(url, dest, label string) error {
+	err := m.fetchTo(url, dest, 0, func(done, total int64) {
+		if total > 0 {
+			m.taskStep(m.L("downloading", label, humanBytes(done), humanBytes(total)), float64(done)/float64(total))
+		} else {
+			m.taskStep(m.L("downloadingNoTotal", label, humanBytes(done)), -1)
+		}
+	})
+	var status errStatus
+	switch {
+	case err == nil:
+		return nil
+	case errors.As(err, &status):
+		return m.Lerr(nil, "downloadHTTP", label, string(status))
+	case errors.Is(err, errStalled):
+		return m.Lerr(nil, "downloadStalled", label)
+	case errors.Is(err, errCut):
+		return m.Lerr(err, "downloadInterrupted")
+	case errors.Is(err, errNoAnswer):
+		return m.Lerr(err, "downloadFailed", label)
+	}
+	return err
+}
+
+type errStatus string
+
+func (e errStatus) Error() string { return string(e) }
+
+var (
+	errNoAnswer = errors.New("no answer")
+	errStalled  = errors.New("no more data")
+	errCut      = errors.New("interrupted")
+	errTooBig   = errors.New("too big")
+)
+
+// fetchTo downloads a file unless it is already there. limit is the largest size it may have, 0 for any.
+func (m *Manager) fetchTo(url, dest string, limit int64, progress func(done, total int64)) error {
 	if st, err := os.Stat(dest); err == nil && st.Size() > 0 {
 		return nil // cached
 	}
 	_ = os.MkdirAll(filepath.Dir(dest), 0o755)
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	req, _ := http.NewRequestWithContext(ctx, "GET", url, nil)
+	req, err := http.NewRequestWithContext(ctx, "GET", url, nil)
+	if err != nil {
+		return fmt.Errorf("%w: %w", errNoAnswer, err)
+	}
 	req.Header.Set("User-Agent", userAgent)
 	resp, err := m.client.Do(req)
 	if err != nil {
-		return m.Lerr(err, "downloadFailed", label)
+		return fmt.Errorf("%w: %w", errNoAnswer, err)
 	}
 	defer resp.Body.Close()
 	// Stall watchdog: large packages (1 GB+) may take a long time, which is fine,
@@ -629,14 +674,21 @@ func (m *Manager) download(url, dest, label string) error {
 	watchdog := time.AfterFunc(90*time.Second, func() { stalled.Store(true); cancel() })
 	defer watchdog.Stop()
 	if resp.StatusCode != 200 {
-		return m.Lerr(nil, "downloadHTTP", label, resp.Status)
+		return errStatus(resp.Status)
 	}
-	tmp := dest + ".part"
-	f, err := os.Create(tmp)
+	total := resp.ContentLength
+	if limit > 0 && total > limit {
+		return errTooBig
+	}
+	f, err := os.CreateTemp(filepath.Dir(dest), filepath.Base(dest)+".*.part") // the same file may be wanted twice at once
 	if err != nil {
 		return err
 	}
-	total := resp.ContentLength
+	fail := func(err error) error {
+		f.Close()
+		_ = os.Remove(f.Name())
+		return err
+	}
 	var done int64
 	buf := make([]byte, 64*1024)
 	for {
@@ -644,30 +696,37 @@ func (m *Manager) download(url, dest, label string) error {
 		if n > 0 {
 			watchdog.Reset(90 * time.Second)
 			if _, werr := f.Write(buf[:n]); werr != nil {
-				f.Close()
-				return werr
+				return fail(werr)
 			}
 			done += int64(n)
-			if total > 0 {
-				m.taskStep(m.L("downloading", label, humanBytes(done), humanBytes(total)), float64(done)/float64(total))
-			} else {
-				m.taskStep(m.L("downloadingNoTotal", label, humanBytes(done)), -1)
+			if limit > 0 && done > limit {
+				return fail(errTooBig)
+			}
+			if progress != nil {
+				progress(done, total)
 			}
 		}
 		if rerr == io.EOF {
 			break
 		}
 		if rerr != nil {
-			f.Close()
-			_ = os.Remove(tmp)
 			if stalled.Load() {
-				return m.Lerr(nil, "downloadStalled", label)
+				return fail(errStalled)
 			}
-			return m.Lerr(rerr, "downloadInterrupted")
+			return fail(fmt.Errorf("%w: %w", errCut, rerr))
 		}
 	}
-	f.Close()
-	return os.Rename(tmp, dest)
+	if err := f.Close(); err != nil {
+		return fail(err)
+	}
+	if err := os.Rename(f.Name(), dest); err != nil {
+		_ = os.Remove(f.Name())
+		if st, serr := os.Stat(dest); serr == nil && st.Size() > 0 {
+			return nil // the other one got there first, and it is in use
+		}
+		return err
+	}
+	return nil
 }
 
 func humanBytes(n int64) string {
@@ -1045,12 +1104,22 @@ func (m *Manager) findInstalled(fullName string) *ModRecord {
 	return nil
 }
 
-// Install installs a package (latest or a given version) along with its dependencies.
+// Install installs a package (latest or a given version) along with its dependencies. It stops with a BrokenError
+// if any of them was made for another version of the game.
 func (m *Manager) Install(fullName, version string) error {
+	return m.run(m.L("taskInstall", displayName(fullName)), func() error { return m.installIf(fullName, version, false, m.lookBefore) })
+}
+
+// InstallAnyway is for when the user has already been told.
+func (m *Manager) InstallAnyway(fullName, version string) error {
 	return m.run(m.L("taskInstall", displayName(fullName)), func() error { return m.install(fullName, version, false) })
 }
 
 func (m *Manager) install(fullName, version string, asDep bool) error {
+	return m.installIf(fullName, version, asDep, func([]installStep) error { return nil })
+}
+
+func (m *Manager) installIf(fullName, version string, asDep bool, ok func([]installStep) error) error {
 	if err := m.requireGame(); err != nil {
 		return err
 	}
@@ -1069,6 +1138,9 @@ func (m *Manager) install(fullName, version string, asDep bool) error {
 	if err := m.resolve(fullName, version, asDep, &plan, map[string]bool{}); err != nil {
 		return err
 	}
+	if err := ok(plan); err != nil {
+		return err
+	}
 	for i, st := range plan {
 		if st.ver == nil {
 			if err := m.setEnabled(st.pkg.FullName, true); err != nil {
@@ -1077,34 +1149,27 @@ func (m *Manager) install(fullName, version string, asDep bool) error {
 			continue
 		}
 		m.taskStep(fmt.Sprintf("(%d/%d) %s %s", i+1, len(plan), st.pkg.Name, st.ver.VersionNumber), -1)
-		if err := m.installVersion(st.pkg, st.ver, st.dependency); err != nil {
+		there := ""
+		if m.state.Mods[st.pkg.FullName] == nil {
+			there = m.looseEntry(st.pkg.FullName)
+		}
+		if err := m.installVersion(st.pkg, st.ver, st.dependency && there == ""); err != nil {
 			return err
+		}
+		if r := m.state.Mods[st.pkg.FullName]; there != "" && r != nil && slices.ContainsFunc(r.Files, func(f string) bool { return strings.Contains(f, "/"+there+"/") }) {
+			r.ByHand = true
 		}
 	}
 	return nil
 }
 
 func (m *Manager) installVersion(pkg *TSPackage, ver *TSVersion, asDep bool) error {
-	if m.isHK() {
-		build := gameBuild(GameHollowKnight, m.settings.GamePath)
-		url, sha := linkFor(ver.OSLinks, build, ver.DownloadURL, ver.SHA256)
-		ext := ".zip"
-		if strings.HasSuffix(strings.ToLower(url), ".dll") {
-			ext = ".dll"
-		}
-		zp := filepath.Join(m.dataDir, "cache", pkg.FullName+"-"+ver.VersionNumber+"-"+build+ext)
-		if err := m.download(url, zp, pkg.Name+" "+ver.VersionNumber); err != nil {
-			return err
-		}
-		if sha != "" && !verifyFileSHA256(zp, sha) {
-			_ = os.Remove(zp)
-			return m.Lerr(nil, "corruptPkg", pkg.Name)
-		}
-		return m.hkInstallModArchive(pkg, ver, zp, asDep)
-	}
-	zp := m.cachePath(pkg.FullName, ver.VersionNumber)
-	if err := m.download(ver.DownloadURL, zp, pkg.Name+" "+ver.VersionNumber); err != nil {
+	zp, err := m.fetchVersion(pkg, ver)
+	if err != nil {
 		return err
+	}
+	if m.isHK() {
+		return m.hkInstallModArchive(pkg, ver, zp, asDep)
 	}
 	zrc, err := zip.OpenReader(zp)
 	if err != nil {
@@ -1128,6 +1193,7 @@ func (m *Manager) installVersion(pkg *TSPackage, ver *TSVersion, asDep bool) err
 		FullName: pkg.FullName, Owner: pkg.Owner, Name: pkg.Name, Version: ver.VersionNumber,
 		Description: ver.Description, Icon: ver.Icon, Files: files, Enabled: true,
 		Dependency: asDep, Dependencies: ver.Dependencies, InstalledAt: time.Now(),
+		ByHand: old != nil && old.ByHand,
 	}
 	m.state.Mods[pkg.FullName] = rec
 	if err != nil {
@@ -1395,7 +1461,45 @@ func (m *Manager) orphans() []string {
 			out = append(out, k)
 		}
 	}
+	if len(out) > 0 {
+		needs := m.looseNeeds()
+		out = slices.DeleteFunc(out, func(k string) bool {
+			return slices.ContainsFunc(needs, func(n string) bool { return strings.EqualFold(n, k) })
+		})
+	}
 	sort.Strings(out)
+	return out
+}
+
+// looseEntry is the folder where a mod already is, put there by hand and in use.
+func (m *Manager) looseEntry(fullName string) string {
+	if len(m.unmanaged()) == 0 {
+		return ""
+	}
+	for _, a := range m.adoptables() {
+		if a.Enabled && strings.EqualFold(a.FullName, fullName) {
+			return a.Entry
+		}
+	}
+	return ""
+}
+
+// looseNeeds is what the mods put there by hand need, for those that are in the catalog. They are always on.
+func (m *Manager) looseNeeds() []string {
+	out := []string{}
+	if len(m.unmanaged()) == 0 {
+		return out
+	}
+	for _, a := range m.adoptables() {
+		p := m.cat.Find(a.FullName)
+		if !a.Enabled || a.FullName == "" || p == nil || p.Latest() == nil {
+			continue
+		}
+		for _, d := range p.Latest().Dependencies {
+			n, _ := ParseDep(d)
+			out = append(out, n)
+		}
+	}
 	return out
 }
 
@@ -1569,7 +1673,10 @@ func (m *Manager) UpdateAll() error {
 		for i, u := range ups {
 			m.taskStep(fmt.Sprintf("(%d/%d) %s", i+1, len(ups), u.Name), -1)
 			r := m.state.Mods[u.FullName]
-			if err := m.install(u.FullName, "", r != nil && r.Dependency); err != nil {
+			var broken *BrokenError
+			if err := m.installIf(u.FullName, "", r != nil && r.Dependency, m.lookBefore); errors.As(err, &broken) {
+				m.taskWarn("warnUpdateBroken", displayName(u.FullName), u.To) // the one that works stays
+			} else if err != nil {
 				return err
 			}
 		}
@@ -1768,6 +1875,19 @@ func (m *Manager) applyModSet(wanted []string, versions map[string]string, after
 	}
 	for w := range want {
 		mark(w)
+	}
+	for _, r := range m.state.Mods {
+		if r.Local && r.Enabled {
+			mark(r.FullName)
+		}
+	}
+	for _, d := range m.looseNeeds() {
+		mark(d)
+		if r := m.findInstalled(d); r != nil && !r.Enabled {
+			if err := m.setEnabled(r.FullName, true); err != nil {
+				return err
+			}
+		}
 	}
 	for k, r := range m.state.Mods {
 		if !keep[k] && r.Enabled && !r.Local {

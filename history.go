@@ -159,6 +159,23 @@ func (m *Manager) historyEntry(id string) *HistoryEntry {
 	return nil
 }
 
+// backTo is how the mods were then. Those that were already in the game's folder before Loomfly had them stay.
+func (m *Manager) backTo(e *HistoryEntry) *modSet {
+	now := m.modSetNow()
+	s := &modSet{Profile: e.Before.Profile, Mods: map[string]modThen{}}
+	for k, v := range e.Before.Mods {
+		s.Mods[k] = v
+	}
+	for k, r := range m.state.Mods {
+		if _, ok := s.Mods[k]; !ok && r.ByHand {
+			v := now.Mods[k]
+			v.Enabled = true
+			s.Mods[k] = v
+		}
+	}
+	return s
+}
+
 func (m *Manager) PlanBack(id string) BackPlan {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
@@ -171,8 +188,9 @@ func (m *Manager) PlanBack(id string) BackPlan {
 		p.Profile = e.Before.Profile
 	}
 	now := m.modSetNow()
-	for _, c := range changesBetween(now, e.Before) {
-		if (c.What == "installed" || c.What == "updated") && !m.canHave(c.Name, e.Before.Mods[c.Name]) {
+	then := m.backTo(e)
+	for _, c := range changesBetween(now, then) {
+		if (c.What == "installed" || c.What == "updated") && !m.canHave(c.Name, then.Mods[c.Name]) {
 			p.Missing = append(p.Missing, c.Name)
 			continue
 		}
@@ -234,7 +252,7 @@ func (m *Manager) GoBack(id string) error {
 		}
 		_ = os.Remove(m.bisectFile(m.activeGameID()))
 		m.setActiveProfileField(m.activeGameID(), "") // no profile learns the steps in between
-		then := e.Before
+		then := m.backTo(e)
 		if len(then.Mods) > 0 {
 			if err := m.installLoader(false); err != nil {
 				return err

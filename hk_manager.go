@@ -317,6 +317,7 @@ func (m *Manager) hkInstallModArchive(pkg *TSPackage, ver *TSVersion, zp string,
 		FullName: pkg.FullName, Owner: pkg.Owner, Name: pkg.Name, Version: ver.VersionNumber,
 		Description: ver.Description, Icon: ver.Icon, Files: files, Enabled: true,
 		Dependency: asDep, Dependencies: ver.Dependencies, InstalledAt: time.Now(),
+		ByHand: old != nil && old.ByHand,
 	}
 	m.state.Mods[pkg.FullName] = rec
 	if wasDisabled {

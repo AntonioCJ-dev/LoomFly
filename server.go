@@ -241,7 +241,12 @@ func writeJSONResp(w http.ResponseWriter, v any) {
 func writeErr(w http.ResponseWriter, err error) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.WriteHeader(400)
-	_ = json.NewEncoder(w).Encode(map[string]string{"error": err.Error()})
+	out := map[string]any{"error": err.Error()}
+	var b *BrokenError
+	if errors.As(err, &b) {
+		out["broken"] = b.Mods
+	}
+	_ = json.NewEncoder(w).Encode(out)
 }
 
 func reply(w http.ResponseWriter, v any, err error) {
@@ -270,6 +275,7 @@ type req struct {
 	Game    string   `json:"game"`
 	Active  bool     `json:"active"`
 	Vanilla bool     `json:"vanilla"`
+	Force   bool     `json:"force"`
 	On      bool     `json:"on"`
 	Names   []string `json:"names"`
 	Play    string   `json:"play"`
@@ -420,6 +426,10 @@ func (s *Server) routes(mux *http.ServeMux) {
 	})
 	mux.HandleFunc("POST /api/install", func(w http.ResponseWriter, r *http.Request) {
 		q := decode(r)
+		if q.Force {
+			reply(w, nil, m.InstallAnyway(q.Name, q.Version))
+			return
+		}
 		reply(w, nil, m.Install(q.Name, q.Version))
 	})
 	mux.HandleFunc("POST /api/uninstall", func(w http.ResponseWriter, r *http.Request) {
@@ -485,10 +495,6 @@ func (s *Server) routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/launch", func(w http.ResponseWriter, r *http.Request) {
 		if err := m.requireGame(); err != nil {
 			writeErr(w, err)
-			return
-		}
-		if m.ownProfile() != nil && ownPaused(m) {
-			writeErr(w, m.Lerr(nil, "ownPaused"))
 			return
 		}
 		if m.ownProfile() != nil && !m.ownSavesPossible() { // rather than playing with the usual ones unawares
@@ -706,6 +712,9 @@ func (s *Server) routes(mux *http.ServeMux) {
 		writeJSONResp(w, m.PlanBack(r.URL.Query().Get("id")))
 	})
 	mux.HandleFunc("POST /api/history/back", func(w http.ResponseWriter, r *http.Request) { reply(w, nil, m.GoBack(decode(r).Name)) })
+	mux.HandleFunc("GET /api/waiting", func(w http.ResponseWriter, r *http.Request) {
+		writeJSONResp(w, map[string]any{"mods": m.Waiting(r.URL.Query().Get("ask") == "1")})
+	})
 	mux.HandleFunc("GET /api/news", func(w http.ResponseWriter, r *http.Request) {
 		writeJSONResp(w, m.CatalogNews(r.URL.Query().Get("seen") == "1"))
 	})
@@ -720,6 +729,19 @@ func (s *Server) routes(mux *http.ServeMux) {
 		code, err := m.ShareCode(q.Name)
 		reply(w, map[string]string{"code": code}, err)
 	})
+	mux.HandleFunc("GET /api/collections", func(w http.ResponseWriter, r *http.Request) {
+		writeJSONResp(w, map[string]any{"collections": m.Collections(true)})
+	})
+	mux.HandleFunc("POST /api/collections/use", func(w http.ResponseWriter, r *http.Request) {
+		q := decode(r)
+		n, err := m.UseCollection(q.Code, q.Name, q.Names, q.Force)
+		reply(w, map[string]string{"name": n}, err)
+	})
+	mux.HandleFunc("POST /api/profile/compare", func(w http.ResponseWriter, r *http.Request) {
+		c, err := m.CompareCode(decode(r).Code)
+		reply(w, c, err)
+	})
+	mux.HandleFunc("POST /api/profile/match", func(w http.ResponseWriter, r *http.Request) { reply(w, nil, m.MatchCode(decode(r).Code)) })
 	mux.HandleFunc("POST /api/profile/import-code", func(w http.ResponseWriter, r *http.Request) {
 		q := decode(r)
 		n, err := m.ImportCode(q.Code)

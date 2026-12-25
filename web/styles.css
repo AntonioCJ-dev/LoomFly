@@ -320,3 +320,53 @@ html.calm .ship-layer{display:none}
   background:linear-gradient(135deg,var(--t-hi),var(--t-c))!important;
   color:var(--t-btn-fg)!important;
 }
+
+/* =====================================================================
+   Every switch and every button is a closed box, in the shape of its theme
+   ===================================================================== */
+[data-style]{--box:color-mix(in srgb,var(--text) 46%,transparent);--box-on:color-mix(in srgb,var(--t-c) 80%,var(--text))}
+[data-style] .switch{box-sizing:border-box;width:48px;height:26px;border:1.5px solid var(--box)!important;background:var(--surface-solid)}
+[data-style] .switch:checked{border-color:var(--box-on)!important}
+[data-style=flor] .switch::after,[data-style=abismo] .switch::after,[data-style=grimm] .switch::after,[data-style=eclipse] .switch::after{top:1.5px;left:2px}
+[data-style=capullo] .switch::after,[data-style=acero] .switch::after{top:.5px;left:1.5px}
+[data-style=flor] .switch:checked::after,[data-style=abismo] .switch:checked::after,[data-style=grimm] .switch:checked::after,[data-style=eclipse] .switch:checked::after{transform:translateX(21px)}
+[data-style=flor] .switch{border-radius:13px 5px 13px 5px}
+[data-style=aguja] .switch{width:54px;border-radius:3px 11px 3px 11px}
+[data-style=aguja] .switch::before{left:5px;right:5px;top:10.5px;background:repeating-linear-gradient(90deg,var(--box) 0 4px,transparent 4px 7px)}
+[data-style=aguja] .switch::after{top:3.5px;left:3px;width:27px;height:16px}
+[data-style=aguja] .switch:checked::after{transform:translateX(18px)}
+[data-style=encaje] .switch{width:52px;border-radius:999px}
+[data-style=encaje] .switch::before{left:6px;right:6px;top:8.5px}
+[data-style=encaje] .switch::after{top:2px;left:2px;width:19px;height:19px}
+[data-style=encaje] .switch:checked::after{transform:translateX(26px)}
+[data-style=sangreazul] .switch{width:52px;border-radius:8px}
+[data-style=sangreazul] .switch::before{left:6px;right:6px;top:8.5px}
+[data-style=sangreazul] .switch::after{top:1.5px;left:2px;width:20px;height:20px}
+[data-style=sangreazul] .switch:checked::after{transform:translateX(25px)}
+.switch:focus-visible{outline:2px solid var(--t-hi);outline-offset:2px}
+.switch:disabled{opacity:.45;cursor:default}
+
+[data-style] :is(.btn-secondary,.btn-ghost,.btn-danger):not(.btn-icon){border:1.5px solid color-mix(in srgb,var(--t-c) 46%,var(--box))!important}
+[data-style] .btn-ghost:not(.btn-icon){background:var(--surface-solid)}
+[data-style] .btn-ghost:not(.btn-icon):hover{background:var(--t-soft)}
+[data-style=flor] .btn-secondary:not(.btn-icon){border-style:solid!important}
+/* cut shapes: the line is the button itself, and the inside goes on top */
+[data-style=aguja],[data-style=grimm]{--cut-line:color-mix(in srgb,var(--t-c) 62%,var(--text-3))}
+[data-style=aguja]{--cut:polygon(0 0,calc(100% - 10px) 0,100% 50%,calc(100% - 10px) 100%,0 100%);--cut-in:1.5px 2px 1.5px 1.5px}
+[data-style=grimm]{--cut:polygon(0 0,100% 0,100% 82%,92% 100%,84% 84%,76% 100%,68% 84%,60% 100%,52% 84%,44% 100%,36% 84%,28% 100%,20% 84%,12% 100%,4% 84%,0 100%);--cut-in:1.5px 1.5px 2.5px}
+:is([data-style=aguja],[data-style=grimm]) :is(.btn-secondary,.btn-ghost,.btn-danger):not(.btn-icon){position:relative;isolation:isolate;border:0!important;background:var(--cut-line)!important;box-shadow:none}
+:is([data-style=aguja],[data-style=grimm]) :is(.btn-secondary,.btn-ghost,.btn-danger):not(.btn-icon)::before{content:"";position:absolute;inset:var(--cut-in);z-index:-1;background:var(--surface-solid);clip-path:var(--cut)}
+:is([data-style=aguja],[data-style=grimm]) :is(.btn-secondary,.btn-ghost,.btn-danger):not(.btn-icon):hover::before{background:linear-gradient(var(--t-soft),var(--t-soft)),var(--surface-solid)}
+/* rope around all of them */
+[data-style=sangreazul]{--rope:repeating-linear-gradient(60deg,var(--rope1) 0 3px,var(--rope2) 3px 6px) border-box}
+[data-style=sangreazul] :is(.btn-primary,.btn-secondary,.btn-ghost,.btn-danger,.btn-play):not(.btn-icon){border:3px solid transparent!important;border-radius:8px}
+[data-style=sangreazul] :is(.btn-secondary,.btn-ghost,.btn-danger):not(.btn-icon){background:linear-gradient(var(--surface-solid),var(--surface-solid)) padding-box,var(--rope)!important}
+[data-style=sangreazul] :is(.btn-secondary,.btn-ghost,.btn-danger):not(.btn-icon):hover{background:linear-gradient(var(--hover),var(--hover)) padding-box,var(--rope)!important}
+[data-style=sangreazul] :is(.btn-primary,.btn-play):not(.btn-icon){background:linear-gradient(180deg,var(--t-hi),var(--t-c)) padding-box,var(--rope)!important}
+/* rows of filters: a box too, and the count of the chosen one readable */
+[data-style] #main .seg{border:1.5px solid color-mix(in srgb,var(--t-c) 34%,var(--box))}
+[data-style=sangreazul] #main .seg{border:3px solid transparent}
+[data-style=aguja] #main .seg{border-radius:3px 11px 3px 11px;background:var(--surface-solid);padding:2px}
+[data-style=aguja] #main .seg button{border-radius:2px 8px 2px 8px}
+[data-style=aguja] #main .seg button.on::after{bottom:1px}
+[data-style] .seg button.on .n{color:inherit;opacity:.8}

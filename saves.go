@@ -38,8 +38,9 @@ type SaveBackup struct {
 }
 
 var (
-	saveNameRe   = regexp.MustCompile(`(?i)^(user\d+(_[\d.]*\d)?\.(dat|modded\.json)|shared\.dat)(\.bak\w*)?$`)
+	saveNameRe   = regexp.MustCompile(`(?i)^(user\d+(_[\d.]*\d)?\.(dat|(modded\.)?json)|shared\.dat)(\.bak\w*)?$`)
 	saveSlotRe   = regexp.MustCompile(`(?i)^user(\d+)\.dat$`)
+	accountRe    = regexp.MustCompile(`^(\d+|default)/`)
 	restorePtRe  = regexp.MustCompile(`(?i)(^|/)restore_points\d*(/|$)`)
 	backupNameRe = regexp.MustCompile(`^(\d{8}-\d{6})(?:-\d+)?-(auto|manual|restore)\.zip$`)
 )
@@ -50,6 +51,9 @@ const backupStamp = "20060102-150405"
 // the save slots with their own backups, modded data of each slot and Silksong's restore points.
 func isSaveFile(rel string) bool {
 	rel = filepath.ToSlash(rel)
+	if low := strings.ToLower(rel); accountRe.MatchString(low) { // the folder of each Steam account, mods' data included
+		return !strings.HasSuffix(low, ".vdf") && !strings.HasSuffix(low, ".log") && !strings.HasSuffix(low, ".loomfly")
+	}
 	return saveNameRe.MatchString(path.Base(rel)) || restorePtRe.MatchString(path.Dir(rel)+"/")
 }
 

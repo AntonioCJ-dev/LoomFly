@@ -204,7 +204,8 @@ let brokenSeen = '';
 const brokenPill = name => { const l = S.broken[name]; return l ? `<span class="pill warn" title="${esc(t('check.brokenTip', {list: l.slice(0, 12).join(', ') + (l.length > 12 ? '…' : '')}))}">${ic('alert')}${esc(t('check.brokenPill'))}</span>` : ''; };
 let brokenSig = '', brokenGame = '';
 // Asked for after drawing, and only when the mods change: the first time, reading them takes a moment.
-async function lookBroken() {
+async function lookBroken() { await readBroken(); await lookWaiting(); }
+async function readBroken() {
   const sig = JSON.stringify([S.st.activeGame, S.st.gamePath, S.st.installed.map(r => r.fullName + r.version)]);
   if (sig === brokenSig) return;
   if (brokenGame !== S.st.activeGame) { S.broken = {}; S.fine = new Set(); brokenSeen = ''; brokenGame = S.st.activeGame; }
@@ -214,6 +215,52 @@ async function lookBroken() {
   if (sig !== brokenSig || JSON.stringify(r) === brokenSeen) return;
   S.broken = r.broken; S.fine = new Set(r.fine); brokenSeen = JSON.stringify(r);
   if (S.view === 'installed') renderInstalled();
+}
+
+/* ---------------------------------------------------------------- those mods, waiting for a version that works */
+S.waiting = new Map();
+let waitSig = '', waitBusy = false;
+const WAIT_ICON = {none: 'history', later: 'search', works: 'checkCheck', fails: 'alert', unknown: 'search'};
+function waitNote(w) {
+  if (!w) return '';
+  const v = w.new, text = {none: () => t('waiting.none'), later: () => waitBusy ? t('waiting.looking', {v}) : t('waiting.out', {v}), works: () => t('waiting.works', {v}), fails: () => t('waiting.fails', {v}), unknown: () => t('waiting.unknown', {v})};
+  return `<span class="wait-note ${esc(w.state)}">${ic(WAIT_ICON[w.state])}<span>${esc(text[w.state]())}</span></span>`;
+}
+// Newer versions are downloaded and looked at in the background, once for each version of the mods and the catalog.
+async function lookWaiting() {
+  const game = S.st.activeGame, sig = JSON.stringify([game, S.broken, S.st.installed.map(r => r.fullName + r.version + r.enabled + r.pinned), S.st.catalogFetched]);
+  if (sig === waitSig) return;
+  waitSig = sig;
+  const show = list => { S.waiting = new Map(list.map(w => [w.fullName, w])); if (S.view === 'updates') renderUpdates(); };
+  if (!Object.keys(S.broken).length) { if (S.waiting.size) show([]); return; }
+  try {
+    const first = (await api.get('/api/waiting')).mods;
+    if (sig !== waitSig) return;
+    waitBusy = first.some(w => w.state === 'later');
+    show(first);
+    if (!waitBusy) return;
+    const now = (await api.get('/api/waiting?ask=1')).mods;
+    if (sig !== waitSig) return;
+    waitBusy = false;
+    show(now);
+    for (const w of now) if (w.state === 'works' && first.find(f => f.fullName === w.fullName)?.state === 'later') toast(t('waiting.ready', {name: pretty(w.name), v: w.new}), 'ok', 7000);
+  } catch { if (sig === waitSig) { waitSig = ''; waitBusy = false; } }
+}
+// The ones with an update to offer are in the table of updates, with a note.
+function renderWaiting() {
+  const el = $('#waiting'), offered = new Set(S.st.updates.map(u => u.fullName));
+  const list = [...S.waiting.values()].filter(w => !offered.has(w.fullName));
+  el.classList.toggle('hidden', !list.length);
+  el.innerHTML = list.length ? `<h2 class="section-title"><span class="ornament"></span>${esc(t('waiting.title'))}</h2><p class="muted small">${esc(t('waiting.text'))}</p><div class="table wait">${list.map(w => {
+    const p = S.byName.get(w.fullName.toLowerCase()), r = installedMap().get(w.fullName.toLowerCase());
+    return `<div class="tr" data-open="${esc(w.fullName)}"><div class="cell-mod">${thumb(r?.icon || p?.icon, w.name, 'thumb-sm')}<div class="t"><span class="name">${esc(pretty(w.name))}</span><span class="sub">${esc(verText(w.version))}${w.enabled ? '' : ` · ${esc(t('badge.disabled'))}`}</span></div></div>
+      ${waitNote(w)}<div class="cell-end"><button class="btn btn-secondary btn-sm" data-act="toggleBtn" data-name="${esc(w.fullName)}" data-on="${w.enabled ? 0 : 1}">${esc(t(w.enabled ? 'common.disable' : 'common.enable'))}</button>${p?.website || p?.url ? `<button class="btn btn-ghost btn-sm btn-icon" data-url="${esc(p.website || p.url)}" title="${esc(t('detail.website'))}" aria-label="${esc(t('detail.website'))}">${ic('external')}</button>` : ''}</div></div>`;
+  }).join('')}</div>` : '';
+}
+// Answers 'go', 'skip' (only with canSkip: without those mods) or null.
+async function askBroken(list, canSkip) {
+  return modal({title: t('waiting.askTitle'), body: `<p>${esc(t('waiting.askText'))}</p>${list.map(b => `<div class="list-row">${thumb(S.byName.get(b.name.toLowerCase())?.icon, modName(b.name), 'thumb-sm')}<div class="grow">${esc(modName(b.name))}<small>${esc(b.missing.slice(0, 6).join(', ') + (b.missing.length > 6 ? '…' : ''))}</small></div></div>`).join('')}`,
+    actions: [{label: t('common.cancel'), value: null}, {label: t('waiting.askGo'), value: 'go', primary: !canSkip}, ...(canSkip ? [{label: t('waiting.askSkip'), value: 'skip', primary: true}] : [])]});
 }
 
 /* ---------------------------------------------------------------- what has changed, and going back */
@@ -291,3 +338,80 @@ setInterval(() => { if (S.st && !S.st.gameValid) findGames().catch(() => {}); },
 /* ---------------------------------------------------------------- back from Steam */
 // The hint about Steam's launch options goes away by itself once they are set.
 addEventListener('focus', () => { if ($('.platform-note:not(.hidden)') && (S.st?.run?.native || S.st?.run?.steamLine)) refreshState().catch(() => {}); });
+
+/* ---------------------------------------------------------------- a friend's code: compare before changing anything */
+async function compareCode() {
+  const code = $('#importCode').value.trim();
+  if (!code) return $('#importCode').focus();
+  const btn = $('#importCodeBtn');
+  let c;
+  btn.disabled = true;
+  try { c = await api.post('/api/profile/compare', {code}); } catch (e) { toast(e.message, 'err', 7000); return; } finally { btn.disabled = false; }
+  const of = what => c.changes.filter(x => x.what === what), names = l => I18N.list(l.map(x => modName(x.name || x)));
+  const row = (icon, n, title, text, cls = '') => n ? `<div class="change ${cls}">${ic(icon)}<span class="wrap"><strong>${esc(title)}</strong>${text ? `<small>${esc(text)}</small>` : ''}</span></div>` : '';
+  const ins = of('installed'), up = of('updated'), on = of('enabled'), off = of('disabled');
+  const body = `${c.changes.length ? '' : c.cannot.length ? '' : `<p>${esc(t('match.equal'))}</p>`}<div class="scroll-list plan match">
+    ${row('check', c.same.length, t('match.same', {count: c.same.length}), names(c.same), 'enabled')}
+    ${row('download', ins.length, t('match.installed', {count: ins.length}), names(ins), 'installed')}
+    ${row('refresh', up.length, t('match.updated', {count: up.length}), I18N.list(up.map(x => `${modName(x.name)} ${verText(x.from)} → ${verText(x.to)}`)), 'updated')}
+    ${row('power', on.length, t('match.enabled', {count: on.length}), names(on), 'enabled')}
+    ${row('power', off.length, t('match.disabled', {count: off.length}), names(off), 'disabled')}
+    ${row('alert', c.cannot.length, t('match.cannot', {count: c.cannot.length}), I18N.list(c.cannot.map(x => x.have ? t('match.noVersion', {name: modName(x.name), want: x.want, have: verText(x.have)}) : t('match.notThere', {name: modName(x.name)}))), 'warn')}</div>
+    ${c.byHand.length ? `<p class="muted small">${esc(t('match.byHand', {list: names(c.byHand)}))}</p>` : ''}${c.changes.length && c.profile ? `<p class="muted small">${esc(t('match.note', {name: c.profile}))}</p>` : ''}`;
+  const v = await modal({title: t('match.title', {name: c.name}), wide: true, body, actions: [{label: t('common.cancel'), value: null}, {label: t('match.apart'), value: 'apart'}, ...(c.changes.length ? [{label: t('match.go'), value: 'go', primary: true}] : [])]});
+  if (!v) return;
+  await act(() => api.post(v === 'go' ? '/api/profile/match' : '/api/profile/import-code', {code}), v === 'go' ? c.cannot.length ? null : t('match.done', {name: c.name}) : r => t('profiles.imported', {name: r.name}))
+    .then(() => { $('#importCode').value = ''; if (v === 'go' && c.cannot.length) toast(t('match.cannot', {count: c.cannot.length}), 'warn', 7000); }).catch(() => {});
+}
+
+/* ---------------------------------------------------------------- collections of mods to start from */
+S.collections = []; S.colFor = '';
+async function lookCollections() {
+  const sig = JSON.stringify([S.st.activeGame, I18N.lang, S.st.catalogFetched]);
+  if (sig === S.colFor || !S.st.catalogCount && !S.catalog.length) return;
+  S.colFor = sig;
+  try {
+    const l = (await api.get('/api/collections')).collections;
+    if (sig !== S.colFor) return;
+    S.collections = l;
+    if (S.view === 'profiles') renderCollections();
+  } catch { S.colFor = ''; }
+}
+const colIcon = n => thumb(S.byName.get(n.toLowerCase())?.icon, modName(n));
+function renderCollections() {
+  lookCollections();
+  const el = $('#collections'), on = S.st.gameValid && S.collections.length && JSON.parse(S.colFor || '[0]')[0] === S.st.activeGame;
+  el.classList.toggle('hidden', !on); $('#profilesTitle').classList.toggle('hidden', !on);
+  if (!on) return;
+  el.innerHTML = `<h2 class="section-title"><span class="ornament"></span>${esc(t('collections.title'))}</h2><div class="col-grid">${S.collections.map(c => `<article class="pcard col-card"><h3>${esc(c.name)}</h3><p>${esc(c.text)}</p><div class="stack">${c.mods.slice(0, 5).map(x => colIcon(x.name)).join('')}${c.mods.length > 5 ? `<span class="more">+${I18N.num(c.mods.length - 5)}</span>` : ''}</div>
+    <div class="col-foot"><span class="muted small">${esc(t('collections.count', {count: c.mods.length}))}</span><button class="btn btn-secondary btn-sm" data-act="collection" data-name="${esc(c.id)}" aria-label="${esc(`${t('collections.see')}: ${c.name}`)}">${esc(t('collections.see'))}</button></div></article>`).join('')}</div>`;
+}
+async function openCollection(id) {
+  const c = S.collections.find(x => x.id === id);
+  if (!c) return;
+  const row = (x, i) => `<label class="list-row link">${thumb(S.byName.get(x.name.toLowerCase())?.icon, modName(x.name), 'thumb-sm')}<div class="grow">${esc(modName(x.name))}<small>${esc(x.note)}</small></div>${x.pick ? `<input type="radio" class="radio" name="pick-${esc(x.pick)}" data-mod="${i}" ${x.on ? 'checked' : ''}>` : `<input type="checkbox" class="switch" data-mod="${i}" ${x.on ? 'checked' : ''}>`}</label>`;
+  const picks = c.mods.filter(x => x.pick), rest = c.mods.filter(x => !x.pick), at = x => c.mods.indexOf(x), saves = S.st.ownSaves;
+  const none = picks.length ? `<label class="list-row link"><div class="grow">${esc(t('collections.noneOf'))}</div><input type="radio" class="radio" name="pick-${esc(picks[0].pick)}"></label>` : '';
+  const wait = modal({title: c.name, wide: true, body: `<p>${esc(t('collections.text'))}</p><div class="scroll-list col-list">${picks.length ? `<h4>${esc(t('collections.one'))}</h4>${picks.map(x => row(x, at(x))).join('')}${none}<h4>${esc(t('collections.add'))}</h4>` : ''}${rest.map(x => row(x, at(x))).join('')}</div>
+    ${saves ? `<label class="field col-saves"><div class="grow"><strong>${esc(t('collections.saves'))}</strong><small>${esc(t(c.saves ? 'collections.savesWhy' : 'collections.savesText'))}</small></div><input type="checkbox" class="switch" id="colSaves" ${c.saves ? 'checked' : ''}></label>` : ''}`,
+    actions: [{label: t('common.cancel'), value: null}, {label: t('profiles.create'), value: 'go', primary: true}]});
+  const card = $('#modalCard'), go = $('.btn-primary', card);
+  let chosen = [], own = false;
+  const read = () => { chosen = $$('[data-mod]:checked', card).map(e => c.mods[+e.dataset.mod].name); own = !!$('#colSaves', card)?.checked; go.disabled = !chosen.length; };
+  card.addEventListener('change', read); read();
+  const v = await wait;
+  card.removeEventListener('change', read);
+  if (v !== 'go') return;
+  let name = '', broken = null;
+  const make = force => act(async () => { name = (await api.post('/api/collections/use', {code: c.id, name: c.name, names: chosen, force})).name; }, () => t('profiles.createdToast', {name}));
+  await make(false).catch(e => { broken = e.data?.broken; });
+  if (broken) {
+    const bad = new Set(broken.map(b => b.name));
+    const x = await askBroken(broken, chosen.some(n => !bad.has(n)) && broken.every(b => chosen.includes(b.name)));
+    if (!x) return;
+    if (x === 'skip') chosen = chosen.filter(n => !bad.has(n));
+    await make(true).catch(() => {});
+  }
+  if (name && own) await act(() => api.post('/api/profile/own', {name, what: 'saves', on: true, empty: true}), t('own.savesDone', {name})).then(() => steamStep()).catch(() => {});
+}
+Object.assign(featureActs, {collection: el => openCollection(el.dataset.name)});

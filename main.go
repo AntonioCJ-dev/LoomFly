@@ -67,6 +67,10 @@ func main() {
 		restartUpdated(a[2], a[3], time.Minute)
 		return
 	}
+	if a := os.Args; len(a) == 2 && a[1] == argLocalLow {
+		sayLocalLow()
+		return
+	}
 	if a := os.Args; len(a) == 4 && a[1] == argOwnPlay {
 		runOwnPlay(appDataDir(), a[2], a[3])
 		return

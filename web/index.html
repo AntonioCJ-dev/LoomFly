@@ -42,16 +42,12 @@ try {
         <ellipse cx="43.6" cy="16.8" rx="1.6" ry="3.6" transform="rotate(42 43.6 16.8)" style="fill:var(--t-c)"/>
       </svg>
       <div class="brand-text"><span class="brand-name">Loomfly <small class="brand-ver" id="brandVer">2.1</small></span><span class="brand-sub" id="brandSub">Silksong</span></div>
+      <button class="light-btn" id="lightBtn"></button>
     </div>
     <div class="game-switch seg seg-full" role="radiogroup" aria-label="Game">
       <button role="radio" data-game-set="silksong" class="on" title="Hollow Knight: Silksong"><span class="gs-full">Silksong</span><span class="gs-short">SS</span></button>
       <button role="radio" data-game-set="hollowknight" title="Hollow Knight"><span class="gs-full">Hollow Knight</span><span class="gs-short">HK</span></button>
     </div>
-    <div class="theme-switch seg seg-full" role="radiogroup" data-i18n-aria="theme.label">
-      <button role="radio" data-theme-set="silk" data-i18n-title="theme.silkTip"><i data-ic="silk"></i><span data-i18n="theme.silk"></span></button>
-      <button role="radio" data-theme-set="void" data-i18n-title="theme.voidTip"><i data-ic="void"></i><span data-i18n="theme.void"></span></button>
-    </div>
-
     <nav class="nav" data-i18n-aria="nav.label">
       <button data-view="explore"><i data-ic="compass"></i><span data-i18n="nav.explore"></span></button>
       <button data-view="installed"><i data-ic="package"></i><span data-i18n="nav.installed"></span><b class="badge" id="cntInstalled"></b></button>
@@ -60,6 +56,7 @@ try {
       <div class="nav-sep"></div>
       <button data-view="config"><i data-ic="sliders"></i><span data-i18n="nav.config"></span></button>
       <button data-view="logs"><i data-ic="terminal"></i><span data-i18n="nav.logs"></span></button>
+      <button data-view="themes"><i data-ic="palette"></i><span data-i18n="nav.themes"></span></button>
       <button data-view="settings"><i data-ic="settings"></i><span data-i18n="nav.settings"></span></button>
       <button id="appUpdate" class="app-update hidden"><i data-ic="gift"></i><span></span></button>
     </nav>
@@ -198,6 +195,7 @@ try {
         </div>
       </header>
       <div class="table updates" id="updatesTable"></div>
+      <div id="waiting" class="waiting hidden"></div>
       <div id="pinnedNote" class="callout subtle hidden"></div>
     </section>
 
@@ -214,6 +212,8 @@ try {
         <span class="divider"></span>
         <label class="btn btn-ghost"><i data-ic="file"></i><span data-i18n="profiles.openFile"></span><input type="file" id="importFile" accept=".r2z,.zip" hidden></label>
       </div>
+      <div id="collections" class="collections hidden"></div>
+      <h2 class="section-title hidden" id="profilesTitle"><span class="ornament"></span><span data-i18n="collections.yours"></span></h2>
       <div id="profilesList" class="profile-grid"></div>
     </section>
 
@@ -251,23 +251,33 @@ try {
       <pre id="logView" class="console"></pre>
     </section>
 
+    <!-- Themes -->
+    <section id="view-themes" class="view">
+      <header class="page-head"><div class="titles"><h1 data-i18n="nav.themes"></h1><p class="muted" data-i18n="theme.text"></p></div></header>
+      <div class="settings">
+        <section class="panel">
+          <h2 data-i18n="theme.light"></h2>
+          <div class="light-pick" id="lightPick" role="radiogroup" data-i18n-aria="theme.light"></div>
+        </section>
+        <section class="panel">
+          <h2 data-i18n="theme.label"></h2>
+          <div class="style-pick" id="stylePick" role="radiogroup" data-i18n-aria="theme.label"></div>
+          <label class="field"><div class="field-text"><strong data-i18n="settings.stylePerGame"></strong><span class="muted" data-i18n="settings.stylePerGameHint"></span></div><input type="checkbox" class="switch" id="setStylePerGame"></label>
+          <label class="field"><div class="field-text"><strong data-i18n="settings.effects"></strong><span class="muted" data-i18n="settings.effectsHint"></span></div><input type="checkbox" class="switch" id="setFx"></label>
+        </section>
+      </div>
+    </section>
+
     <!-- Settings -->
     <section id="view-settings" class="view">
       <header class="page-head"><div class="titles"><h1 data-i18n="settings.title"></h1></div></header>
       <div class="settings">
         <section class="panel">
-          <h2 data-i18n="settings.appearance"></h2>
+          <h2 data-i18n="settings.language"></h2>
           <div class="field">
-            <div class="field-text"><strong data-i18n="settings.language"></strong><span class="muted" data-i18n="settings.languageHint"></span></div>
+            <div class="field-text"><span class="muted" data-i18n="settings.languageHint"></span></div>
             <div class="field-ctl"><select id="setLang"></select></div>
           </div>
-          <div class="field field-col">
-            <div class="field-text"><strong data-i18n="settings.style"></strong><span class="muted" data-i18n="settings.styleHint"></span></div>
-            <div class="style-pick" id="stylePick" role="radiogroup" data-i18n-aria="settings.style"></div>
-          </div>
-          <label class="field"><div class="field-text"><strong data-i18n="settings.stylePerGame"></strong><span class="muted" data-i18n="settings.stylePerGameHint"></span></div><input type="checkbox" class="switch" id="setStylePerGame"></label>
-          <label class="field"><div class="field-text"><strong data-i18n="settings.themeAuto"></strong><span class="muted" data-i18n="settings.themeAutoHint"></span></div><input type="checkbox" class="switch" id="setThemeAuto"></label>
-          <label class="field"><div class="field-text"><strong data-i18n="settings.effects"></strong><span class="muted" data-i18n="settings.effectsHint"></span></div><input type="checkbox" class="switch" id="setFx"></label>
         </section>
         <section class="panel">
           <h2 data-i18n="settings.game"></h2>

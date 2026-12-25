@@ -1,0 +1,118 @@
+{
+"format": 1,
+"notes": {
+  "bossrush": {"en": "Fight the bosses one after another", "es": "Lucha contra los jefes uno tras otro", "fr": "Affrontez les boss les uns après les autres", "de": "Kämpfe nacheinander gegen die Bosse", "it": "Affronta i boss uno dopo l’altro", "pt-BR": "Lute contra os chefes um atrás do outro", "ru": "Сражайтесь с боссами подряд", "ja": "ボスと連続で戦えます", "ko": "보스와 연달아 싸웁니다", "zh-CN": "连续挑战各个 Boss"},
+  "bars": {"en": "Health bars for enemies and bosses", "es": "Barras de vida de enemigos y jefes", "fr": "Barres de vie des ennemis et des boss", "de": "Lebensbalken für Gegner und Bosse", "it": "Barre della vita di nemici e boss", "pt-BR": "Barras de vida de inimigos e chefes", "ru": "Полоски здоровья врагов и боссов", "ja": "敵とボスの体力バー", "ko": "적과 보스의 체력 막대", "zh-CN": "显示敌人和 Boss 的血条"},
+  "debug": {"en": "Save states, cheats and a practice menu", "es": "Guardados rápidos, trucos y menú de práctica", "fr": "Sauvegardes rapides, triches et menu d’entraînement", "de": "Schnellspeicher, Cheats und Übungsmenü", "it": "Salvataggi rapidi, trucchi e menu di pratica", "pt-BR": "Saves rápidos, trapaças e menu de treino", "ru": "Быстрые сохранения, читы и меню тренировки", "ja": "クイックセーブ、チート、練習メニュー", "ko": "빠른 저장, 치트, 연습 메뉴", "zh-CN": "快速存档、作弊与练习菜单"},
+  "warp": {"en": "Travel to any bench you have found", "es": "Viaja a cualquier banco que hayas encontrado", "fr": "Voyagez vers tout banc découvert", "de": "Reise zu jeder gefundenen Bank", "it": "Viaggia verso ogni panchina trovata", "pt-BR": "Viaje para qualquer banco encontrado", "ru": "Перемещение к любой найденной скамье", "ja": "見つけたベンチへ移動", "ko": "발견한 벤치로 이동", "zh-CN": "传送到已发现的长椅"},
+  "hard": {"en": "Items, rooms, traps and enemies, chosen in its menu", "es": "Objetos, salas, trampas y enemigos, a elegir en su menú", "fr": "Objets, salles, pièges et ennemis, au choix dans son menu", "de": "Gegenstände, Räume, Fallen und Gegner, im Menü wählbar", "it": "Oggetti, stanze, trappole e nemici, a scelta nel suo menu", "pt-BR": "Itens, salas, armadilhas e inimigos, à escolha no menu", "ru": "Предметы, комнаты, ловушки и враги, на выбор в меню", "ja": "アイテム・部屋・罠・敵（メニューで選択）", "ko": "아이템, 방, 함정, 적(메뉴에서 선택)", "zh-CN": "物品、房间、陷阱与敌人，可在菜单中选择"},
+  "archi": {"en": "Items, alone or with friends. It also needs the Archipelago program", "es": "Objetos, solo o con amigos. Necesita además el programa Archipelago", "fr": "Objets, seul ou entre amis. Nécessite aussi le programme Archipelago", "de": "Gegenstände, allein oder mit Freunden. Braucht zusätzlich das Programm Archipelago", "it": "Oggetti, da solo o con amici. Serve anche il programma Archipelago", "pt-BR": "Itens, sozinho ou com amigos. Também precisa do programa Archipelago", "ru": "Предметы, в одиночку или с друзьями. Нужна ещё программа Archipelago", "ja": "アイテム（一人でも友達とでも）。別途 Archipelago が必要", "ko": "아이템, 혼자 또는 친구와. Archipelago 프로그램도 필요", "zh-CN": "物品，单人或与好友。还需要 Archipelago 程序"},
+  "early": {"en": "Items. An early version: expect faults", "es": "Objetos. Versión temprana: puede tener fallos", "fr": "Objets. Version précoce : des défauts sont possibles", "de": "Gegenstände. Frühe Version: Fehler möglich", "it": "Oggetti. Versione iniziale: possibili difetti", "pt-BR": "Itens. Versão inicial: pode ter falhas", "ru": "Предметы. Ранняя версия: возможны ошибки", "ja": "アイテム。初期版のため不具合の可能性あり", "ko": "아이템. 초기 버전이라 오류가 있을 수 있음", "zh-CN": "物品。早期版本，可能有问题"},
+  "enemies": {"en": "Enemies and bosses", "es": "Enemigos y jefes", "fr": "Ennemis et boss", "de": "Gegner und Bosse", "it": "Nemici e boss", "pt-BR": "Inimigos e chefes", "ru": "Враги и боссы", "ja": "敵とボス", "ko": "적과 보스", "zh-CN": "敌人与 Boss"},
+  "music": {"en": "Music", "es": "Música", "fr": "Musique", "de": "Musik", "it": "Musica", "pt-BR": "Música", "ru": "Музыка", "ja": "音楽", "ko": "음악", "zh-CN": "音乐"},
+  "crest": {"en": "A new crest whose attacks and tools are random", "es": "Un blasón nuevo con ataques y herramientas al azar", "fr": "Un nouvel écu aux attaques et outils aléatoires", "de": "Ein neues Wappen mit zufälligen Angriffen und Werkzeugen", "it": "Un nuovo stemma con attacchi e strumenti casuali", "pt-BR": "Um brasão novo com ataques e ferramentas aleatórios", "ru": "Новый герб со случайными атаками и инструментами", "ja": "攻撃や道具がランダムになる新しい紋章", "ko": "공격과 도구가 무작위인 새 문장", "zh-CN": "攻击与道具随机的新纹章"},
+  "loadout": {"en": "Crest and tools change at every bench", "es": "Tu blasón y herramientas cambian en cada banco", "fr": "Écu et outils changent à chaque banc", "de": "Wappen und Werkzeuge wechseln an jeder Bank", "it": "Stemma e strumenti cambiano a ogni panchina", "pt-BR": "Brasão e ferramentas mudam a cada banco", "ru": "Герб и инструменты меняются у каждой скамьи", "ja": "ベンチごとに紋章と道具が変化", "ko": "벤치마다 문장과 도구가 바뀜", "zh-CN": "每次坐长椅都会更换纹章与道具"},
+  "teleport": {"en": "Takes you to a random room every so often", "es": "Te lleva a una sala al azar cada cierto tiempo", "fr": "Vous emmène dans une salle au hasard de temps en temps", "de": "Bringt dich ab und zu in einen zufälligen Raum", "it": "Ti porta ogni tanto in una stanza a caso", "pt-BR": "Leva você a uma sala aleatória de tempos em tempos", "ru": "Время от времени переносит в случайную комнату", "ja": "ときどきランダムな部屋へ飛ばされます", "ko": "가끔 무작위 방으로 이동시킴", "zh-CN": "每隔一段时间传送到随机房间"},
+  "fsm": {"en": "See and change how the game works inside", "es": "Mira y cambia cómo funciona el juego por dentro", "fr": "Voir et modifier le fonctionnement interne du jeu", "de": "Sieh und ändere, wie das Spiel innen funktioniert", "it": "Guarda e modifica come funziona il gioco all’interno", "pt-BR": "Veja e mude como o jogo funciona por dentro", "ru": "Посмотреть и изменить внутреннее устройство игры", "ja": "ゲーム内部の動作を表示・変更", "ko": "게임 내부 동작을 보고 바꾸기", "zh-CN": "查看并修改游戏内部逻辑"},
+  "config": {"en": "Change the settings of your mods while playing", "es": "Cambia los ajustes de tus mods mientras juegas", "fr": "Modifiez les réglages de vos mods en jouant", "de": "Ändere Mod-Einstellungen beim Spielen", "it": "Cambia le impostazioni dei mod mentre giochi", "pt-BR": "Mude os ajustes dos mods enquanto joga", "ru": "Меняйте настройки модов во время игры", "ja": "プレイ中にModの設定を変更", "ko": "플레이 중 모드 설정 변경", "zh-CN": "游戏中修改模组设置"},
+  "mapwarp": {"en": "Go to any place by clicking on the map", "es": "Ve a cualquier sitio haciendo clic en el mapa", "fr": "Allez n’importe où en cliquant sur la carte", "de": "Per Klick auf die Karte überallhin", "it": "Vai ovunque cliccando sulla mappa", "pt-BR": "Vá a qualquer lugar clicando no mapa", "ru": "Перемещение щелчком по карте", "ja": "地図をクリックして好きな場所へ", "ko": "지도를 클릭해 원하는 곳으로 이동", "zh-CN": "点击地图即可前往任意位置"},
+  "coop": {"en": "The multiplayer itself. Everyone needs the same version", "es": "El multijugador en sí. Todos necesitáis la misma versión", "fr": "Le multijoueur. Tout le monde doit avoir la même version", "de": "Der Mehrspielermodus selbst. Alle brauchen dieselbe Version", "it": "Il multigiocatore. Serve a tutti la stessa versione", "pt-BR": "O multijogador em si. Todos precisam da mesma versão", "ru": "Сам мультиплеер. Всем нужна одинаковая версия", "ja": "マルチプレイ本体。全員同じ版が必要", "ko": "멀티플레이 자체. 모두 같은 버전이 필요", "zh-CN": "多人联机本体。所有人需使用相同版本"},
+  "tools": {"en": "Teleport to your friends, watch them and see their health", "es": "Ve hasta tus amigos, míralos jugar y ve su vida", "fr": "Rejoignez vos amis, observez-les et voyez leur vie", "de": "Zu Freunden reisen, zuschauen und ihre Leben sehen", "it": "Raggiungi gli amici, guardali e vedi la loro vita", "pt-BR": "Vá até seus amigos, assista e veja a vida deles", "ru": "Перемещение к друзьям, наблюдение и их здоровье", "ja": "友達の所へ移動、観戦、体力表示", "ko": "친구에게 이동, 관전, 체력 표시", "zh-CN": "传送到好友、观战并查看其血量"},
+  "sync": {"en": "You all fight the same enemies. Everyone needs it", "es": "Lucháis contra los mismos enemigos. Lo necesitáis todos", "fr": "Vous affrontez les mêmes ennemis. Nécessaire pour tous", "de": "Alle kämpfen gegen dieselben Gegner. Alle brauchen es", "it": "Affrontate gli stessi nemici. Serve a tutti", "pt-BR": "Todos enfrentam os mesmos inimigos. Todos precisam", "ru": "Общие враги для всех. Нужен каждому", "ja": "全員で同じ敵と戦います。全員に必要", "ko": "모두 같은 적과 싸웁니다. 모두 필요", "zh-CN": "共同对抗相同的敌人。所有人都需要"},
+  "items": {"en": "Shares items and progress. Everyone needs it", "es": "Comparte objetos y avances. Lo necesitáis todos", "fr": "Partage objets et progression. Nécessaire pour tous", "de": "Teilt Gegenstände und Fortschritt. Alle brauchen es", "it": "Condivide oggetti e progressi. Serve a tutti", "pt-BR": "Compartilha itens e progresso. Todos precisam", "ru": "Общие предметы и прогресс. Нужен каждому", "ja": "アイテムと進行を共有。全員に必要", "ko": "아이템과 진행 공유. 모두 필요", "zh-CN": "共享物品与进度。所有人都需要"},
+  "voice": {"en": "Talk to each other in the game", "es": "Hablad entre vosotros dentro del juego", "fr": "Parlez-vous en jeu", "de": "Im Spiel miteinander sprechen", "it": "Parlate tra voi nel gioco", "pt-BR": "Conversem dentro do jogo", "ru": "Голосовой чат в игре", "ja": "ゲーム内で会話", "ko": "게임 안에서 음성 대화", "zh-CN": "在游戏中语音聊天"},
+  "cloak": {"en": "A cloak of a different colour for each of you", "es": "Una capa de distinto color para cada uno", "fr": "Une cape d’une couleur différente pour chacun", "de": "Ein andersfarbiger Umhang für jeden", "it": "Un mantello di colore diverso per ciascuno", "pt-BR": "Uma capa de cor diferente para cada um", "ru": "Плащ своего цвета у каждого", "ja": "一人ひとり違う色のマント", "ko": "각자 다른 색의 망토", "zh-CN": "每人不同颜色的斗篷"},
+  "godhome": {"en": "More options for Godhome and its bosses", "es": "Más opciones para el Hogar de los Dioses y sus jefes", "fr": "Plus d’options pour le Panthéon et ses boss", "de": "Mehr Optionen für Götterheim und seine Bosse", "it": "Più opzioni per la Dimora degli Dei e i suoi boss", "pt-BR": "Mais opções para o Lar dos Deuses e seus chefes", "ru": "Больше настроек для Дома богов и боссов", "ja": "神の家とボスの追加オプション", "ko": "신의 집과 보스 추가 옵션", "zh-CN": "神居与 Boss 的更多选项"},
+  "rando4": {"en": "Items and rooms, with many options", "es": "Objetos y salas, con muchas opciones", "fr": "Objets et salles, avec de nombreuses options", "de": "Gegenstände und Räume, mit vielen Optionen", "it": "Oggetti e stanze, con molte opzioni", "pt-BR": "Itens e salas, com muitas opções", "ru": "Предметы и комнаты, много настроек", "ja": "アイテムと部屋（設定多数）", "ko": "아이템과 방, 다양한 옵션", "zh-CN": "物品与房间，选项丰富"},
+  "map": {"en": "Shows on the map what you can already reach", "es": "Enseña en el mapa lo que ya puedes alcanzar", "fr": "Montre sur la carte ce que vous pouvez déjà atteindre", "de": "Zeigt auf der Karte, was du schon erreichen kannst", "it": "Mostra sulla mappa ciò che puoi già raggiungere", "pt-BR": "Mostra no mapa o que você já pode alcançar", "ru": "Показывает на карте, куда уже можно попасть", "ja": "今行ける場所を地図に表示", "ko": "지금 갈 수 있는 곳을 지도에 표시", "zh-CN": "在地图上显示当前可到达之处"},
+  "more": {"en": "More things to randomize", "es": "Más cosas para poner al azar", "fr": "D’autres éléments à rendre aléatoires", "de": "Noch mehr zum Zufälligmachen", "it": "Altre cose da rendere casuali", "pt-BR": "Mais coisas para embaralhar", "ru": "Ещё больше случайностей", "ja": "ランダムにできる項目を追加", "ko": "무작위 항목 추가", "zh-CN": "更多可随机的内容"},
+  "recent": {"en": "Shows what you have just picked up", "es": "Enseña lo que acabas de recoger", "fr": "Montre ce que vous venez de ramasser", "de": "Zeigt, was du gerade aufgehoben hast", "it": "Mostra ciò che hai appena raccolto", "pt-BR": "Mostra o que você acabou de pegar", "ru": "Показывает только что найденное", "ja": "入手したばかりのものを表示", "ko": "방금 얻은 것을 표시", "zh-CN": "显示刚获得的物品"},
+  "pantheons": {"en": "The order of the pantheons", "es": "El orden de los panteones", "fr": "L’ordre des panthéons", "de": "Die Reihenfolge der Pantheons", "it": "L’ordine dei pantheon", "pt-BR": "A ordem dos panteões", "ru": "Порядок пантеонов", "ja": "神殿の順番", "ko": "판테온 순서", "zh-CN": "万神殿的顺序"},
+  "charms": {"en": "What each charm does", "es": "Lo que hace cada amuleto", "fr": "L’effet de chaque charme", "de": "Was jeder Talisman bewirkt", "it": "L’effetto di ogni amuleto", "pt-BR": "O que cada amuleto faz", "ru": "Действие амулетов", "ja": "お守りの効果", "ko": "부적의 효과", "zh-CN": "每个护符的效果"},
+  "terminal": {"en": "Type commands inside the game", "es": "Escribe órdenes dentro del juego", "fr": "Tapez des commandes en jeu", "de": "Befehle im Spiel eingeben", "it": "Scrivi comandi nel gioco", "pt-BR": "Digite comandos no jogo", "ru": "Ввод команд в игре", "ja": "ゲーム内でコマンド入力", "ko": "게임 안에서 명령 입력", "zh-CN": "在游戏中输入命令"},
+  "explorer": {"en": "Look at every object in the game, for authors of mods", "es": "Mira cada objeto del juego, para autores de mods", "fr": "Inspectez chaque objet du jeu, pour les auteurs de mods", "de": "Jedes Objekt im Spiel ansehen, für Mod-Autoren", "it": "Esamina ogni oggetto del gioco, per autori di mod", "pt-BR": "Veja cada objeto do jogo, para autores de mods", "ru": "Просмотр всех объектов игры, для авторов модов", "ja": "ゲーム内の全オブジェクトを確認（Mod作者向け）", "ko": "게임의 모든 오브젝트 보기(모드 제작자용)", "zh-CN": "查看游戏中的所有对象，适合模组作者"},
+  "health": {"en": "Shows the health of the others", "es": "Enseña la vida de los demás", "fr": "Montre la vie des autres", "de": "Zeigt die Leben der anderen", "it": "Mostra la vita degli altri", "pt-BR": "Mostra a vida dos outros", "ru": "Показывает здоровье остальных", "ja": "他の人の体力を表示", "ko": "다른 사람의 체력 표시", "zh-CN": "显示其他人的血量"},
+  "emotes": {"en": "Gestures to play around with", "es": "Gestos para hacer el tonto", "fr": "Des émotes pour s’amuser", "de": "Gesten zum Herumalbern", "it": "Gesti per scherzare", "pt-BR": "Gestos para brincar", "ru": "Жесты и эмоции", "ja": "エモートで遊べます", "ko": "감정 표현", "zh-CN": "表情动作"}
+},
+"collections": [
+  {"id": "bosses", "game": "silksong", 
+    "name": {"en": "Boss practice", "es": "Practicar jefes", "fr": "Entraînement aux boss", "de": "Boss-Training", "it": "Allenamento boss", "pt-BR": "Treino de chefes", "ru": "Тренировка боссов", "ja": "ボス練習", "ko": "보스 연습", "zh-CN": "Boss 练习"},
+    "text": {"en": "Repeat bosses, chain them and see their health.", "es": "Repite jefes, encadénalos y mira su vida.", "fr": "Refaites les boss, enchaînez-les et voyez leur vie.", "de": "Bosse wiederholen, aneinanderreihen und ihre Leben sehen.", "it": "Ripeti i boss, concatenali e guarda la loro vita.", "pt-BR": "Repita chefes, encadeie-os e veja a vida deles.", "ru": "Повторяйте боссов, сражайтесь подряд и видьте их здоровье.", "ja": "ボスに再挑戦、連戦、体力表示。", "ko": "보스를 반복하고 연달아 싸우며 체력을 확인하세요.", "zh-CN": "重复或连续挑战 Boss，并查看血量。"},
+    "mods": [
+      {"name": "mochasippadev-Boss_Rush_for_Silksong_Pantheon_mod", "note": "bossrush", "on": true},
+      {"name": "XiaohaiMod-ShowDamage_HealthBar", "note": "bars", "on": true},
+      {"name": "hk_speedrunning-DebugMod", "note": "debug", "on": true},
+      {"name": "homothety-Benchwarp", "note": "warp", "on": true}
+    ]},
+  {"id": "randomizer", "game": "silksong", "saves": true, 
+    "name": {"en": "Randomizer", "es": "Randomizer", "fr": "Randomizer", "de": "Randomizer", "it": "Randomizer", "pt-BR": "Randomizer", "ru": "Рандомайзер", "ja": "ランダマイザー", "ko": "랜더마이저", "zh-CN": "随机化"},
+    "text": {"en": "Items, rooms, enemies and more, at random.", "es": "Objetos, salas, enemigos y más, al azar.", "fr": "Objets, salles, ennemis et plus, au hasard.", "de": "Gegenstände, Räume, Gegner und mehr, zufällig.", "it": "Oggetti, stanze, nemici e altro, a caso.", "pt-BR": "Itens, salas, inimigos e mais, ao acaso.", "ru": "Предметы, комнаты, враги и не только — случайно.", "ja": "アイテム、部屋、敵などがランダムに。", "ko": "아이템, 방, 적 등을 무작위로.", "zh-CN": "物品、房间、敌人等全部随机。"},
+    "mods": [
+      {"name": "elesanren-Hard_Item_Randomizer", "note": "hard", "on": true, "pick": "items"},
+      {"name": "BatAtVideoGames-SilksongArchipelagoRandomizer", "note": "archi", "pick": "items"},
+      {"name": "Lucaspl-SilksongRandomizer", "note": "early", "pick": "items"},
+      {"name": "cometcake575-SimpleEnemyRando", "note": "enemies", "on": true},
+      {"name": "flibber-MusicRando", "note": "music", "on": true},
+      {"name": "LIFELAN-RandomCrestMod", "note": "crest"},
+      {"name": "fabbeyond-RandomTeleport", "note": "teleport"}
+    ]},
+  {"id": "debug", "game": "silksong", "saves": true, 
+    "name": {"en": "Debug", "es": "Debug", "fr": "Debug", "de": "Debug", "it": "Debug", "pt-BR": "Debug", "ru": "Отладка", "ja": "デバッグ", "ko": "디버그", "zh-CN": "调试"},
+    "text": {"en": "Cheats, save states and the game from the inside.", "es": "Trucos, guardados rápidos y el juego por dentro.", "fr": "Triches, sauvegardes rapides et les coulisses du jeu.", "de": "Cheats, Schnellspeicher und das Spiel von innen.", "it": "Trucchi, salvataggi rapidi e il gioco dall’interno.", "pt-BR": "Trapaças, saves rápidos e o jogo por dentro.", "ru": "Читы, быстрые сохранения и игра изнутри.", "ja": "チート、クイックセーブ、ゲームの内側。", "ko": "치트, 빠른 저장, 게임 내부 살펴보기.", "zh-CN": "作弊、快速存档与游戏内部。"},
+    "mods": [
+      {"name": "hk_speedrunning-DebugMod", "note": "debug", "on": true},
+      {"name": "ConstructiveCynicism-FsmMaster", "note": "fsm", "on": true},
+      {"name": "jakobhellermann-BepInExConfigurationManager", "note": "config", "on": true},
+      {"name": "jakobhellermann-MapWarp", "note": "mapwarp", "on": true}
+    ]},
+  {"id": "multiplayer", "game": "silksong", 
+    "name": {"en": "Multiplayer", "es": "Multijugador", "fr": "Multijoueur", "de": "Mehrspieler", "it": "Multigiocatore", "pt-BR": "Multijogador", "ru": "Мультиплеер", "ja": "マルチプレイ", "ko": "멀티플레이", "zh-CN": "多人联机"},
+    "text": {"en": "Play with friends in the same world.", "es": "Juega con amigos en el mismo mundo.", "fr": "Jouez entre amis dans le même monde.", "de": "Spiele mit Freunden in derselben Welt.", "it": "Gioca con gli amici nello stesso mondo.", "pt-BR": "Jogue com amigos no mesmo mundo.", "ru": "Играйте с друзьями в одном мире.", "ja": "友達と同じ世界で遊べます。", "ko": "친구와 같은 세계에서 플레이하세요.", "zh-CN": "与好友在同一世界中游玩。"},
+    "mods": [
+      {"name": "SSMP-SSMP", "note": "coop", "on": true},
+      {"name": "LeanZo-Enemy_Sync_Revamped", "note": "sync", "on": true},
+      {"name": "BobbyTheCatfish-SSMPVoiceChat", "note": "voice"},
+      {"name": "Michael4d45-HornetCloakColor", "note": "cloak", "on": true}
+    ]},
+  {"id": "bosses", "game": "hollowknight", 
+    "name": {"en": "Boss practice", "es": "Practicar jefes", "fr": "Entraînement aux boss", "de": "Boss-Training", "it": "Allenamento boss", "pt-BR": "Treino de chefes", "ru": "Тренировка боссов", "ja": "ボス練習", "ko": "보스 연습", "zh-CN": "Boss 练习"},
+    "text": {"en": "Repeat bosses, chain them and see their health.", "es": "Repite jefes, encadénalos y mira su vida.", "fr": "Refaites les boss, enchaînez-les et voyez leur vie.", "de": "Bosse wiederholen, aneinanderreihen und ihre Leben sehen.", "it": "Ripeti i boss, concatenali e guarda la loro vita.", "pt-BR": "Repita chefes, encadeie-os e veja a vida deles.", "ru": "Повторяйте боссов, сражайтесь подряд и видьте их здоровье.", "ja": "ボスに再挑戦、連戦、体力表示。", "ko": "보스를 반복하고 연달아 싸우며 체력을 확인하세요.", "zh-CN": "重复或连续挑战 Boss，并查看血量。"},
+    "mods": [
+      {"name": "HK-GodSeekerPlus", "note": "godhome", "on": true},
+      {"name": "HK-Enemy_HP_Bar", "note": "bars", "on": true},
+      {"name": "HK-DebugMod", "note": "debug", "on": true},
+      {"name": "HK-Benchwarp", "note": "warp", "on": true}
+    ]},
+  {"id": "randomizer", "game": "hollowknight", "saves": true, 
+    "name": {"en": "Randomizer", "es": "Randomizer", "fr": "Randomizer", "de": "Randomizer", "it": "Randomizer", "pt-BR": "Randomizer", "ru": "Рандомайзер", "ja": "ランダマイザー", "ko": "랜더마이저", "zh-CN": "随机化"},
+    "text": {"en": "Items, rooms, enemies and more, at random.", "es": "Objetos, salas, enemigos y más, al azar.", "fr": "Objets, salles, ennemis et plus, au hasard.", "de": "Gegenstände, Räume, Gegner und mehr, zufällig.", "it": "Oggetti, stanze, nemici e altro, a caso.", "pt-BR": "Itens, salas, inimigos e mais, ao acaso.", "ru": "Предметы, комнаты, враги и не только — случайно.", "ja": "アイテム、部屋、敵などがランダムに。", "ko": "아이템, 방, 적 등을 무작위로.", "zh-CN": "物品、房间、敌人等全部随机。"},
+    "mods": [
+      {"name": "HK-Randomizer_4", "note": "rando4", "on": true},
+      {"name": "HK-RandoMapMod", "note": "map", "on": true},
+      {"name": "HK-RecentItemsDisplay", "note": "recent", "on": true},
+      {"name": "HK-RandoPlus", "note": "more"},
+      {"name": "HK-Enemy_Randomizer", "note": "enemies"},
+      {"name": "HK-Random_Pantheons", "note": "pantheons"},
+      {"name": "HK-ShuffledCharmEffects", "note": "charms"}
+    ]},
+  {"id": "debug", "game": "hollowknight", "saves": true, 
+    "name": {"en": "Debug", "es": "Debug", "fr": "Debug", "de": "Debug", "it": "Debug", "pt-BR": "Debug", "ru": "Отладка", "ja": "デバッグ", "ko": "디버그", "zh-CN": "调试"},
+    "text": {"en": "Cheats, save states and the game from the inside.", "es": "Trucos, guardados rápidos y el juego por dentro.", "fr": "Triches, sauvegardes rapides et les coulisses du jeu.", "de": "Cheats, Schnellspeicher und das Spiel von innen.", "it": "Trucchi, salvataggi rapidi e il gioco dall’interno.", "pt-BR": "Trapaças, saves rápidos e o jogo por dentro.", "ru": "Читы, быстрые сохранения и игра изнутри.", "ja": "チート、クイックセーブ、ゲームの内側。", "ko": "치트, 빠른 저장, 게임 내부 살펴보기.", "zh-CN": "作弊、快速存档与游戏内部。"},
+    "mods": [
+      {"name": "HK-DebugMod", "note": "debug", "on": true},
+      {"name": "HK-Benchwarp", "note": "warp", "on": true},
+      {"name": "HK-ModTerminal", "note": "terminal", "on": true},
+      {"name": "HK-Unity_Explorer", "note": "explorer"}
+    ]},
+  {"id": "multiplayer", "game": "hollowknight", 
+    "name": {"en": "Multiplayer", "es": "Multijugador", "fr": "Multijoueur", "de": "Mehrspieler", "it": "Multigiocatore", "pt-BR": "Multijogador", "ru": "Мультиплеер", "ja": "マルチプレイ", "ko": "멀티플레이", "zh-CN": "多人联机"},
+    "text": {"en": "Play with friends in the same world.", "es": "Juega con amigos en el mismo mundo.", "fr": "Jouez entre amis dans le même monde.", "de": "Spiele mit Freunden in derselben Welt.", "it": "Gioca con gli amici nello stesso mondo.", "pt-BR": "Jogue com amigos no mesmo mundo.", "ru": "Играйте с друзьями в одном мире.", "ja": "友達と同じ世界で遊べます。", "ko": "친구와 같은 세계에서 플레이하세요.", "zh-CN": "与好友在同一世界中游玩。"},
+    "mods": [
+      {"name": "HK-HKMP", "note": "coop", "on": true},
+      {"name": "HK-HKMP_HealthDisplay", "note": "health", "on": true},
+      {"name": "HK-HKMP.ItemSync", "note": "items", "on": true},
+      {"name": "HK-HKMP.VoiceChat", "note": "voice"},
+      {"name": "HK-EmoteWheel", "note": "emotes"}
+    ]}
+]
+}

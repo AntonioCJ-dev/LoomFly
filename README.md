@@ -18,9 +18,9 @@
   <a href="README.es.md">Español</a>
 </p>
 
-| Silk (light) | Void (dark) |
+| Light | Dark |
 |---|---|
-| ![Loomfly in the Silk theme](docs/browse-light.webp) | ![Loomfly in the Void theme](docs/browse-dark.webp) |
+| ![Loomfly in light](docs/browse-light.webp) | ![Loomfly in dark](docs/browse-dark.webp) |
 
 ## Features
 
@@ -32,12 +32,15 @@
 - **See what an update changes** before installing it, and what is new in the catalog since your last visit.
 - **Install from a file**: drop a `.zip` or `.dll` (for example from Nexus Mods) anywhere on the window.
 - **Profiles** to switch between mod sets. Share them as a code (for Silksong it also works in **r2modman** and **Gale**), or export/import `.r2z` files.
-- **Profiles with their own saves and mod settings**, if you want: try a boss-rush setup without touching your main game.
+- **Profiles with their own saves and mod settings**, if you want: try a boss-rush setup without touching your main game. Your usual saves [are never moved](#how-a-profile-keeps-its-own-saves), so Steam Cloud only sees those.
 - **A check before you play**: Loomfly tells you if a mod is missing something it needs, and fixes it, if it was made for another version of the game, or if the game has been updated since.
 - **What has changed**: a list of everything you installed, updated, removed or switched, to put your mods back as they were at any point.
 - **Vanilla mode**: launch the original game without uninstalling anything.
 - **Mod settings editor** for `.cfg` and `.json` settings, with switches, dropdowns and sliders (or plain text). A backup is written before saving.
 - **Logs**: live loader and Unity logs with warning/error filters.
+- **Collections to start from**: boss practice, randomizer, debug and multiplayer, for both games. Choose the mods you want from each and Loomfly makes a profile with them.
+- **The same mods as a friend**: paste their code, see what is different, and match it or make a separate profile.
+- **Mods waiting for an update**: when a mod that may fail gets a new version, Loomfly looks inside and tells you whether it is made for your game.
 - **Is this mod older than the game?** Loomfly finds out when your version of the game was made, and an icon on every mod tells whether it is from after that, from after *Sea of Sorrow*, or older and may not work as expected.
 - **Which mod is failing?** Loomfly reads the logs of your last game, names the mod behind each error and lets you disable it. If the logs don't say, it finds the mod by turning half of them off at a time.
 - **Save backups** before every game with mods, with a list to go back to any of them.
@@ -47,14 +50,14 @@
 - **Mod keys** in one place: see which key each mod uses, which ones clash, and change them.
 - **Shortcuts, launch options and play time** for each profile, plus favourite mods. Duplicate a profile to try things on the copy.
 - **Updates itself when you say so**: Loomfly tells you about a new version and, with one button, checks it, installs it and restarts. If it doesn't start, the previous one comes back. On macOS the button opens the download page.
-- **Two themes, nine styles**: *Silk* (light) and *Void* (dark), each drawn in one of nine styles — *Needle* (default), *Abyss*, *Seafarer*, *Eclipse*, *Nightmare*, *Cocoon*, *Rosary*, *Steel Soul* and *Flower* — with their own decoration, controls and scrollbars, and an animated transition. Ambient effects can be turned off for slower PCs.
+- **Nine themes, light and dark**: *Needle* (default), *Abyss*, *Seafarer*, *Eclipse*, *Nightmare*, *Cocoon*, *Rosary*, *Steel Soul* and *Flower*, each with its own decoration, controls and scrollbars, and an animated transition. Ambient effects can be turned off for slower PCs.
 - **10 languages**: English, Spanish, French, German, Italian, Brazilian Portuguese, Russian, Japanese, Korean and Simplified Chinese — the languages Silksong itself ships in.
 - **Windows, macOS and Linux**, with the Steam, GOG and Xbox versions of the games, plus Proton, Heroic and Lutris on Linux.
 - **Any screen**: from 640×400 windows to 4K and 21:9 / 32:9 ultrawide monitors. Window size and position are remembered.
 
 ## Screenshots
 
-| Silk (light) | Void (dark) |
+| Light | Dark |
 |---|---|
 | **Browse Hollow Knight mods** | |
 | ![Browse Hollow Knight mods, light](docs/hollowknight-light.webp) | ![Browse Hollow Knight mods, dark](docs/hollowknight-dark.webp) |
@@ -69,9 +72,9 @@
 
 ### The nine styles
 
-Every style has its own light and dark version. Change it in **Settings → Appearance**.
+Every style has its own light and dark version. Change it in **Themes**, or press the sun or moon next to the logo to go from light to dark.
 
-| Silk (light) | Void (dark) |
+| Light | Dark |
 |---|---|
 | **Needle (default)** | |
 | ![Needle (default), light](docs/style-needle-light.webp) | ![Needle (default), dark](docs/style-needle-dark.webp) |
@@ -126,6 +129,15 @@ Download `Loomfly-macos-arm64.zip` (Apple Silicon) or `Loomfly-macos-amd64.zip` 
 
 Settings, profiles and the download cache are in `%APPDATA%\Loomfly` on Windows, `~/Library/Application Support/Loomfly` on macOS and `~/.config/Loomfly` on Linux.
 
+### How a profile keeps its own saves
+
+With the Steam version, your usual saves stay where they are. Loomfly starts the game with another place to look for them:
+
+- **Windows:** the game gets a stand-in for your user folder in `%APPDATA%\Loomfly\spaces`, made of links to the real one, where only the game's own folder is different. For that, while the game is open Loomfly adds one value to `HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders`: the place of `LocalLow`, which is the one Windows already uses. The links and the value are removed when the game closes.
+- **Linux:** the same, with a stand-in for `~/.config`, or a copy of the game's Proton folder.
+
+With other copies of the game on Windows, which have no cloud, the profile's saves are put in place before the game starts and yours come back when it closes, always with a backup. Loomfly keeps a backup of each profile's saves too.
+
 To return a game to a clean install, use **Settings → Danger zone → Remove all modding**. Save files and profiles are not touched.
 
 ## Building from source
@@ -162,9 +174,12 @@ node scripts/check-i18n.js
 | Thunderstore API and catalog cache (Silksong) | `thunderstore.go` |
 | ModLinks catalog and the Modding API (Hollow Knight) | `modlinks.go`, `hk_manager.go` |
 | Game builds (Windows, Mac bundle, Linux, Proton/Wine) and native launching | `gamebuild.go`, `unixgame.go` |
-| Starting the game from Steam on Linux, and saves kept apart | `steamwrap.go`, `apart.go` |
+| Starting the game from Steam on Linux | `steamwrap.go` |
+| Profiles with their own saves | `ownplay.go`, `apart.go`, `apart_windows.go`, `spaces.go` |
+| Collections (the list is in `collections.json`) | `collections.go` |
+| Comparing with a friend's mods | `match.go` |
 | Dates of the game and of the mods | `gamedate.go` |
-| Mods made for another version of the game (reads .NET assemblies) | `modcheck.go`, `dotnet.go` |
+| Mods made for another version of the game (reads .NET assemblies) | `modcheck.go`, `dotnet.go`, `waiting.go` |
 | What has changed, and going back | `history.go` |
 | Profile codes and `.r2z` files (r2modman/Gale compatible) | `share.go` |
 | Local HTTP API used by the interface (bound to 127.0.0.1, token-protected) | `server.go` |
@@ -196,6 +211,8 @@ Interface texts live in `web/locales/<language>.js`; backend messages (errors an
 - Run `node scripts/check-i18n.js` and `go test ./...`: they report missing keys, mismatched placeholders and missing plural forms.
 
 ## Contributing
+
+The collections are in [`collections.json`](collections.json): Loomfly reads them from this repository, so a change there reaches everyone without a new version.
 
 Issues and pull requests are welcome. Please run the checks above before opening a pull request, and keep the interface text in every language up to date (the CI fails otherwise).
 

@@ -133,3 +133,44 @@ func TestOnlyWhatWasReadCountsAsChecked(t *testing.T) {
 		t.Errorf("without the game's code: %v", got)
 	}
 }
+
+// Some build tools leave behind the name of a type that nothing uses (Osmi for Hollow Knight, which many mods
+// need, is like that): the game never looks for it.
+func TestNamesThatNothingUsesDontCount(t *testing.T) {
+	g := readGameTypes(filepath.Join("testdata", "modcheck", "Managed"), "")
+	b, _ := os.ReadFile(filepath.Join("testdata", "modcheck", "for-this-game.dll"))
+	c, err := openCLR(b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	left, object, scope := 0, 0, 0
+	for i := 1; i <= c.rows[tTypeRef]; i++ {
+		switch a, n := c.typeRef(i); {
+		case strings.HasSuffix(n, "RuntimeCompatibilityAttribute"):
+			left = i
+		case n == "System.Object":
+			object = i
+		case a == "Assembly-CSharp":
+			scope = c.row(tTypeRef, i)[0]
+		}
+	}
+	if left == 0 || object == 0 || scope == 0 {
+		t.Fatal(left, object, scope)
+	}
+	put16 := func(table, row, v int) { // the first column
+		at := c.at[table] + (row-1)*c.size[table]
+		b[at], b[at+1] = byte(v), byte(v>>8)
+	}
+	put16(tTypeRef, left, scope) // now it says that it is in the game
+	if m := g.missing(c); len(m) != 1 || !strings.HasSuffix(m[0], "RuntimeCompatibilityAttribute") {
+		t.Fatalf("%v", m)
+	}
+	for i := 1; i <= c.rows[tMemberRef]; i++ {
+		if k, x := coded("MRP", c.row(tMemberRef, i)[0]); k == tTypeRef && x == left {
+			put16(tMemberRef, i, object<<3|1)
+		}
+	}
+	if m := g.missing(c); len(m) != 0 {
+		t.Errorf("%v", m)
+	}
+}

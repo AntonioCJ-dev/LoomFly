@@ -9,12 +9,14 @@ import (
 	"strings"
 )
 
-// Linux: a game that keeps its saves somewhere else.
+// A game that keeps its saves somewhere else.
 //
 // Steam sends to the cloud whatever is in the game's folder the moment the game ends, and its Stop button ends
-// everything at once, Loomfly included. So when Steam opens the game, the usual saves are never moved: the game is
-// told that the user's folders are elsewhere, and there it finds the same things as always except for its own
-// folder, which is the profile's. Whatever happens, Steam only ever sees the usual saves.
+// everything at once, Loomfly included. So when Steam is around, the usual saves are never moved: the game is told
+// that the user's folders are elsewhere, and there it finds the same things as always except for its own folder,
+// which is the profile's. Whatever happens, Steam only ever sees the usual saves.
+
+const argLocalLow = "--local-low" // a Loomfly that says where that folder is for it
 
 // playApart prepares those folders. The game needs env, and done has to be called when it has closed.
 func (m *Manager) playApart(id string) (env []string, done func(), err error) {
@@ -23,19 +25,31 @@ func (m *Manager) playApart(id string) (env []string, done func(), err error) {
 	if usual == "" || !dirExists(store) {
 		return nil, nil, &os.PathError{Op: "open", Path: store, Err: os.ErrNotExist}
 	}
-	if runtime.GOOS != "linux" {
-		return nil, nil, os.ErrInvalid
-	}
-	if runsThroughWine(m.activeGameID(), m.settings.GamePath) {
+	root := filepath.Join(m.spacesDir(), id, "home")
+	switch {
+	case runtime.GOOS == "windows":
+		env, err = apartHome(root, usual, store)
+	case runtime.GOOS != "linux":
+		err = os.ErrInvalid
+	case runsThroughWine(m.activeGameID(), m.settings.GamePath):
 		env, err = m.apartPrefix(store)
-	} else {
-		env, err = m.apartConfig(filepath.Join(m.spacesDir(), id, "home"), usual, store)
+	default: // the native build, with a stand-in for ~/.config
+		env, err = []string{"XDG_CONFIG_HOME=" + root}, apartTree(root, apartTop(usual), usual, store)
 	}
 	if err != nil {
 		return nil, nil, err
 	}
 	m.shareRest(usual, store)
-	return env, func() {
+	_ = os.WriteFile(m.apartFile(), []byte(id), 0o644)
+	return env, func() { m.apartDone(id) }, nil
+}
+
+// apartFile tells whose game was played like this, until what comes after it is done.
+func (m *Manager) apartFile() string { return filepath.Join(m.spacesDir(), "apart") }
+
+func (m *Manager) apartDone(id string) {
+	store, usual := m.spaceStore(id, spaceSaves), m.savesDir()
+	if usual != "" && dirExists(store) {
 		m.shareRest(store, usual)
 		for _, f := range []string{"Player.log", "ModLog.txt"} { // for the page of logs
 			if b, err := os.ReadFile(filepath.Join(store, f)); err == nil && len(b) <= 4<<20 {
@@ -45,7 +59,25 @@ func (m *Manager) playApart(id string) (env []string, done func(), err error) {
 		for _, f := range restFiles(store) { // next time, the usual ones again
 			_ = os.Remove(filepath.Join(store, filepath.FromSlash(f)))
 		}
-	}, nil
+	}
+	if usual != "" {
+		dropTree(filepath.Join(m.spacesDir(), id, "home"), apartTop(usual), usual)
+	}
+	_ = os.Remove(m.apartFile())
+	apartOver(filepath.Dir(m.spacesDir()))
+}
+
+// finishApart does it for a game whose helper was ended with it.
+func (m *Manager) finishApart() {
+	b, err := os.ReadFile(m.apartFile())
+	if err != nil || m.isRunning() {
+		return
+	}
+	if m.profileByID(string(b)) < 0 { // deleted meanwhile
+		_ = os.Remove(m.apartFile())
+		return
+	}
+	m.apartDone(string(b))
 }
 
 // restFiles are the files that the game keeps next to the saves: its options, and Hollow Knight's mod settings.
@@ -80,22 +112,56 @@ func (m *Manager) shareRest(from, to string) {
 	}
 }
 
-// apartConfig makes a stand-in for ~/.config, for the native build.
-func (m *Manager) apartConfig(root, usual, store string) ([]string, error) {
-	company := filepath.Dir(usual)
-	unity := filepath.Dir(company)
+// apartTree makes root a stand-in for the folder top, where everything leads to the same place but usual.
+func apartTree(root, top, usual, store string) error {
 	at := root
-	for _, d := range []string{filepath.Dir(unity), unity, company} {
-		if err := mirror(d, at, filepath.Base(nextIn(d, usual))); err != nil {
-			return nil, err
+	for d := top; d != usual; {
+		next := nextIn(d, usual)
+		if err := mirror(d, at, filepath.Base(next)); err != nil {
+			return err
 		}
-		at = filepath.Join(at, filepath.Base(nextIn(d, usual)))
+		d, at = next, filepath.Join(at, filepath.Base(next))
 	}
-	if err := relink(store, at); err != nil {
-		return nil, err
-	}
-	return []string{"XDG_CONFIG_HOME=" + root}, nil
+	return relink(store, at)
 }
+
+// dropTree takes away the links in a stand-in and its own folders, never what the links lead to: it only looks in
+// the few folders that apartTree has made.
+func dropTree(root, top, usual string) {
+	made := []string{}
+	for d, at := top, root; d != usual; {
+		made = append(made, at)
+		next := nextIn(d, usual)
+		d, at = next, filepath.Join(at, filepath.Base(next))
+	}
+	for i := len(made) - 1; i >= 0; i-- {
+		if info, err := os.Lstat(made[i]); err != nil || isLink(info.Mode()) {
+			continue
+		}
+		entries, _ := os.ReadDir(made[i])
+		for _, e := range entries {
+			if isLink(e.Type()) {
+				_ = os.Remove(filepath.Join(made[i], e.Name()))
+			}
+		}
+		_ = os.Remove(made[i]) // not if something else is in it
+	}
+}
+
+// apartTop is the folder that the stand-in takes the place of.
+func apartTop(usual string) string {
+	up := 3 // ~/.config/unity3d/Team Cherry/…
+	if runtime.GOOS == "windows" {
+		up = 4 // …/AppData/LocalLow/Team Cherry/…
+	}
+	for ; up > 0; up-- {
+		usual = filepath.Dir(usual)
+	}
+	return usual
+}
+
+// isLink: Windows' junctions are "irregular" for Go.
+func isLink(t fs.FileMode) bool { return t&(fs.ModeSymlink|fs.ModeIrregular) != 0 }
 
 // nextIn is the folder inside dir on the way to p.
 func nextIn(dir, p string) string {
@@ -111,14 +177,14 @@ func mirror(src, dir, except string) error {
 	}
 	have, _ := os.ReadDir(dir)
 	for _, e := range have {
-		if e.Type()&fs.ModeSymlink != 0 {
+		if isLink(e.Type()) {
 			_ = os.Remove(filepath.Join(dir, e.Name()))
 		}
 	}
 	entries, _ := os.ReadDir(src)
 	for _, e := range entries {
-		if e.Name() != except {
-			_ = os.Symlink(filepath.Join(src, e.Name()), filepath.Join(dir, e.Name())) // not if it left one of its own
+		if !strings.EqualFold(e.Name(), except) {
+			_ = makeLink(filepath.Join(src, e.Name()), filepath.Join(dir, e.Name())) // not if it left one of its own
 		}
 	}
 	return nil
@@ -126,7 +192,7 @@ func mirror(src, dir, except string) error {
 
 func relink(target, p string) error {
 	if info, err := os.Lstat(p); err == nil {
-		if info.Mode()&fs.ModeSymlink == 0 {
+		if !isLink(info.Mode()) {
 			return &os.PathError{Op: "symlink", Path: p, Err: os.ErrExist}
 		}
 		if err := os.Remove(p); err != nil {
@@ -136,7 +202,7 @@ func relink(target, p string) error {
 	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
 		return err
 	}
-	return os.Symlink(target, p)
+	return makeLink(target, p)
 }
 
 // apartPrefix makes a copy of the game's Proton folder, once, for the Windows build.

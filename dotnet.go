@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"encoding/binary"
 	"errors"
 	"fmt"
@@ -292,6 +293,41 @@ func (c *clr) typeRef(i int) (asm, name string) {
 		return c.str(c.row(tAssemblyRef, o)[6]), n
 	}
 	return c.name, n
+}
+
+// uses says whether anything in the assembly needs a TypeRef: members, code, signatures or other types. When in
+// doubt it does (the code and the signatures are only searched for its number).
+func (c *clr) uses(i int) bool {
+	for j := 1; j <= c.rows[tMemberRef]; j++ {
+		if t, x := coded("MRP", c.row(tMemberRef, j)[0]); t == tTypeRef && x == i {
+			return true
+		}
+	}
+	for j := 1; j <= c.rows[tTypeRef]; j++ {
+		if t, x := coded("RS", c.row(tTypeRef, j)[0]); t == tTypeRef && x == i {
+			return true
+		}
+	}
+	for _, in := range []struct{ table, col int }{{tTypeDef, 3}, {tInterface, 1}, {tGenericConstraint, 1}, {tEvent, 2}} {
+		for j := 1; j <= c.rows[in.table]; j++ {
+			if t, x := coded("TDR", c.row(in.table, j)[in.col]); t == tTypeRef && x == i {
+				return true
+			}
+		}
+	}
+	if bytes.Contains(c.b, []byte{byte(i), byte(i >> 8), byte(i >> 16), tTypeRef}) {
+		return true
+	}
+	n, short := i<<2|1, []byte{}
+	switch {
+	case n < 0x80:
+		short = []byte{byte(n)}
+	case n < 0x4000:
+		short = []byte{byte(n>>8) | 0x80, byte(n)}
+	default:
+		short = []byte{byte(n>>24) | 0xC0, byte(n >> 16), byte(n >> 8), byte(n)}
+	}
+	return bytes.Contains(c.blob, append([]byte{0x11}, short...)) || bytes.Contains(c.blob, append([]byte{0x12}, short...))
 }
 
 // typeOf is for a TypeDefOrRef: for a generic instance, its generic type.

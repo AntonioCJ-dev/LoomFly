@@ -10,7 +10,7 @@ import (
 )
 
 // checkVersion changes with the way mods are looked at, so that what was found before is looked at again.
-const checkVersion = "2"
+const checkVersion = "3"
 
 // Does a mod ask the game for something that the installed version doesn't have? A mod made for another version of
 // the game usually does: it calls a method that has been renamed, or changes one that is gone.
@@ -115,7 +115,7 @@ func (g *gameTypes) missing(c *clr) (out []string) {
 	}
 	show := func(n string) string { return strings.ReplaceAll(n, "/", ".") }
 	for i := 1; i <= c.rows[tTypeRef]; i++ {
-		if a, n := c.typeRef(i); g.asms[a] && g.types[n] == nil {
+		if a, n := c.typeRef(i); g.asms[a] && g.types[n] == nil && c.uses(i) {
 			say(show(n))
 		}
 	}
@@ -337,31 +337,50 @@ func (m *Manager) brokenMods() map[string][]string {
 	return broken
 }
 
-func (m *Manager) lookAtMods() (out map[string][]string, fine []string) {
-	out, fine = map[string][]string{}, []string{}
+// gameCode is where the game's code is, the file with what mods see of it, and a mark that changes with them.
+// managed is empty if there is nothing to compare with.
+func (m *Manager) gameCode() (managed, main, sig string) {
 	id, g := m.activeGameID(), m.settings.GamePath
-	managed := managedDir(id, g)
+	managed = managedDir(id, g)
 	if managed == "" || m.state.Loader == nil && !m.isHK() && !dirExists(filepath.Join(g, "BepInEx")) {
-		return out, fine
+		return "", "", ""
 	}
-	main := filepath.Join(managed, "Assembly-CSharp.dll")
+	main = filepath.Join(managed, "Assembly-CSharp.dll")
 	if m.isHK() && fileExists(m.hkModdedBackupPath()) {
 		main = m.hkModdedBackupPath() // the one that mods see
 	}
+	sig = checkVersion + "|" + fileSig(main)
+	for _, f := range []string{"PlayMaker.dll", "MMHOOK_Assembly-CSharp.dll"} {
+		sig += "|" + fileSig(filepath.Join(managed, f))
+	}
+	return managed, main, sig
+}
+
+// knownTypes is nil without the game's code, or without the Modding API in it: everything would seem to be missing.
+func (m *Manager) knownTypes(managed, main string) *gameTypes {
+	g := readGameTypes(managed, main)
+	if !g.asms["Assembly-CSharp"] || m.isHK() && g.types["Modding.ModHooks"] == nil {
+		return nil
+	}
+	return g
+}
+
+func (m *Manager) lookAtMods() (out map[string][]string, fine []string) {
+	out, fine = map[string][]string{}, []string{}
+	managed, main, game := m.gameCode()
+	if managed == "" {
+		return out, fine
+	}
 	m.checkMu.Lock()
 	defer m.checkMu.Unlock()
-	file := filepath.Join(m.dataDir, "modcheck", id+".json")
+	file := filepath.Join(m.dataDir, "modcheck", m.activeGameID()+".json")
 	c := checkCache{}
 	readJSON(file, &c)
-	game := checkVersion + "|" + fileSig(main)
-	for _, f := range []string{"PlayMaker.dll", "MMHOOK_Assembly-CSharp.dll"} {
-		game += "|" + fileSig(filepath.Join(managed, f))
-	}
 	if c.Game != game || c.Mods == nil {
 		c = checkCache{Game: game, Mods: map[string]checkedMod{}}
 	}
 	var types *gameTypes
-	known, changed := true, false
+	changed := false
 	next := map[string]checkedMod{}
 	for k, r := range m.state.Mods {
 		dlls, sig := []string{}, ""
@@ -375,12 +394,9 @@ func (m *Manager) lookAtMods() (out map[string][]string, fine []string) {
 		done, ok := c.Mods[k]
 		if !ok || done.Sig != sig {
 			if types == nil {
-				types = readGameTypes(managed, main)
-				// without the game's code, or without the Modding API in it, everything would seem to be missing
-				known = types.asms["Assembly-CSharp"] && (!m.isHK() || types.types["Modding.ModHooks"] != nil)
-			}
-			if !known {
-				return map[string][]string{}, []string{}
+				if types = m.knownTypes(managed, main); types == nil {
+					return map[string][]string{}, []string{}
+				}
 			}
 			files := [][]byte{}
 			for _, p := range dlls {
