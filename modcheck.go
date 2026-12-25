@@ -10,7 +10,7 @@ import (
 )
 
 // checkVersion changes with the way mods are looked at, so that what was found before is looked at again.
-const checkVersion = "1"
+const checkVersion = "2"
 
 // Does a mod ask the game for something that the installed version doesn't have? A mod made for another version of
 // the game usually does: it calls a method that has been renamed, or changes one that is gone.
@@ -277,8 +277,8 @@ func (g *gameTypes) tryAdd(c *clr) {
 	g.asms[c.name] = true
 }
 
-// check looks at the assemblies of a mod.
-func (g *gameTypes) check(files [][]byte) []string {
+// check looks at the assemblies of a mod. read is false if none could be read.
+func (g *gameTypes) check(files [][]byte) (missing []string, read bool) {
 	all := map[string]bool{}
 	for _, b := range files {
 		func() {
@@ -287,10 +287,11 @@ func (g *gameTypes) check(files [][]byte) []string {
 				for _, s := range g.missing(c) {
 					all[s] = true
 				}
+				read = true
 			}
 		}()
 	}
-	return sortedKeys(all)
+	return sortedKeys(all), read
 }
 
 // ---------------------------------------------------------------- the installed mods
@@ -302,6 +303,7 @@ type checkCache struct {
 
 type checkedMod struct {
 	Sig     string   `json:"sig"`
+	Read    bool     `json:"read,omitempty"`
 	Missing []string `json:"missing,omitempty"`
 }
 
@@ -321,12 +323,26 @@ func (m *Manager) BrokenMods() map[string][]string {
 	return m.brokenMods()
 }
 
+// CheckedMods are those that could be read, and use nothing that the game lacks.
+func (m *Manager) CheckedMods() []string {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	_, fine := m.lookAtMods()
+	sort.Strings(fine)
+	return fine
+}
+
 func (m *Manager) brokenMods() map[string][]string {
-	out := map[string][]string{}
+	broken, _ := m.lookAtMods()
+	return broken
+}
+
+func (m *Manager) lookAtMods() (out map[string][]string, fine []string) {
+	out, fine = map[string][]string{}, []string{}
 	id, g := m.activeGameID(), m.settings.GamePath
 	managed := managedDir(id, g)
 	if managed == "" || m.state.Loader == nil && !m.isHK() && !dirExists(filepath.Join(g, "BepInEx")) {
-		return out
+		return out, fine
 	}
 	main := filepath.Join(managed, "Assembly-CSharp.dll")
 	if m.isHK() && fileExists(m.hkModdedBackupPath()) {
@@ -364,7 +380,7 @@ func (m *Manager) brokenMods() map[string][]string {
 				known = types.asms["Assembly-CSharp"] && (!m.isHK() || types.types["Modding.ModHooks"] != nil)
 			}
 			if !known {
-				return out
+				return map[string][]string{}, []string{}
 			}
 			files := [][]byte{}
 			for _, p := range dlls {
@@ -374,11 +390,14 @@ func (m *Manager) brokenMods() map[string][]string {
 					}
 				}
 			}
-			done, changed = checkedMod{Sig: sig, Missing: types.check(files)}, true
+			missing, read := types.check(files)
+			done, changed = checkedMod{Sig: sig, Read: read, Missing: missing}, true
 		}
 		next[k] = done
 		if len(done.Missing) > 0 {
 			out[k] = done.Missing
+		} else if done.Read {
+			fine = append(fine, k)
 		}
 	}
 	if changed || len(next) != len(c.Mods) {
@@ -386,5 +405,5 @@ func (m *Manager) brokenMods() map[string][]string {
 		_ = os.MkdirAll(filepath.Dir(file), 0o755)
 		_ = writeJSON(file, c)
 	}
-	return out
+	return out, fine
 }

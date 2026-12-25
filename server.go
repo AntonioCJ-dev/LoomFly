@@ -72,6 +72,10 @@ type slimPkg struct {
 
 func (s *Server) catalog() []slimPkg {
 	all := s.m.cat.All()
+	known := map[string]string{}
+	if s.m.isHK() {
+		known = s.m.knownDates()
+	}
 	dependants := map[string]int{}
 	for _, p := range all {
 		if l := p.Latest(); l != nil {
@@ -99,12 +103,16 @@ func (s *Server) catalog() []slimPkg {
 				cats = append(cats, c)
 			}
 		}
+		released := l.DateCreated
+		if released == "" {
+			released = known[l.DownloadURL]
+		}
 		out = append(out, slimPkg{
 			FullName: p.FullName, Name: p.Name, Owner: p.Owner, Description: l.Description, Icon: l.Icon,
 			Version: l.VersionNumber, Categories: cats, Downloads: p.TotalDownloads(), Rating: p.RatingScore,
 			Updated: p.DateUpdated, Created: p.DateCreated, Deprecated: p.IsDeprecated, NSFW: p.HasNSFWContent,
 			Pinned: p.IsPinned, URL: p.PackageURL, Website: l.WebsiteURL, Donation: p.DonationLink, Deps: deps,
-			Size: l.FileSize, Released: l.DateCreated, Dependants: dependants[strings.ToLower(p.FullName)],
+			Size: l.FileSize, Released: released, Dependants: dependants[strings.ToLower(p.FullName)],
 		})
 	}
 	return out
@@ -124,6 +132,7 @@ func (s *Server) state() map[string]any {
 	sort.Slice(mods, func(i, j int) bool { return strings.ToLower(mods[i].Name) < strings.ToLower(mods[j].Name) })
 	ups := m.updates()
 	orph := m.orphans()
+	dates := m.installedDates()
 	loader := m.state.Loader
 	previous := m.previousVersions()
 	settings := m.settings
@@ -184,6 +193,8 @@ func (s *Server) state() map[string]any {
 		"playing":         playing,
 		"bisect":          m.Bisect(),
 		"beforeMilestone": m.BeforeMilestone(),
+		"gameDate":        m.GameDate(false),
+		"modDates":        dates,
 		"ownSaves":        valid && m.ownSavesPossible(),
 		"platform":        platformName(),
 		"run": map[string]any{ // how this install runs: decides the setup hints shown on Linux/macOS
@@ -671,7 +682,13 @@ func (s *Server) routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/preflight", func(w http.ResponseWriter, r *http.Request) { writeJSONResp(w, m.Preflight()) })
 	mux.HandleFunc("POST /api/preflight/fix", func(w http.ResponseWriter, r *http.Request) { reply(w, nil, m.FixNeeds()) })
 	mux.HandleFunc("POST /api/preflight/ignore", func(w http.ResponseWriter, r *http.Request) { m.IgnoreNeeds(); reply(w, nil, nil) })
-	mux.HandleFunc("GET /api/modcheck", func(w http.ResponseWriter, r *http.Request) { writeJSONResp(w, m.BrokenMods()) })
+	mux.HandleFunc("GET /api/game-date", func(w http.ResponseWriter, r *http.Request) {
+		writeJSONResp(w, map[string]any{"date": m.GameDate(true)})
+	})
+	mux.HandleFunc("POST /api/mod-dates", func(w http.ResponseWriter, r *http.Request) { writeJSONResp(w, m.ModDates(decode(r).Names)) })
+	mux.HandleFunc("GET /api/modcheck", func(w http.ResponseWriter, r *http.Request) {
+		writeJSONResp(w, map[string]any{"broken": m.BrokenMods(), "fine": m.CheckedMods()})
+	})
 	mux.HandleFunc("GET /api/history", func(w http.ResponseWriter, r *http.Request) {
 		m.mu.RLock()
 		list := m.History()

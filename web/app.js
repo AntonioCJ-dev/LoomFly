@@ -901,9 +901,9 @@ function cardHTML(p, rec, up) {
   if (isRecent(p)) tags.push(recentPill(p));
   if (p.deps.length) tags.push(`<span class="pill ghost" title="${esc(t('explore.depsTip', {count: p.deps.length}))}">${ic('gitBranch')}${I18N.num(p.deps.length)}</span>`);
   const statsHTML = isHK() && !p.downloads && !p.updated
-    ? `<span title="${esc(t('detail.version'))}">${ic('package')}<strong>${esc(p.version || '—')}</strong></span>${p.dependants ? `<span title="${esc(t('detail.usedBy', {count: p.dependants}))}">${ic('gitBranch')}${I18N.num(p.dependants)}</span>` : ''}`
+    ? `<span title="${esc(t('detail.version'))}">${ic('package')}<strong>${esc(p.version || '—')}</strong></span>${ageOf(p.released) ? `<span class="age ${ageOf(p.released)}" title="${esc(ageTip(p.released))}">${ic(AGE_ICON[ageOf(p.released)])}${esc(I18N.ago(p.released))}</span>` : ''}${p.dependants ? `<span title="${esc(t('detail.usedBy', {count: p.dependants}))}">${ic('gitBranch')}${I18N.num(p.dependants)}</span>` : ''}`
     : `<span title="${esc(t('explore.downloadsTip'))}">${ic('download')}<strong>${I18N.compact(p.downloads)}</strong></span>
-        <span title="${esc(t('explore.updatedTip'))}">${ic('history')}${esc(I18N.ago(p.updated))}</span>`;
+        ${ageOf(p.released) ? `<span class="age ${ageOf(p.released)}" title="${esc(ageTip(p.released))}">${ic(AGE_ICON[ageOf(p.released)])}${esc(I18N.ago(p.released))}</span>` : `<span title="${esc(t('explore.updatedTip'))}">${ic('history')}${esc(I18N.ago(p.updated))}</span>`}`;
   return `<article class="card ${S.selected === p.fullName ? 'sel' : ''}" data-open="${esc(p.fullName)}">
     ${thumb(p.icon, p.name)}
     <div class="card-body">
@@ -1009,7 +1009,8 @@ function renderExplore() {
   const gi = gameInfo();
   $('#catalogInfo').textContent = t('explore.catalogInfo', {when: I18N.ago(st.catalogFetched)})
     .replace('Thunderstore', gi.sourceName)
-    .replace('Hollow Knight: Silksong', gi.name);
+    .replace('Hollow Knight: Silksong', gi.name) + gameDateText();
+  lookDatesSoon();
   const nUp = st.updates.length + (st.loaderUpdate ? 1 : 0);
   paint($('#heroStats'), [`<div><b>${I18N.num(visibleCatalog().length)}</b><span>${esc(t('explore.statMods'))}</span></div>`,
     `<div><b>${I18N.num(st.installed.length)}</b><span>${esc(t('explore.statInstalled'))}</span></div>`,
@@ -1039,6 +1040,7 @@ function renderInstalled() {
   $('#installedInfo').textContent = !all.length ? t('installed.infoEmpty')
     : st.settings.activeProfile ? t('installed.infoProfile', {on: counts.on, total: all.length, profile: st.settings.activeProfile})
     : t('installed.info', {on: counts.on, total: all.length});
+  lookDatesSoon();
   const q = S.qi.trim().toLowerCase();
   const mods = all.filter(r => {
     if (S.instFilter === 'on' && !r.enabled) return false;
@@ -1066,7 +1068,7 @@ function renderInstalled() {
         const desc = r.local && r.description?.startsWith('local:') ? t('installed.fromFile', {file: r.description.slice(6)}) : legacy ? t('installed.fromFile', {file: legacy[1]}) : (r.description || '');
         return `<div class="tr ${r.enabled ? '' : 'off'} ${S.selected === r.fullName ? 'sel' : ''}" data-open="${p ? esc(r.fullName) : ''}">
           <div class="cell-mod">${thumb(r.icon || p?.icon, r.name, 'thumb-sm')}<div class="t"><span class="name-row"><span class="name">${esc(pretty(r.name))}</span>${brokenPill(r.fullName)}</span><span class="sub">${esc(r.owner)} · ${esc(desc)}</span></div></div>
-          <div class="cell-ver">${ver}</div>
+          <div class="cell-ver">${ageIcon(st.modDates?.[r.fullName], r.fullName)}${ver}</div>
           <div class="cell-src">${origin}</div>
           <div class="cell-end">
             ${up ? `<button class="btn btn-primary btn-sm btn-icon" data-act="install" data-name="${esc(r.fullName)}" title="${esc(t('detail.updateTo', {v: up.to}))}">${ic('arrowUp')}</button>` : ''}
@@ -1434,7 +1436,7 @@ async function openDetail(fullName) {
     </div>
     <div class="d-head">${thumb(v.icon, p.name, 'thumb-lg')}
       <div class="d-title"><h2>${esc(pretty(p.name))}</h2><div class="by">${esc(t('detail.by', {owner: p.owner}))}${rec ? ` · ${esc(t('detail.youHave', {v: verText(rec.version)}))}` : ''}</div>
-      <div class="d-tags">${rec ? (rec.enabled ? `<span class="pill green">${ic('check')}${esc(t('badge.installed'))}</span>` : `<span class="pill">${esc(t('badge.disabled'))}</span>`) : ''}${p.is_deprecated ? `<span class="pill red">${esc(t('badge.deprecated'))}</span>` : ''}${rec ? brokenPill(rec.fullName) : ''}${agePill(v.date_created)}${cats.map(c => `<span class="pill ghost">${esc(catName(c))}</span>`).join('')}</div></div>
+      <div class="d-tags">${rec ? (rec.enabled ? `<span class="pill green">${ic('check')}${esc(t('badge.installed'))}</span>` : `<span class="pill">${esc(t('badge.disabled'))}</span>`) : ''}${p.is_deprecated ? `<span class="pill red">${esc(t('badge.deprecated'))}</span>` : ''}${rec ? brokenPill(rec.fullName) : ''}${agePill(v.date_created, rec?.version === v.version_number ? rec.fullName : '')}${cats.map(c => `<span class="pill ghost">${esc(catName(c))}</span>`).join('')}</div></div>
     </div>
     <p class="d-desc">${esc(v.description)}</p>
     <div class="d-actions">${actions}${favBtn(p.full_name, '')}</div>

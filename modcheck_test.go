@@ -35,12 +35,12 @@ func TestDamagedAssembliesAreNotRead(t *testing.T) {
 	g := readGameTypes(filepath.Join("testdata", "modcheck", "Managed"), "")
 	for n := 0; n < len(b); n += 7 {
 		cut := append([]byte{}, b[:n]...)
-		_ = g.check([][]byte{cut})
+		_, _ = g.check([][]byte{cut})
 		odd := append([]byte{}, b...)
 		odd[n] ^= 0xff
-		_ = g.check([][]byte{odd}) // it must come back, whatever it says
+		_, _ = g.check([][]byte{odd}) // it must come back, whatever it says
 	}
-	if got := g.check([][]byte{[]byte("MZ"), nil, []byte(strings.Repeat("x", 500))}); len(got) != 0 {
+	if got, _ := g.check([][]byte{[]byte("MZ"), nil, []byte(strings.Repeat("x", 500))}); len(got) != 0 {
 		t.Error(got)
 	}
 }
@@ -114,5 +114,22 @@ func TestBrokenModsSaysNothingWithoutKnowingTheGame(t *testing.T) {
 	must(t, os.Remove(m.hkModdedBackupPath()))
 	if got := m.BrokenMods(); len(got) != 0 {
 		t.Errorf("%v", got)
+	}
+}
+
+func TestOnlyWhatWasReadCountsAsChecked(t *testing.T) {
+	m := checkGame(t, GameSilksong)
+	r := &ModRecord{FullName: "c-Odd", Name: "c-Odd", Version: "1", Files: []string{"BepInEx/plugins/c-Odd/m.dll"}, Enabled: true}
+	put(t, m.modFilePath(r, r.Files[0]), "MZ something else")
+	m.state.Mods["c-Odd"] = r
+	m.state.Mods["d-Skin"] = &ModRecord{FullName: "d-Skin", Name: "d-Skin", Version: "1", Files: []string{"BepInEx/plugins/d/x.png"}, Enabled: true}
+	for i := 0; i < 2; i++ { // read, and then remembered
+		if got := strings.Join(m.CheckedMods(), " "); got != "b-New" {
+			t.Errorf("%q", got)
+		}
+	}
+	put(t, filepath.Join(managedDir(GameSilksong, m.settings.GamePath), "Assembly-CSharp.dll"), "MZ")
+	if got := m.CheckedMods(); len(got) != 0 {
+		t.Errorf("without the game's code: %v", got)
 	}
 }

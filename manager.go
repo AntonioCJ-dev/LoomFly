@@ -124,6 +124,8 @@ type Manager struct {
 	savesMu sync.Mutex
 	visitMu sync.Mutex
 	checkMu sync.Mutex
+	dates   gameDates
+	links   modDates
 	play    playTracker
 	running func() bool // replaced by tests
 	// Only in the helper process that looks after a profile's game (ownplay.go): that it is one, and whose saves

@@ -38,7 +38,7 @@
 - **Vanilla mode**: launch the original game without uninstalling anything.
 - **Mod settings editor** for `.cfg` and `.json` settings, with switches, dropdowns and sliders (or plain text). A backup is written before saving.
 - **Logs**: live loader and Unity logs with warning/error filters.
-- **Which mods are from after the expansion?** Mods updated since *Sea of Sorrow* say so, and you can show only those.
+- **Is this mod older than the game?** Loomfly finds out when your version of the game was made, and an icon on every mod tells whether it is from after that, from after *Sea of Sorrow*, or older and may not work as expected.
 - **Which mod is failing?** Loomfly reads the logs of your last game, names the mod behind each error and lets you disable it. If the logs don't say, it finds the mod by turning half of them off at a time.
 - **Save backups** before every game with mods, with a list to go back to any of them.
 - **Go back to a mod's previous version** and pin it so it isn't updated.
@@ -163,6 +163,7 @@ node scripts/check-i18n.js
 | ModLinks catalog and the Modding API (Hollow Knight) | `modlinks.go`, `hk_manager.go` |
 | Game builds (Windows, Mac bundle, Linux, Proton/Wine) and native launching | `gamebuild.go`, `unixgame.go` |
 | Starting the game from Steam on Linux, and saves kept apart | `steamwrap.go`, `apart.go` |
+| Dates of the game and of the mods | `gamedate.go` |
 | Mods made for another version of the game (reads .NET assemblies) | `modcheck.go`, `dotnet.go` |
 | What has changed, and going back | `history.go` |
 | Profile codes and `.r2z` files (r2modman/Gale compatible) | `share.go` |

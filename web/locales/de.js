@@ -413,4 +413,13 @@ I18N.add('de', {
     go: 'Zurücksetzen',
     done: 'Deine Mods sind wieder wie vorher',
   },
+  age: {
+    fine: 'Vom {when}, vor dem letzten Update des Spiels ({date}), aber Loomfly hat sie geprüft: Sie nutzt nichts, was deiner Version fehlt',
+    game: 'letztes Update von {name}: {date}',
+    new: 'Vom {when}, nach dem letzten Update des Spiels ({date})',
+    mid: 'Vom {when}: nach {name}, aber vor dem letzten Patch des Spiels ({date}). Normalerweise sollte sie funktionieren.',
+    old: 'Vom {when}, vor dem letzten Update des Spiels ({date}). Funktioniert vielleicht nicht wie erwartet.',
+    newPill: 'Nach dem letzten Patch',
+    oldPill: 'Vor dem letzten Update',
+  },
 });

@@ -413,4 +413,13 @@ I18N.add('pt-BR', {
     go: 'Voltar',
     done: 'Seus mods estão como antes',
   },
+  age: {
+    fine: 'De {when}, antes da última atualização do jogo ({date}), mas o Loomfly verificou e ele não usa nada que falte na sua versão',
+    game: 'última atualização de {name}: {date}',
+    new: 'De {when}, depois da última atualização do jogo ({date})',
+    mid: 'De {when}: depois de {name}, mas antes do último patch do jogo ({date}). O normal é que funcione.',
+    old: 'De {when}, antes da última atualização do jogo ({date}). Pode não funcionar como esperado.',
+    newPill: 'Após o último patch',
+    oldPill: 'Antes da última atualização',
+  },
 });

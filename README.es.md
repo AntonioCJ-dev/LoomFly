@@ -34,7 +34,7 @@
 - **Modo vanilla**: juega sin mods sin desinstalar nada.
 - **Editor de configuración** de los `.cfg` y `.json` de los mods con interruptores, desplegables y deslizadores (o como texto). Guarda una copia antes de escribir.
 - **Registros** del cargador y de Unity en directo, con filtros de avisos y errores.
-- **¿Qué mods son posteriores a la expansión?** Los que se han actualizado tras *Sea of Sorrow* lo indican, y puedes ver solo esos.
+- **¿Este mod es anterior al juego?** Loomfly averigua de cuándo es tu versión del juego, y un icono en cada mod dice si es posterior, si es posterior a *Sea of Sorrow*, o si es anterior y puede que no funcione como se espera.
 - **¿Qué mod está fallando?** Loomfly lee los registros de la última partida, dice qué mod hay detrás de cada error y te deja desactivarlo. Si los registros no lo dicen, lo busca desactivando la mitad de los mods cada vez.
 - **Copias de tus partidas** antes de cada partida con mods, con una lista para volver a cualquiera.
 - **Volver a la versión anterior de un mod** y fijarla para que no se actualice.
