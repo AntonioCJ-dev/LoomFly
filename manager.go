@@ -133,14 +133,15 @@ func NewManager(dataDir string) *Manager {
 	if m.settings.LaunchModes == nil {
 		m.settings.LaunchModes = map[string]string{}
 	}
-	if m.settings.ActiveProfiles == nil {
+	perGame := m.settings.ActiveProfiles != nil // older versions kept a single active profile
+	if !perGame {
 		m.settings.ActiveProfiles = map[string]string{}
 	}
 	// Migrate legacy single-game fields.
 	if m.settings.GamePath != "" && m.settings.GamePaths[GameSilksong] == "" {
 		m.settings.GamePaths[GameSilksong] = m.settings.GamePath
 	}
-	if m.settings.ActiveProfile != "" && m.settings.ActiveProfiles[GameSilksong] == "" {
+	if m.settings.ActiveProfile != "" && !perGame {
 		m.settings.ActiveProfiles[GameSilksong] = m.settings.ActiveProfile
 	}
 	if !ValidGameID(m.settings.ActiveGame) {
@@ -1575,7 +1576,7 @@ func (m *Manager) RenameProfile(old, name string) error {
 		return m.Lerr(nil, "nameTaken")
 	}
 	if strings.EqualFold(m.settings.ActiveProfile, old) {
-		m.settings.ActiveProfile = name
+		m.setActiveProfileField(m.activeGameID(), name)
 		m.saveSettings()
 	}
 	m.profiles[i].Name = name
@@ -1592,7 +1593,7 @@ func (m *Manager) DeleteProfile(name string) error {
 	}
 	m.profiles = append(m.profiles[:i], m.profiles[i+1:]...)
 	if strings.EqualFold(m.settings.ActiveProfile, name) {
-		m.settings.ActiveProfile = ""
+		m.setActiveProfileField(m.activeGameID(), "")
 		m.saveSettings()
 	}
 	m.saveProfiles()
@@ -1606,13 +1607,13 @@ func (m *Manager) ApplyProfile(name string) error {
 		if i < 0 {
 			return m.Lerr(nil, "profileNotFound")
 		}
-		return m.applyModSet(m.profiles[i].Mods, nil, func() { m.settings.ActiveProfile = m.profiles[i].Name; m.saveSettings() })
+		return m.applyModSet(m.profiles[i].Mods, nil, func() { m.setActiveProfileField(m.activeGameID(), m.profiles[i].Name); m.saveSettings() })
 	})
 }
 
 // applyModSet: wanted are full names (optionally with versions map) that must end up enabled.
 func (m *Manager) applyModSet(wanted []string, versions map[string]string, after func()) error {
-	m.settings.ActiveProfile = "" // avoid syncing a half-applied state
+	m.setActiveProfileField(m.activeGameID(), "") // avoid syncing a half-applied state
 	want := map[string]bool{}
 	for _, w := range wanted {
 		want[w] = true

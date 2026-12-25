@@ -168,9 +168,6 @@ func (m *Manager) activeProfileFor(gameID string) string {
 			return p
 		}
 	}
-	if gameID == GameSilksong {
-		return m.settings.ActiveProfile
-	}
 	return ""
 }
 
