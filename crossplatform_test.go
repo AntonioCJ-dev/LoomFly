@@ -265,3 +265,43 @@ func TestFolderBrowser(t *testing.T) {
 		t.Errorf("hidden folders: %v", names)
 	}
 }
+
+func TestSteamLaunchOptions(t *testing.T) {
+	d := t.TempDir()
+	vdf := func(user, opts string, age time.Duration) {
+		p := filepath.Join(d, user, "config", "localconfig.vdf")
+		touch(t, p, "\"UserLocalConfigStore\"\n{\n\t\"x\"\t\t\"1030300\"\n\t\"Software\" { \"apps\"\n{\n\"10303001\" { \"LaunchOptions\" \"no\" }\n\"1030300\"\n\t{\n\"cloud\" { \"a\" \"b\" }\n\t\t\"LaunchOptions\"\t\t\""+opts+"\"\n\t}\n\"9\" { \"LaunchOptions\" \"other\" } } } }", 0o644)
+		when := time.Now().Add(-age)
+		_ = os.Chtimes(p, when, when)
+	}
+	vdf("1", "old", time.Hour)
+	vdf("2", "A=\\\"b\\\" ./run_bepinex.sh %command%", 0)
+	if got := steamLaunchOptions([]string{d, "/nowhere"}, "1030300"); !strings.Contains(got, "./run_bepinex.sh %command%") {
+		t.Errorf("%q", got)
+	}
+	if got := steamLaunchOptions([]string{d}, "367520"); got != "" {
+		t.Errorf("%q", got)
+	}
+}
+
+// Steam looks at the process to know when the game ends: a zombie would look like a game that is still open.
+func TestClosedGameLeavesNoZombie(t *testing.T) {
+	if _, err := os.Stat("/proc/self/stat"); err != nil {
+		t.Skip("no /proc")
+	}
+	dir := filepath.Join(t.TempDir(), "Hollow Knight Silksong")
+	silksongLinux(t, dir)
+	touch(t, filepath.Join(dir, "Hollow Knight Silksong.x86_64"), "#!/bin/sh\necho $$ > pid.tmp && mv pid.tmp pid.txt\n", 0o755)
+	if err := LaunchGameFor(GameSilksong, dir, "direct", nil); err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < 60; i++ {
+		time.Sleep(50 * time.Millisecond)
+		if b, err := os.ReadFile(filepath.Join(dir, "pid.txt")); err == nil {
+			if _, err := os.Stat("/proc/" + strings.TrimSpace(string(b))); err != nil {
+				return
+			}
+		}
+	}
+	t.Error("the closed game is still in the list of processes")
+}

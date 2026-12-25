@@ -795,7 +795,7 @@ function renderPlatformNotes() {
   let text = '', code = '';
   if (bep && run.wine && run.store === 'steam') { text = t('platform.proton'); code = 'WINEDLLOVERRIDES="winhttp=n,b" %command%'; }
   else if (bep && run.wine) { text = t('platform.wine'); code = 'WINEDLLOVERRIDES="winhttp=n,b"'; }
-  else if (bep && run.native && run.store === 'steam') { text = t('platform.native'); code = './run_bepinex.sh %command%'; }
+  else if (bep && run.native && run.store === 'steam' && !run.viaSteam) { text = t('platform.native'); code = './run_bepinex.sh %command%'; }
   $$('.platform-note').forEach(el => {
     el.classList.toggle('hidden', !text);
     if (text) el.innerHTML = `<span>${ic('alert')} ${esc(text)}</span><code class="pn-code">${esc(code)}</code><button class="btn btn-secondary btn-sm" data-act="copyText" data-text="${esc(code)}">${esc(t('common.copy'))}</button>`;
@@ -1362,7 +1362,8 @@ function renderSettings() {
   $('#setCheckUpdates').checked = s.checkUpdates;
   $('#setThemeAuto').checked = s.themeAuto;
   $('#setStylePerGame').checked = s.stylePerGame;
-  $('#setProtocol').checked = s.protocolHandler && (st.protocolIsUs || st.platform !== 'windows');
+  $('#setProtocol').checked = s.protocolHandler && st.protocolIsUs;
+  $('#setProtocol').closest('.field').classList.toggle('hidden', st.platform !== 'windows'); // only Windows can register them
   $('#setFx').checked = !document.documentElement.classList.contains('calm');
   $('#setLang').value = I18N.lang;
   $('#appVersionText').textContent = t('settings.version', {v: st.version});

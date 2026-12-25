@@ -154,3 +154,7 @@ Object.assign(featureActs, {
   pdup: el => duplicateProfile(el.dataset.name),
   pargs: el => argsDialog(el.dataset.name),
 });
+
+/* ---------------------------------------------------------------- back from Steam */
+// The hint about Steam's launch options goes away by itself once they are set.
+addEventListener('focus', () => { if ($('.platform-note:not(.hidden)') && S.st?.run?.native) refreshState().catch(() => {}); });

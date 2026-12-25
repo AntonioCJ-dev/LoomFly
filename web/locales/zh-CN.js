@@ -199,7 +199,7 @@ I18N.add('zh-CN', {
     sortTip: 'Hollow Knight 使用 <b>ModLinks.xml</b>，不包含全局下载量、评分或日期，因此这里支持按<b>最常用</b>和<b>名称</b>排序。<br><br>打开模组详情时会通过 GitHub API 获取<b>真实下载量与星标</b>（公开限制为 60 次/小时 ≈ 每个模组 2 次，约 <b>30 个/小时</b>）。该限制<b>仅用于查看统计</b>：只要 GitHub 正常，下载和安装模组<b>没有限制</b>。',
   },
   picker: {title: '查找 {game} 文件夹', hint: '打开游戏的安装文件夹。标有“游戏”的文件夹可以直接使用。', up: '上一级', use: '使用此文件夹', notGame: '这还不是游戏文件夹', gameTag: '游戏', empty: '这里没有文件夹', path: '文件夹路径'},
-  platform: {proton: '此处游戏通过 Proton 运行。要加载模组，请在 Steam 中打开游戏属性，将启动选项设为：', wine: '此处 Windows 版通过 Wine 运行。请从其启动器启动，并在游戏的环境变量或启动选项中加入以下内容以加载模组：', native: 'Loomfly 通过 run_bepinex.sh 启动游戏以加载模组。若也想从 Steam 带模组启动，请将启动选项设为：', copied: '已复制'},
+  platform: {proton: '此处游戏通过 Proton 运行。要加载模组，请在 Steam 中打开游戏属性，将启动选项设为：', wine: '此处 Windows 版通过 Wine 运行。请从其启动器启动，并在游戏的环境变量或启动选项中加入以下内容以加载模组：', native: 'Loomfly 通过 run_bepinex.sh 启动游戏以加载模组。更好的做法是交给 Steam：它会在游戏前先下载云存档。请在 Steam 中把该游戏的启动选项设为：', copied: '已复制'},
   since: {
     filter: '{name} 之后更新过',
     pill: '{name}',

@@ -238,9 +238,9 @@ func PickGameExeFor(gameID, title, allFiles string) string { return "" }
 
 func openNative(target string) error {
 	if runtime.GOOS == "darwin" {
-		return exec.Command("open", target).Start()
+		return startAndForget(exec.Command("open", target))
 	}
-	return exec.Command("xdg-open", target).Start()
+	return startAndForget(exec.Command("xdg-open", target))
 }
 
 func OpenURL(url string) error      { return openNative(url) }
@@ -289,10 +289,11 @@ func LaunchGameFor(gameID, gameDir, mode string, args []string) error {
 	case "steam":
 		return steam()
 	case "auto":
-		// Steam only runs run_bepinex.sh if it is in the launch options, so with BepInEx on Loomfly
-		// starts the script itself (steam_appid.txt keeps Steam features working).
+		// Steam only runs run_bepinex.sh if it is in the launch options. Then it is the better way: it brings
+		// the saves from the cloud first. If not, with BepInEx on, Loomfly starts the script itself
+		// (steam_appid.txt keeps Steam features working).
 		viaScript := cfg.Backend == BackendBepInEx && bepinexEnabled(gameDir) && fileExists(filepath.Join(gameDir, runScript))
-		if store == "steam" && !viaScript {
+		if store == "steam" && (!viaScript || steamRunsScript(cfg.SteamAppID)) {
 			return steam()
 		}
 	}

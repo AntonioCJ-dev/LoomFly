@@ -917,6 +917,16 @@ func (m *Manager) RemoveAllModding() error {
 		for _, f := range []string{"winhttp.dll", "doorstop_config.ini", ".doorstop_version", "changelog.txt", "libdoorstop.so", "libdoorstop.dylib", "run_bepinex.sh"} {
 			_ = os.Remove(filepath.Join(g, f))
 		}
+		if l := m.state.Loader; l != nil && !l.External {
+			for _, f := range l.Files { // some packs bring it; not to be confused with one of the game's
+				if f == "steam_appid.txt" {
+					_ = os.Remove(filepath.Join(g, f))
+				}
+			}
+		}
+		if steamRunsScript(m.activeGame().SteamAppID) { // Steam would look for a script that is gone
+			m.taskWarn("warnSteamOption")
+		}
 		if err := os.RemoveAll(filepath.Join(g, "BepInEx")); err != nil {
 			return m.Lerr(err, "removeBepFailed")
 		}
@@ -1586,7 +1596,7 @@ func (m *Manager) syncActiveProfile() {
 func (m *Manager) uniqueProfileName(name string) string {
 	name = strings.TrimSpace(name)
 	if name == "" {
-		name = "Perfil"
+		name = m.L("defaultProfile")
 	}
 	n, i := name, 2
 	for m.profileIndex(n) >= 0 {

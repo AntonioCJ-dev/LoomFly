@@ -183,11 +183,12 @@ func (s *Server) state() map[string]any {
 		"ownSaves":        valid && m.ownSavesPossible(),
 		"platform":        platformName(),
 		"run": map[string]any{ // how this install runs: decides the setup hints shown on Linux/macOS
-			"host":   runtime.GOOS,
-			"build":  gameBuild(activeID, g),
-			"wine":   valid && runsThroughWine(activeID, g),
-			"native": valid && nativeUnixBuild(activeID, g),
-			"store":  DetectStore(g),
+			"host":     runtime.GOOS,
+			"build":    gameBuild(activeID, g),
+			"wine":     valid && runsThroughWine(activeID, g),
+			"native":   valid && nativeUnixBuild(activeID, g),
+			"viaSteam": valid && nativeUnixBuild(activeID, g) && steamRunsScript(gameInfo.SteamAppID),
+			"store":    DetectStore(g),
 		},
 	}
 }

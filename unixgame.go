@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"strings"
+	"time"
 )
 
 // Native Linux/macOS builds load BepInEx through run_bepinex.sh (Doorstop's Unix launcher) instead of
@@ -79,10 +81,10 @@ func launchNative(gameID, gameDir string, args []string) (bool, error) {
 		// BepInEx pack was written for.
 		cmd := exec.Command(filepath.Join(gameDir, runScript), append([]string{nativeExe(gameID, gameDir)}, args...)...)
 		cmd.Dir = gameDir
-		return true, cmd.Start()
+		return true, startAndForget(cmd)
 	}
 	if app := macAppFor(gameID, gameDir); app != "" {
-		return true, exec.Command("open", openArgs(app, args)...).Start()
+		return true, startAndForget(exec.Command("open", openArgs(app, args)...))
 	}
 	exe := FindGameExeFor(gameID, gameDir)
 	if exe == "" {
@@ -90,5 +92,72 @@ func launchNative(gameID, gameDir string, args []string) (bool, error) {
 	}
 	cmd := exec.Command(exe, args...)
 	cmd.Dir = gameDir
-	return true, cmd.Start()
+	return true, startAndForget(cmd)
+}
+
+// startAndForget starts a program and collects it when it ends. Without that, a closed game would linger as a
+// zombie for as long as Loomfly is open, and Steam, which looks at the process, would think that it is still being
+// played and wouldn't send the saves to the cloud.
+func startAndForget(cmd *exec.Cmd) error {
+	if err := cmd.Start(); err != nil {
+		return err
+	}
+	go func() { _ = cmd.Wait() }()
+	return nil
+}
+
+var launchOptionsRe = regexp.MustCompile(`"LaunchOptions"\s+"((?:[^"\\]|\\.)*)"`)
+
+// steamLaunchOptions reads what the user has set in the game's properties in Steam. userdata is Steam's folder
+// with one directory per account; the last one used counts.
+func steamLaunchOptions(userdata []string, appID string) string {
+	var newest time.Time
+	text := ""
+	for _, d := range userdata {
+		files, _ := filepath.Glob(filepath.Join(d, "*", "config", "localconfig.vdf"))
+		for _, f := range files {
+			if st, err := os.Stat(f); err == nil && st.ModTime().After(newest) {
+				if b, err := os.ReadFile(f); err == nil {
+					newest, text = st.ModTime(), string(b)
+				}
+			}
+		}
+	}
+	for rest := text; ; {
+		i := strings.Index(rest, `"`+appID+`"`)
+		if i < 0 {
+			return ""
+		}
+		rest = rest[i+len(appID)+2:]
+		body := strings.TrimLeft(rest, " \t\r\n")
+		if !strings.HasPrefix(body, "{") {
+			continue
+		}
+		depth, end := 0, len(body)
+		for j, r := range body {
+			if r == '{' {
+				depth++
+			} else if r == '}' {
+				if depth--; depth == 0 {
+					end = j
+					break
+				}
+			}
+		}
+		if mm := launchOptionsRe.FindStringSubmatch(body[:end]); mm != nil {
+			return mm[1]
+		}
+	}
+}
+
+// steamRunsScript: Steam starts the game through BepInEx's script, because the user has told it to.
+func steamRunsScript(appID string) bool {
+	if runtime.GOOS == "windows" {
+		return false
+	}
+	dirs := []string{}
+	for _, l := range steamLibrariesForBrowse() {
+		dirs = append(dirs, filepath.Join(l, "userdata"))
+	}
+	return strings.Contains(steamLaunchOptions(dirs, appID), runScript)
 }
