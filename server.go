@@ -481,6 +481,9 @@ func (s *Server) routes(mux *http.ServeMux) {
 		if m.ModsActive() {
 			m.GameChangeSeen()
 		}
+		if !m.isRunning() {
+			m.keepScreen(m.launchArgs())
+		}
 		if p := m.ownProfile(); p != nil {
 			reply(w, map[string]string{"warn": warn}, m.PlayOwn(p))
 			return

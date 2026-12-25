@@ -245,6 +245,7 @@ I18N.add('fr', {
     menu: 'Options de lancement…',
     title: 'Options de lancement de « {name} »',
     text: 'Elles sont données au jeu à chaque partie avec ce profil, comme celles des propriétés de Steam. Le jeu peut en ignorer certaines.',
+    sticky: 'Ici, le jeu peut garder la taille de la fenêtre même après leur retrait.',
     window: 'Fenêtré',
     borderless: 'Sans bordure',
     monitor: 'Deuxième écran',

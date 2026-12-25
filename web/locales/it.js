@@ -244,6 +244,7 @@ I18N.add('it', {
     menu: 'Opzioni di avvio…',
     title: 'Opzioni di avvio di «{name}»',
     text: 'Vengono passate al gioco ogni volta che giochi con questo profilo, come quelle nelle proprietà di Steam. Il gioco potrebbe ignorarne alcune.',
+    sticky: 'Qui il gioco potrebbe mantenere la dimensione della finestra anche dopo averle tolte.',
     window: 'In finestra',
     borderless: 'Senza bordi',
     monitor: 'Secondo monitor',

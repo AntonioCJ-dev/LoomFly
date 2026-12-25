@@ -103,6 +103,7 @@ func (m *Manager) trackPlay(stop <-chan struct{}) {
 	turns := m.PlayTurns()
 	for {
 		m.playStep(time.Now(), gameRunning)
+		watchScreen(m.dataDir, m.isLive)
 		if !m.anyGameOpen() {
 			recoverSaves(m.dataDir)
 		}
@@ -188,6 +189,12 @@ func playGap(d time.Duration, first bool) time.Duration {
 		return playTick
 	}
 	return d
+}
+
+func (m *Manager) isLive(game string) bool {
+	m.play.mu.Lock()
+	defer m.play.mu.Unlock()
+	return m.play.live[game] != nil
 }
 
 func (m *Manager) anyGameOpen() bool {

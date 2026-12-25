@@ -244,6 +244,7 @@ I18N.add('en', {
     menu: 'Launch options…',
     title: 'Launch options for “{name}”',
     text: 'They are given to the game each time you play with this profile, like the ones in Steam’s properties. The game may ignore some of them.',
+    sticky: 'Here the game may keep the window size after you remove them.',
     window: 'Windowed',
     borderless: 'Borderless',
     monitor: 'Second monitor',

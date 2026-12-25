@@ -50,6 +50,8 @@ const unityKey = c => CODE[c] || (/^Key([A-Z])$/.exec(c) || [])[1] || (/^F([1-9]
 const MODS = ['LeftControl', 'RightControl', 'LeftShift', 'RightShift', 'LeftAlt', 'RightAlt', 'LeftWindows', 'RightWindows'];
 const comboHTML = keys => [...keys.slice(1), keys[0]].map(k => `<kbd>${esc(keyText(k))}</kbd>`).join('');
 
+// "CameraDepthLessKey" is for programmers: "Camera Depth Less Key".
+const words = s => pretty(s).replace(/([\p{Ll}\d])(?=\p{Lu}\p{Ll})/gu, '$1 ');
 let keyBinds = [], stopCapture = null;
 function keysRow(open) {
   return `<button class="file keys-row ${open ? 'on' : ''}" data-act="keys">${ic('keyboard')}<div class="t"><span>${esc(t('keys.title'))}</span><small>${esc(t('keys.sub'))}</small></div></button>`;
@@ -77,7 +79,7 @@ async function drawKeys() {
     h += `<section class="keys-mod"><header>${thumb(c?.icon, k0.mod, 'thumb-sm')}<h4>${esc(pretty(k0.mod))}</h4><button class="btn btn-ghost btn-sm btn-icon" data-cfg="${esc(k0.file)}" title="${esc(t('keys.openFile'))}">${ic('sliders')}</button></header>`;
     for (const [k, i] of list) {
       const combo = k.keys.length ? comboHTML(k.keys) : `<span class="muted">${esc(t('keys.unset'))}</span>`;
-      h += `<div class="key-row ${k.clash ? 'clash' : ''}"><div class="grow"><span title="${esc(k.desc || '')}">${esc(pretty(k.name))}</span>${k.clash ? `<small class="keys-warn">${ic('alert')}${esc(t('keys.clash', {list: I18N.list(k.clash.map(pretty))}))}</small>` : ''}</div>
+      h += `<div class="key-row ${k.clash ? 'clash' : ''}"><div class="grow"><span title="${esc(k.desc || '')}">${esc(words(k.name))}</span>${k.clash ? `<small class="keys-warn">${ic('alert')}${esc(t('keys.clash', {list: I18N.list(k.clash.map(pretty))}))}</small>` : ''}</div>
         ${k.edit ? `<button class="key-btn" data-act="keyset" data-i="${i}" title="${esc(t('keys.change'))}">${combo}</button><button class="btn btn-ghost btn-sm btn-icon ${k.keys.length ? '' : 'invisible'}" data-act="keyclear" data-i="${i}" title="${esc(t('keys.clear'))}">${ic('x')}</button>` : `<span class="key-btn fixed">${combo}</span><span class="key-gap"></span>`}</div>`;
     }
     h += '</section>';
@@ -129,7 +131,7 @@ async function argsDialog(name) {
   const p = S.st.profiles.find(x => x.name === name);
   if (!p) return;
   const chips = [[t('args.window'), '-screen-fullscreen 0'], [t('args.borderless'), '-popupwindow'], [t('args.monitor'), '-monitor 2']].map(([k, a]) => `<button type="button" class="chip" data-arg="${esc(a)}">${esc(k)}</button>`).join('');
-  const done = modal({title: t('args.title', {name}), body: `<p>${esc(t('args.text'))}</p><input id="argsInput" class="mono" value="${esc(p.args || '')}" spellcheck="false" maxlength="500" placeholder="-screen-width 1280 -screen-height 720"><div class="arg-chips">${chips}</div>`,
+  const done = modal({title: t('args.title', {name}), body: `<p>${esc(t('args.text'))}${S.st.platform === 'windows' ? '' : ' ' + esc(t('args.sticky'))}</p><input id="argsInput" class="mono" value="${esc(p.args || '')}" spellcheck="false" maxlength="500" placeholder="-screen-width 1280 -screen-height 720"><div class="arg-chips">${chips}</div>`,
     actions: [{label: t('common.cancel'), value: null}, {label: t('common.save'), value: 'ok', primary: true}]});
   const inp = $('#argsInput'), words = () => ` ${inp.value.trim().replace(/\s+/g, ' ')} `;
   const mark = () => $$('.arg-chips .chip').forEach(b => { const on = words().includes(` ${b.dataset.arg} `); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });

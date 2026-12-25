@@ -244,6 +244,7 @@ I18N.add('pt-BR', {
     menu: 'Opções de inicialização…',
     title: 'Opções de inicialização de “{name}”',
     text: 'São passadas ao jogo sempre que você joga com este perfil, como as das propriedades do Steam. O jogo pode ignorar algumas.',
+    sticky: 'Aqui o jogo pode manter o tamanho da janela mesmo depois de removê-las.',
     window: 'Em janela',
     borderless: 'Sem bordas',
     monitor: 'Segundo monitor',

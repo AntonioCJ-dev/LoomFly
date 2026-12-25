@@ -244,6 +244,7 @@ I18N.add('de', {
     menu: 'Startoptionen…',
     title: 'Startoptionen für „{name}“',
     text: 'Sie werden dem Spiel bei jedem Start mit diesem Profil übergeben, wie die in den Steam-Eigenschaften. Manche ignoriert das Spiel vielleicht.',
+    sticky: 'Hier behält das Spiel die Fenstergröße eventuell bei, auch wenn du sie wieder entfernst.',
     window: 'Fenster',
     borderless: 'Randlos',
     monitor: 'Zweiter Monitor',

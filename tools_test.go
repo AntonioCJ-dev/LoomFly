@@ -114,9 +114,10 @@ func TestReport(t *testing.T) {
 		t.Fatalf("before: %q", got)
 	}
 	put(t, filepath.Join(filepath.Dir(hkManagedDir(g)), "globalgamemanagers"), "\x00\x05\x00\x001.1.33502\x002020.3.14f1\x00")
-	put(t, filepath.Join(g, "BepInEx", "LogOutput.log"), "[Error  :       Old] IOException: C:\\Users\\Jane Doe\\AppData\\x\r\nOld.Main.Go () (at /home/jane/src/Old.cs:3)\r\n")
+	put(t, filepath.Join(g, "BepInEx", "LogOutput.log"), "[Message:   BepInEx] BepInEx 5.4.23.4 - Hollow Knight Silksong (1/2/2026)\r\n[Error  :       Old] IOException: C:\\Users\\Jane Doe\\AppData\\x\r\nOld.Main.Go () (at /home/jane/src/Old.cs:3)\r\n")
+	m.state.Loader = &LoaderRecord{External: true, Version: "instalado externamente"}
 	r := m.Report()
-	for _, s := range []string{"1.1.33502", "ann-Old 1.0 *", "bob-New", "ann-Old 1.0: threw an exception", `C:\Users\…\AppData`, "/home/…/src", "Sea of Sorrow"} {
+	for _, s := range []string{"1.1.33502", "BepInEx: 5.4.23.4 (installed outside Loomfly)", "ann-Old 1.0 *", "bob-New", "ann-Old 1.0: threw an exception", `C:\Users\…\AppData`, "/home/…/src", "Sea of Sorrow"} {
 		if !strings.Contains(r, s) {
 			t.Errorf("missing %q in\n%s", s, r)
 		}
@@ -193,5 +194,46 @@ func TestDuplicateProfile(t *testing.T) {
 	}
 	if len(m.Profiles()) != 3 {
 		t.Error("left a half copy")
+	}
+}
+
+func TestScreenPrefs(t *testing.T) {
+	r, w := readScreenPrefs, writeScreenPrefs
+	defer func() { readScreenPrefs, writeScreenPrefs = r, w }()
+	now := map[string]uint32{"Screenmanager Fullscreen mode": 1}
+	readScreenPrefs = func(string) map[string]uint32 {
+		c := map[string]uint32{}
+		for k, v := range now {
+			c[k] = v
+		}
+		return c
+	}
+	writeScreenPrefs = func(_ string, v map[string]uint32) error { now = v; return nil }
+	mode := func() uint32 { return now["Screenmanager Fullscreen mode"] }
+	window := func() { now = map[string]uint32{"Screenmanager Fullscreen mode": 3} }
+	m := testManager(t, GameSilksong)
+	open := false
+	watch := func() { watchScreen(m.dataDir, func(string) bool { return open }) }
+	m.keepScreen([]string{"-screen-fullscreen", "0"})
+	watch() // the game takes a while to open
+	open = true
+	watch()
+	window()
+	open = false
+	watch()
+	if mode() != 1 {
+		t.Fatal("the window stayed")
+	}
+	window() // chosen by the user in the game
+	watch()
+	if mode() != 3 {
+		t.Fatal("changed what the user chose")
+	}
+	now = map[string]uint32{"Screenmanager Fullscreen mode": 1}
+	m.keepScreen([]string{"-popupwindow"})
+	window() // Loomfly was closed meanwhile
+	m.keepScreen([]string{"-force-vulkan"})
+	if mode() != 1 || fileExists(screenPrefsFile(m.dataDir, GameSilksong)) {
+		t.Fatal("not put back before the next game")
 	}
 }

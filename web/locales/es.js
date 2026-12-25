@@ -244,6 +244,7 @@ I18N.add('es', {
     menu: 'Opciones de arranque…',
     title: 'Opciones de arranque de «{name}»',
     text: 'Se pasan al juego cada vez que juegas con este perfil, como las de las propiedades de Steam. Puede que el juego no haga caso a algunas.',
+    sticky: 'Aquí el juego puede quedarse con el tamaño de ventana aunque luego las quites.',
     window: 'En ventana',
     borderless: 'Sin bordes',
     monitor: 'Segundo monitor',

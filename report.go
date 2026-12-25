@@ -20,6 +20,7 @@ var (
 	savesIDRe  = regexp.MustCompile(`(?i)(Silksong[\\/]+)\d{5,}`)
 	gameVerRe  = regexp.MustCompile(`\b[12]\.\d{1,2}\.\d{4,6}(?:\.\d{1,5})?\b`)
 	codeVerRe  = regexp.MustCompile(`1\x00\.\x00\d\x00\.\x00(?:\d\x00){1,3}\.\x00(?:\d\x00){4,6}`)
+	bepVerRe   = regexp.MustCompile(`BepInEx\] BepInEx (\d[\d.]+) - `)
 	reportMods = 200
 )
 
@@ -89,6 +90,16 @@ func (m *Manager) Report() string {
 	loader := "not installed"
 	if m.state.Loader != nil {
 		loader = m.state.Loader.Version
+		if m.state.Loader.External {
+			loader = "installed outside Loomfly"
+		}
+		if g.Backend == BackendBepInEx {
+			if b, err := os.ReadFile(filepath.Join(dir, "BepInEx", "LogOutput.log")); err == nil {
+				if v := bepVerRe.FindSubmatch(b); v != nil {
+					loader = string(v[1]) + " (" + loader + ")"
+				}
+			}
+		}
 	}
 	line("- %s: %s", g.LoaderName, loader)
 	line("- Loomfly: %s", appVersion)
