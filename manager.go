@@ -23,25 +23,32 @@ import (
 // ---------------------------------------------------------------- types
 
 type Settings struct {
-	ActiveGame           string            `json:"activeGame"`
-	GamePath             string            `json:"gamePath"`
-	GamePaths            map[string]string `json:"gamePaths,omitempty"`
-	LaunchMode           string            `json:"launchMode"` // auto | steam | direct
-	LaunchModes          map[string]string `json:"launchModes,omitempty"`
-	ShowNSFW             bool              `json:"showNSFW"`
-	ShowDeprecated       bool              `json:"showDeprecated"`
-	ProtocolHandler      bool              `json:"protocolHandler"`
-	RemoveConfigOnRemove bool              `json:"removeConfigOnRemove"`
-	AutoRefresh          bool              `json:"autoRefresh"`
-	ActiveProfile        string            `json:"activeProfile"`
-	ActiveProfiles       map[string]string `json:"activeProfiles,omitempty"`
-	ModLinksURL          string            `json:"modLinksUrl,omitempty"`
-	ApiLinksURL          string            `json:"apiLinksUrl,omitempty"`
-	SetupDone            bool              `json:"setupDone,omitempty"`
-	Accent               string            `json:"accent"`
-	Theme                string            `json:"theme"`
-	Language             string            `json:"language"`
-	Style                string            `json:"style"`
+	ActiveGame           string              `json:"activeGame"`
+	GamePath             string              `json:"gamePath"`
+	GamePaths            map[string]string   `json:"gamePaths,omitempty"`
+	LaunchMode           string              `json:"launchMode"` // auto | steam | direct
+	LaunchModes          map[string]string   `json:"launchModes,omitempty"`
+	ShowNSFW             bool                `json:"showNSFW"`
+	ShowDeprecated       bool                `json:"showDeprecated"`
+	ProtocolHandler      bool                `json:"protocolHandler"`
+	RemoveConfigOnRemove bool                `json:"removeConfigOnRemove"`
+	AutoRefresh          bool                `json:"autoRefresh"`
+	ActiveProfile        string              `json:"activeProfile"`
+	ActiveProfiles       map[string]string   `json:"activeProfiles,omitempty"`
+	ModLinksURL          string              `json:"modLinksUrl,omitempty"`
+	ApiLinksURL          string              `json:"apiLinksUrl,omitempty"`
+	SetupDone            bool                `json:"setupDone,omitempty"`
+	Accent               string              `json:"accent"`
+	Theme                string              `json:"theme"`
+	Language             string              `json:"language"`
+	Style                string              `json:"style"`
+	StylePerGame         bool                `json:"stylePerGame"`
+	Styles               map[string]string   `json:"styles,omitempty"` // style of each game, when StylePerGame
+	ThemeAuto            bool                `json:"themeAuto"`        // follow the system's light/dark setting
+	CheckUpdates         bool                `json:"checkUpdates"`     // tell when there is a new Loomfly
+	SkipVersion          string              `json:"skipVersion,omitempty"`
+	BackupSaves          bool                `json:"backupSaves"` // copy the saves before playing with mods
+	Favorites            map[string][]string `json:"favorites,omitempty"`
 }
 
 type ModRecord struct {
@@ -57,6 +64,7 @@ type ModRecord struct {
 	Local        bool      `json:"local"`      // installed from a local file
 	Dependencies []string  `json:"dependencies"`
 	InstalledAt  time.Time `json:"installedAt"`
+	Pinned       bool      `json:"pinned,omitempty"` // stays at this version
 }
 
 type LoaderRecord struct {
@@ -100,8 +108,13 @@ type Manager struct {
 	cats     map[string]*Catalog
 	client   *http.Client
 
-	taskMu sync.Mutex
-	task   TaskInfo
+	taskMu  sync.Mutex
+	task    TaskInfo
+	playReq *PlayRequest
+
+	appUpd  appUpdater
+	savesMu sync.Mutex
+	play    playTracker
 }
 
 // ---------------------------------------------------------------- setup & persistence
@@ -122,6 +135,8 @@ func NewManager(dataDir string) *Manager {
 			Theme:          "void",
 			Language:       "en",
 			Style:          "aguja",
+			CheckUpdates:   true,
+			BackupSaves:    true,
 		},
 	}
 	_ = os.MkdirAll(dataDir, 0o755)
@@ -171,6 +186,7 @@ func NewManager(dataDir string) *Manager {
 		m.saveSettings()
 	}
 	m.loadState()
+	m.loadPlaytime()
 	return m
 }
 
@@ -930,6 +946,14 @@ func (m *Manager) resolve(fullName, version string, asDep bool, plan *[]installS
 			}
 			continue
 		}
+		if rec := m.findInstalled(dn); rec != nil && rec.Pinned {
+			seen[rec.FullName] = true
+			m.taskWarn("warnPinned", rec.Name, rec.Version, dv)
+			if !rec.Enabled {
+				*plan = append(*plan, installStep{pkg: m.cat.Find(dn), ver: nil, dependency: true})
+			}
+			continue
+		}
 		if m.cat.Find(dn) == nil {
 			m.taskWarn("warnDepMissing", dep)
 			continue
@@ -1027,6 +1051,9 @@ func (m *Manager) installVersion(pkg *TSPackage, ver *TSVersion, asDep bool) err
 	if old != nil {
 		asDep = asDep && old.Dependency // explicit installs stay explicit
 		wasDisabled = !old.Enabled
+		if err := m.keepPrevious(old, ver.VersionNumber); err != nil {
+			return err
+		}
 		m.removeFiles(old, false)
 	}
 	files, err := m.installModZip(&zrc.Reader, pkg.FullName)
@@ -1037,6 +1064,7 @@ func (m *Manager) installVersion(pkg *TSPackage, ver *TSVersion, asDep bool) err
 	}
 	m.state.Mods[pkg.FullName] = rec
 	if err != nil {
+		m.undoUpdate(old)
 		return err
 	}
 	if wasDisabled {
@@ -1286,6 +1314,7 @@ func (m *Manager) uninstall(fullName string, cascade bool) error {
 		}
 	}
 	m.removeFiles(r, m.settings.RemoveConfigOnRemove)
+	m.dropPrevious(r.FullName)
 	delete(m.state.Mods, fullName)
 	m.taskLog("%s", m.L("uninstalledLog", r.Name))
 	return nil
@@ -1441,7 +1470,7 @@ type UpdateInfo struct {
 func (m *Manager) updates() []UpdateInfo {
 	out := []UpdateInfo{}
 	for k, r := range m.state.Mods {
-		if r.Local {
+		if r.Local || r.Pinned {
 			continue
 		}
 		if p := m.cat.Get(k); p != nil && p.Latest() != nil && CompareVersions(p.Latest().VersionNumber, r.Version) > 0 {
@@ -1579,6 +1608,7 @@ func (m *Manager) RenameProfile(old, name string) error {
 		m.setActiveProfileField(m.activeGameID(), name)
 		m.saveSettings()
 	}
+	m.renamePlaytime(m.activeGameID(), m.profiles[i].Name, name)
 	m.profiles[i].Name = name
 	m.saveProfiles()
 	return nil
@@ -1591,6 +1621,7 @@ func (m *Manager) DeleteProfile(name string) error {
 	if i < 0 {
 		return nil
 	}
+	m.renamePlaytime(m.activeGameID(), m.profiles[i].Name, "")
 	m.profiles = append(m.profiles[:i], m.profiles[i+1:]...)
 	if strings.EqualFold(m.settings.ActiveProfile, name) {
 		m.setActiveProfileField(m.activeGameID(), "")
@@ -1607,6 +1638,7 @@ func (m *Manager) ApplyProfile(name string) error {
 		if i < 0 {
 			return m.Lerr(nil, "profileNotFound")
 		}
+		_ = os.Remove(m.bisectFile(m.activeGameID())) // choosing a profile ends a search for a faulty mod
 		return m.applyModSet(m.profiles[i].Mods, nil, func() { m.setActiveProfileField(m.activeGameID(), m.profiles[i].Name); m.saveSettings() })
 	})
 }
@@ -1779,6 +1811,10 @@ func (m *Manager) ReadLog(kind string, maxLines int) (string, string) {
 func (m *Manager) Unmanaged() []string {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
+	return m.unmanaged()
+}
+
+func (m *Manager) unmanaged() []string {
 	if m.isHK() {
 		return m.hkUnmanaged()
 	}

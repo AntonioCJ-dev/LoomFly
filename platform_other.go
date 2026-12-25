@@ -178,6 +178,61 @@ var (
 	lutrisExeRe = regexp.MustCompile(`(?m)^\s*exe:\s*(.+)$`)
 )
 
+// gameRunning looks for the game's executable among the running processes (also inside Wine or Proton).
+func gameRunning(gameID, gameDir string) bool {
+	exe := FindGameExeFor(gameID, gameDir)
+	if exe == "" {
+		return false
+	}
+	name := strings.TrimSuffix(filepath.Base(exe), ".app")
+	if runtime.GOOS == "darwin" {
+		return exec.Command("pgrep", "-f", regexp.QuoteMeta(name+".app/Contents/MacOS")).Run() == nil
+	}
+	procs, _ := filepath.Glob("/proc/[0-9]*/cmdline")
+	for _, p := range procs {
+		b, err := os.ReadFile(p)
+		if err != nil || len(b) == 0 {
+			continue
+		}
+		// the program itself, or what Wine runs: "Z:\\...\\hollow_knight.exe"
+		for i, a := range strings.SplitN(string(b), "\x00", 4) {
+			a = strings.ReplaceAll(a, `\`, "/")
+			if strings.EqualFold(a[strings.LastIndex(a, "/")+1:], name) && (i == 0 || strings.HasSuffix(strings.ToLower(name), ".exe")) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// createShortcut leaves a launcher on the desktop that opens Loomfly and starts this game and profile.
+func createShortcut(name, exe, play string) (string, error) {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return "", err
+	}
+	desk := filepath.Join(home, "Desktop")
+	if runtime.GOOS != "darwin" {
+		if out, err := exec.Command("xdg-user-dir", "DESKTOP").Output(); err == nil && strings.TrimSpace(string(out)) != "" {
+			desk = strings.TrimSpace(string(out))
+		}
+	}
+	if err := os.MkdirAll(desk, 0o755); err != nil {
+		return "", err
+	}
+	if runtime.GOOS == "darwin" {
+		q := func(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'" }
+		p := filepath.Join(desk, name+".command")
+		return p, os.WriteFile(p, []byte("#!/bin/sh\nnohup "+q(exe)+" --play "+q(play)+" >/dev/null 2>&1 &\n"), 0o755)
+	}
+	q := func(s string) string { // quoting rules of the Desktop Entry specification
+		return `"` + strings.NewReplacer(`\`, `\\\\`, `"`, `\\"`, "`", "\\\\`", "$", `\\$`, "%", "%%").Replace(s) + `"`
+	}
+	p := filepath.Join(desk, name+".desktop")
+	body := "[Desktop Entry]\nType=Application\nName=" + strings.ReplaceAll(name, `\`, `\\`) + "\nExec=" + q(exe) + " --play " + q(play) + "\nIcon=loomfly\nCategories=Game;\nTerminal=false\n"
+	return p, os.WriteFile(p, []byte(body), 0o755)
+}
+
 func PickGameExe(title, allFiles string) string            { return "" }
 func PickGameExeFor(gameID, title, allFiles string) string { return "" }
 

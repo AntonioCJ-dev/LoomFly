@@ -61,6 +61,7 @@ try {
       <button data-view="config"><i data-ic="sliders"></i><span data-i18n="nav.config"></span></button>
       <button data-view="logs"><i data-ic="terminal"></i><span data-i18n="nav.logs"></span></button>
       <button data-view="settings"><i data-ic="settings"></i><span data-i18n="nav.settings"></span></button>
+      <button id="appUpdate" class="app-update hidden"><i data-ic="gift"></i><span></span></button>
     </nav>
 
     <svg class="side-deco" viewBox="0 0 252 220" preserveAspectRatio="none" aria-hidden="true">
@@ -84,6 +85,7 @@ try {
           <div class="launch-meta">
             <strong id="launchGameTitle">Hollow Knight: Silksong</strong>
             <span id="gameStatus" class="status"></span>
+            <span id="launchPlayed" class="played hidden"></span>
           </div>
         </div>
         <div class="seg seg-full" role="group" data-i18n-aria="mode.label">
@@ -104,6 +106,7 @@ try {
 
   <!-- ============ Main ============ -->
   <main id="main">
+    <div id="bisectBox" class="callout bisect hidden" role="status"></div>
 
     <!-- Explore -->
     <section id="view-explore" class="view">
@@ -191,6 +194,7 @@ try {
         </div>
       </header>
       <div class="table updates" id="updatesTable"></div>
+      <div id="pinnedNote" class="callout subtle hidden"></div>
     </section>
 
     <!-- Profiles -->
@@ -238,6 +242,7 @@ try {
         <div class="seg" role="group"><button data-level="all" class="on" data-i18n="logs.all"></button><button data-level="warn" data-i18n="logs.warnings"></button><button data-level="error" data-i18n="logs.errors"></button></div>
         <span class="live"><span class="pulse"></span><span data-i18n="logs.live"></span></span>
       </div>
+      <section id="doctor" class="doctor"></section>
       <pre id="logView" class="console"></pre>
     </section>
 
@@ -255,6 +260,8 @@ try {
             <div class="field-text"><strong data-i18n="settings.style"></strong><span class="muted" data-i18n="settings.styleHint"></span></div>
             <div class="style-pick" id="stylePick" role="radiogroup" data-i18n-aria="settings.style"></div>
           </div>
+          <label class="field"><div class="field-text"><strong data-i18n="settings.stylePerGame"></strong><span class="muted" data-i18n="settings.stylePerGameHint"></span></div><input type="checkbox" class="switch" id="setStylePerGame"></label>
+          <label class="field"><div class="field-text"><strong data-i18n="settings.themeAuto"></strong><span class="muted" data-i18n="settings.themeAutoHint"></span></div><input type="checkbox" class="switch" id="setThemeAuto"></label>
           <label class="field"><div class="field-text"><strong data-i18n="settings.effects"></strong><span class="muted" data-i18n="settings.effectsHint"></span></div><input type="checkbox" class="switch" id="setFx"></label>
         </section>
         <section class="panel">
@@ -302,12 +309,18 @@ try {
           <h2 data-i18n="settings.data"></h2>
           <div class="field">
             <div class="field-text"><strong data-i18n="settings.saves"></strong><span class="muted" data-i18n="settings.savesHint"></span></div>
-            <div class="field-ctl"><button class="btn btn-secondary" id="openSaves"><i data-ic="folder"></i><span data-i18n="common.open"></span></button></div>
+            <div class="field-ctl"><button class="btn btn-secondary" id="savesCopies" data-i18n="settings.savesCopies"></button><button class="btn btn-ghost btn-icon" id="openSaves" data-i18n-title="common.openFolder"><i data-ic="folder"></i></button></div>
           </div>
+          <label class="field"><div class="field-text"><strong data-i18n="settings.backupSaves"></strong><span class="muted" data-i18n="settings.backupSavesHint"></span></div><input type="checkbox" class="switch" id="setBackup"></label>
           <div class="field">
             <div class="field-text"><strong data-i18n="settings.appData"></strong><span class="muted" data-i18n="settings.appDataHint"></span></div>
             <div class="field-ctl"><button class="btn btn-secondary" id="clearCache" data-i18n="settings.clearCache"></button><button class="btn btn-ghost btn-icon" id="openData" data-i18n-title="common.openFolder"><i data-ic="folder"></i></button></div>
           </div>
+        </section>
+        <section class="panel">
+          <h2>Loomfly</h2>
+          <label class="field"><div class="field-text"><strong data-i18n="settings.checkUpdates"></strong><span class="muted" data-i18n="settings.checkUpdatesHint"></span></div><input type="checkbox" class="switch" id="setCheckUpdates"></label>
+          <div class="field"><div class="field-text"><strong id="appVersionText"></strong></div><div class="field-ctl"><button class="btn btn-secondary" id="checkApp" data-i18n="settings.checkNow"></button></div></div>
         </section>
         <section class="panel panel-danger">
           <h2 data-i18n="settings.danger"></h2>
@@ -351,5 +364,6 @@ try {
 <script src="locales/zh-CN.js"></script>
 <script src="styles.js"></script>
 <script src="app.js"></script>
+<script src="features.js"></script>
 </body>
 </html>

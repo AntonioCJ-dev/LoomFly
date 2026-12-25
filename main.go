@@ -38,12 +38,12 @@ func appDataDir() string {
 func platformName() string { return runtime.GOOS }
 
 // forwardToRunning hands a ror2mm:// link (or just a focus request) to an already-open Loomfly.
-func forwardToRunning(dataDir, ext string) bool {
+func forwardToRunning(dataDir, ext, play string) bool {
 	var inf instanceInfo
 	if !readJSON(filepath.Join(dataDir, "instance.json"), &inf) || inf.Addr == "" {
 		return false
 	}
-	body, _ := json.Marshal(map[string]string{"url": ext})
+	body, _ := json.Marshal(map[string]string{"url": ext, "play": play})
 	req, _ := http.NewRequest("POST", "http://"+inf.Addr+"/api/external", bytes.NewReader(body))
 	req.Header.Set("X-Token", inf.Token)
 	resp, err := (&http.Client{Timeout: 3 * time.Second}).Do(req)
@@ -63,7 +63,8 @@ func main() {
 			ext = a
 		}
 	}
-	if forwardToRunning(dataDir, ext) {
+	play := parsePlayArg(os.Args[1:])
+	if forwardToRunning(dataDir, ext, play) {
 		return
 	}
 	m := NewManager(dataDir)
@@ -78,6 +79,12 @@ func main() {
 	inst := filepath.Join(dataDir, "instance.json")
 	_ = writeJSON(inst, instanceInfo{Addr: s.addr, Token: s.token, PID: os.Getpid()})
 	defer os.Remove(inst)
+	if play != "" {
+		m.requestPlay(play)
+	}
+	stop := make(chan struct{})
+	defer close(stop)
+	go m.trackPlay(stop)
 	if ext != "" {
 		go func() { time.Sleep(1500 * time.Millisecond); s.handleExternalURL(ext) }()
 	}

@@ -28,6 +28,8 @@ type Server struct {
 	token   string
 	addr    string
 	onFocus func()
+	// onMinimize gets the window out of the way after a desktop shortcut started the game.
+	onMinimize func()
 	// onLook is called with the saved theme and style when they change (the native window repaints its
 	// background to match, so resizing never shows a strip of the old colour).
 	onLook atomic.Value // func(theme, style string)
@@ -115,6 +117,7 @@ func (s *Server) state() map[string]any {
 	ups := m.updates()
 	orph := m.orphans()
 	loader := m.state.Loader
+	previous := m.previousVersions()
 	settings := m.settings
 	settings.ActiveGame = activeID
 	settings.GamePath = g
@@ -143,6 +146,7 @@ func (s *Server) state() map[string]any {
 		})
 	}
 	m.mu.RUnlock()
+	played, playing := m.Playtime()
 	return map[string]any{
 		"version":        appVersion,
 		"activeGame":     activeID,
@@ -163,6 +167,10 @@ func (s *Server) state() map[string]any {
 		"catalogCount":   len(m.cat.All()),
 		"protocolIsUs":   ProtocolHandlerIsUs(),
 		"unmanaged":      m.Unmanaged(),
+		"previous":       previous,
+		"playtime":       played,
+		"playing":        playing,
+		"bisect":         m.Bisect(),
 		"platform":       platformName(),
 		"run": map[string]any{ // how this install runs: decides the setup hints shown on Linux/macOS
 			"host":   runtime.GOOS,
@@ -220,20 +228,24 @@ func reply(w http.ResponseWriter, v any, err error) {
 }
 
 type req struct {
-	Name    string `json:"name"`
-	Old     string `json:"old"`
-	Version string `json:"version"`
-	Cascade bool   `json:"cascade"`
-	Enabled bool   `json:"enabled"`
-	Empty   bool   `json:"empty"`
-	Path    string `json:"path"`
-	Content string `json:"content"`
-	Code    string `json:"code"`
-	What    string `json:"what"`
-	URL     string `json:"url"`
-	Game    string `json:"game"`
-	Active  bool   `json:"active"`
-	Vanilla bool   `json:"vanilla"`
+	Name    string   `json:"name"`
+	Old     string   `json:"old"`
+	Version string   `json:"version"`
+	Cascade bool     `json:"cascade"`
+	Enabled bool     `json:"enabled"`
+	Empty   bool     `json:"empty"`
+	Path    string   `json:"path"`
+	Content string   `json:"content"`
+	Code    string   `json:"code"`
+	What    string   `json:"what"`
+	URL     string   `json:"url"`
+	Game    string   `json:"game"`
+	Active  bool     `json:"active"`
+	Vanilla bool     `json:"vanilla"`
+	On      bool     `json:"on"`
+	Names   []string `json:"names"`
+	Play    string   `json:"play"`
+	Fails   bool     `json:"fails"`
 }
 
 func (s *Server) Start() (string, error) {
@@ -288,7 +300,54 @@ func (s *Server) routes(mux *http.ServeMux) {
 		s.byeAt.Store(time.Now().UnixNano())
 		reply(w, nil, nil)
 	})
-	mux.HandleFunc("GET /api/task", func(w http.ResponseWriter, r *http.Request) { writeJSONResp(w, m.Task()) })
+	mux.HandleFunc("GET /api/task", func(w http.ResponseWriter, r *http.Request) {
+		writeJSONResp(w, struct {
+			TaskInfo
+			Play  *PlayRequest `json:"play,omitempty"`
+			Plays int          `json:"plays"`
+		}{m.Task(), m.takePlayRequest(), m.PlayTurns()})
+	})
+	mux.HandleFunc("GET /api/app-update", func(w http.ResponseWriter, r *http.Request) {
+		v, err := m.AppUpdate(r.URL.Query().Get("force") == "1")
+		reply(w, v, err)
+	})
+	mux.HandleFunc("GET /api/saves", func(w http.ResponseWriter, r *http.Request) {
+		writeJSONResp(w, map[string]any{"backups": m.SaveBackups(), "files": len(saveFiles(m.savesDir())), "dir": m.savesDir()})
+	})
+	mux.HandleFunc("POST /api/saves/backup", func(w http.ResponseWriter, r *http.Request) {
+		n, err := m.BackupSaves(backupManual)
+		reply(w, map[string]string{"id": n}, err)
+	})
+	mux.HandleFunc("POST /api/saves/restore", func(w http.ResponseWriter, r *http.Request) { q := decode(r); reply(w, nil, m.RestoreSaves(q.Name)) })
+	mux.HandleFunc("POST /api/saves/delete", func(w http.ResponseWriter, r *http.Request) { q := decode(r); reply(w, nil, m.DeleteBackup(q.Name)) })
+	mux.HandleFunc("GET /api/adoptable", func(w http.ResponseWriter, r *http.Request) {
+		writeJSONResp(w, map[string]any{"mods": m.Adoptables()})
+	})
+	mux.HandleFunc("POST /api/adopt", func(w http.ResponseWriter, r *http.Request) {
+		n, err := m.Adopt(decode(r).Names)
+		reply(w, map[string]int{"count": n}, err)
+	})
+	mux.HandleFunc("POST /api/rollback", func(w http.ResponseWriter, r *http.Request) { q := decode(r); reply(w, nil, m.Rollback(q.Name)) })
+	mux.HandleFunc("POST /api/pin", func(w http.ResponseWriter, r *http.Request) { q := decode(r); reply(w, nil, m.SetPinned(q.Name, q.On)) })
+	mux.HandleFunc("POST /api/favorite", func(w http.ResponseWriter, r *http.Request) {
+		q := decode(r)
+		m.SetFavorite(q.Name, q.On)
+		reply(w, nil, nil)
+	})
+	mux.HandleFunc("POST /api/shortcut", func(w http.ResponseWriter, r *http.Request) {
+		p, err := m.CreateShortcut(decode(r).Name)
+		reply(w, map[string]string{"path": p}, err)
+	})
+	mux.HandleFunc("GET /api/diagnose", func(w http.ResponseWriter, r *http.Request) { writeJSONResp(w, m.Diagnose()) })
+	mux.HandleFunc("POST /api/bisect/start", func(w http.ResponseWriter, r *http.Request) { reply(w, nil, m.StartBisect()) })
+	mux.HandleFunc("POST /api/bisect/answer", func(w http.ResponseWriter, r *http.Request) { reply(w, nil, m.AnswerBisect(decode(r).Fails)) })
+	mux.HandleFunc("POST /api/bisect/stop", func(w http.ResponseWriter, r *http.Request) { reply(w, nil, m.StopBisect(decode(r).Name)) })
+	mux.HandleFunc("POST /api/minimize", func(w http.ResponseWriter, r *http.Request) {
+		if s.onMinimize != nil {
+			s.onMinimize()
+		}
+		reply(w, nil, nil)
+	})
 	mux.HandleFunc("GET /api/catalog", func(w http.ResponseWriter, r *http.Request) {
 		writeJSONResp(w, map[string]any{"packages": s.catalog(), "categories": m.cat.Categories(), "fetched": m.cat.Fetched()})
 	})
@@ -376,11 +435,18 @@ func (s *Server) routes(mux *http.ServeMux) {
 			return
 		}
 		gid := m.activeGameID()
+		warn := ""
+		if m.settings.BackupSaves && m.ModsActive() { // never a reason not to play
+			if _, err := m.BackupSaves(backupAuto); err != nil {
+				warn = err.Error()
+			}
+		}
+		m.noteLaunch(gid)
 		err := LaunchGameFor(gid, m.settings.GamePath, m.launchModeFor(gid))
 		if errors.Is(err, errUseLauncher) {
 			err = m.Lerr(nil, "launchFromLauncher")
 		}
-		reply(w, nil, err)
+		reply(w, map[string]string{"warn": warn}, err)
 	})
 	mux.HandleFunc("POST /api/open", func(w http.ResponseWriter, r *http.Request) {
 		q := decode(r)
@@ -416,6 +482,8 @@ func (s *Server) routes(mux *http.ServeMux) {
 			target = unityDataDir(gid, m.gamePathFor(gid))
 		case "data":
 			target = m.dataDir
+		case "backups":
+			target = m.backupsDir()
 		case "mod":
 			m.mu.RLock()
 			rec := m.findInstalled(q.Name)
@@ -579,6 +647,9 @@ func (s *Server) routes(mux *http.ServeMux) {
 		q := decode(r)
 		if s.onFocus != nil {
 			s.onFocus()
+		}
+		if q.Play != "" {
+			m.requestPlay(q.Play)
 		}
 		if q.URL != "" {
 			go s.handleExternalURL(q.URL)

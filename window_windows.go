@@ -199,6 +199,7 @@ func runWindow(url string, s *Server) {
 	}()
 	defer close(stop)
 
+	s.onMinimize = func() { wv.Dispatch(func() { procShowWindow.Call(hwnd, 6) }) } // SW_MINIMIZE
 	s.onFocus = func() {
 		wv.Dispatch(func() {
 			if r, _, _ := procIsIconic.Call(hwnd); r != 0 {

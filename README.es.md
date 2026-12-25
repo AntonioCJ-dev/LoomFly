@@ -30,6 +30,12 @@
 - **Modo vanilla**: juega sin mods sin desinstalar nada.
 - **Editor de configuración** de los `.cfg` y `.json` de los mods con interruptores, desplegables y deslizadores (o como texto). Guarda una copia antes de escribir.
 - **Registros** del cargador y de Unity en directo, con filtros de avisos y errores.
+- **¿Qué mod está fallando?** Loomfly lee los registros de la última partida, dice qué mod hay detrás de cada error y te deja desactivarlo. Si los registros no lo dicen, lo busca desactivando la mitad de los mods cada vez.
+- **Copias de tus partidas** antes de cada partida con mods, con una lista para volver a cualquiera.
+- **Volver a la versión anterior de un mod** y fijarla para que no se actualice.
+- **Los mods puestos a mano** se pueden añadir a Loomfly sin mover ningún archivo.
+- **Accesos directos y tiempo de juego** de cada perfil, y mods favoritos.
+- **Avisa de las versiones nuevas de Loomfly.** Nunca descarga nada por su cuenta y se puede desactivar.
 - **Dos temas y nueve estilos**: *Seda* (claro) y *Vacío* (oscuro), cada uno en uno de nueve estilos —*Aguja* (por defecto), *Abismo*, *Navegante*, *Eclipse*, *Pesadilla*, *Crisálida*, *Rosario*, *Alma de acero* y *Flor*— con su propia decoración, controles y barras de desplazamiento, y transición animada. Los efectos de ambiente se pueden desactivar en PC lentos.
 - **10 idiomas**: los mismos en los que salió Silksong.
 - **Windows, macOS y Linux**, con las versiones de Steam, GOG y Xbox de los juegos, y también Proton, Heroic y Lutris en Linux.

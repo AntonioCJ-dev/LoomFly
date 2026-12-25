@@ -9,6 +9,10 @@ const debounce = (fn, ms) => { let tm; return (...a) => { clearTimeout(tm); tm =
 
 /* ---------------------------------------------------------------- icons (Lucide, ISC) */
 const ICONS = {
+  pin: '<path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/>',
+  monitor: '<rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/>',
+  undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
+  gift: '<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M20 21H4"/>',
   compass: '<circle cx="12" cy="12" r="10"/><path d="m16.24 7.76-2.12 6.36-6.36 2.12 2.12-6.36z"/>',
   package: '<path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="m7.5 4.27 9 5.15"/>',
   arrowUp: '<circle cx="12" cy="12" r="10"/><path d="m16 12-4-4-4 4"/><path d="M12 16V8"/>',
@@ -375,12 +379,14 @@ function startFx(next, x, y, Rmax) {
 let themeBusy = false;
 async function switchTheme(next, origin) {
   if (document.documentElement.dataset.theme === next || themeBusy) return;
-  api.post('/api/settings', {theme: next}).catch(() => {});
+  const auto = S.st?.settings.themeAuto; // choosing by hand ends following the system
+  if (S.st) Object.assign(S.st.settings, {theme: next, themeAuto: false});
+  api.post('/api/settings', auto ? {theme: next, themeAuto: false} : {theme: next}).catch(() => {});
   await reveal(() => applyTheme(next), origin, next);
 }
 async function switchStyle(next, origin) {
   if (Deco.current() === next || themeBusy) return;
-  api.post('/api/settings', {style: next}).catch(() => {});
+  saveStyle(next);
   await reveal(() => applyStyle(next), origin, document.documentElement.dataset.theme);
 }
 // Circular reveal of the new look from the control that was clicked (View Transitions + fx canvas).
@@ -567,9 +573,10 @@ function toast(msg, kind = 'ok', ms = 4200, kicker = '') {
   setTimeout(() => { el.style.transition = 'opacity .22s, transform .22s'; el.style.opacity = '0'; el.style.transform = 'translateY(6px)'; setTimeout(() => el.remove(), 220); }, ms);
 }
 
-function modal({title, body = '', actions = []}) {
+function modal({title, body = '', actions = [], wide = false}) {
   return new Promise(resolve => {
     const card = $('#modalCard');
+    card.classList.toggle('wide', wide);
     card.innerHTML = `<h2>${esc(title)}</h2><div class="modal-body">${body}</div>${actions.length ? '<div class="modal-actions"></div>' : ''}`;
     const bar = $('.modal-actions', card);
     const close = v => { $('#modal').classList.add('hidden'); document.removeEventListener('keydown', onKey); resolve(v); };
@@ -614,6 +621,7 @@ async function act(fn, okMsg) {
     toast(e.message, 'err', 7000);
     throw e;
   } finally {
+    lastRunning = false; // the result was just shown: the progress poll must not show it again
     S.ownAction = false;
     await refreshState();
     pollTask();
@@ -628,10 +636,12 @@ function showTask(tk) {
   $('.progress', el).classList.toggle('indet', !(tk.progress >= 0));
   $('#taskFill').style.width = tk.progress >= 0 ? (tk.progress * 100).toFixed(1) + '%' : '';
 }
-let lastRunning = false, lastWarnLen = 0;
+let lastRunning = false, lastWarnLen = 0, lastPlays = -1;
 async function pollTask() {
   let tk;
   try { tk = await api.get('/api/task'); } catch { return; }
+  if (tk.play) runShortcut(tk.play);
+  if (tk.plays !== lastPlays) { if (lastPlays >= 0) refreshPlaytime(); lastPlays = tk.plays; }
   showTask(tk);
   const warn = tk.warn || [];
   if (warn.length > lastWarnLen) warn.slice(lastWarnLen).forEach(w => toast(w, 'warn', 6000));
@@ -657,8 +667,9 @@ async function refreshState() {
   if (!S.prefsSynced) {
     S.prefsSynced = true;
     const th = S.st.settings.theme;
-    if ((th === 'silk' || th === 'void') && th !== document.documentElement.dataset.theme) applyTheme(th);
-    const sty = S.st.settings.style;
+    if (S.st.settings.themeAuto) followSystem(false);
+    else if ((th === 'silk' || th === 'void') && th !== document.documentElement.dataset.theme) applyTheme(th);
+    const sty = styleFor(S.st.activeGame);
     if (Deco.STYLES.includes(sty) && sty !== Deco.current()) applyStyle(sty);
     const lg = S.st.settings.language;
     if (lg && lg !== I18N.lang) setLanguage(lg, false);
@@ -729,6 +740,7 @@ async function switchGame(gameId) {
   if ($('#searchInstalled')) $('#searchInstalled').value = '';
   closeDetail();
   await refreshState();
+  applyGameStyle($(`[data-game-set=${gameId}]`));
   await loadCatalog(false);
   if (!S.catalog.length || S.st.settings.autoRefresh) {
     await loadCatalog(true);
@@ -765,6 +777,9 @@ function renderChrome() {
   else if (!st.modsActive) gs.innerHTML = `<span class="dot"></span>${esc(t('status.vanilla'))}`;
   else gs.innerHTML = `<span class="dot ok"></span>${esc(t('status.active', {count: on}))}`;
   gs.title = st.gamePath || '';
+  renderPlaytime();
+  renderBisect();
+  AppUpdate.render();
   // badge shows the running version (major.minor); development builds keep the default
   const mv = /^v?(\d+\.\d+)/.exec(st.version || ''); if (mv) $('#brandVer').textContent = mv[1];
   renderPlatformNotes();
@@ -806,6 +821,7 @@ function emptyState(icon, title, text, btn = '') {
 }
 
 /* -------- explore */
+const FAV = '\u2665'; // the favourites entry of the category list
 function visibleCatalog() {
   const s = S.st.settings;
   return S.catalog.filter(p => (s.showNSFW || !p.nsfw) && (s.showDeprecated || !p.deprecated));
@@ -815,8 +831,9 @@ function renderCategories() {
   const counts = {};
   base.forEach(p => p.categories.forEach(c => { counts[c] = (counts[c] || 0) + 1; }));
   const cats = S.categories.filter(c => counts[c]).sort((a, b) => counts[b] - counts[a]);
-  paint($('#categoryList'), [['', t('explore.all'), base.length], ...cats.map(c => [c, catName(c), counts[c]])]
-    .map(([v, label, n]) => `<button class="cat ${S.cat === v ? 'on' : ''}" data-cat="${esc(v)}"><span class="cat-name">${esc(label)}</span><span class="n">${I18N.num(n)}</span></button>`));
+  const nFav = base.filter(p => isFav(p.fullName)).length;
+  paint($('#categoryList'), [['', t('explore.all'), base.length], ...(nFav || S.cat === FAV ? [[FAV, t('explore.favorites'), nFav]] : []), ...cats.map(c => [c, catName(c), counts[c]])]
+    .map(([v, label, n]) => `<button class="cat ${S.cat === v ? 'on' : ''}" data-cat="${esc(v)}"><span class="cat-name">${v === FAV ? ic('heart') : ''}${esc(label)}</span><span class="n">${I18N.num(n)}</span></button>`));
 }
 function syncSortOptions() {
   const sel = $('#sort');
@@ -845,7 +862,7 @@ function filteredCatalog() {
   const q = S.q.trim().toLowerCase();
   const im = installedMap();
   const list = visibleCatalog().filter(p =>
-    (!S.cat || p.categories.includes(S.cat)) &&
+    (!S.cat || (S.cat === FAV ? isFav(p.fullName) : p.categories.includes(S.cat))) &&
     (!S.hideInstalled || !im.has(p.fullName.toLowerCase())) &&
     (!q || pretty(p.name).toLowerCase().includes(q) || p.owner.toLowerCase().includes(q) || p.description.toLowerCase().includes(q)));
   const byName = (a, b) => pretty(a.name).localeCompare(pretty(b.name), I18N.lang);
@@ -888,7 +905,7 @@ function cardHTML(p, rec, up) {
       <div class="stats">
         ${statsHTML}
       </div>
-      ${cardAction(p, rec, up)}
+      <div class="card-act">${favBtn(p.fullName)}${cardAction(p, rec, up)}</div>
     </div>
   </article>`;
 }
@@ -989,7 +1006,7 @@ function renderExplore() {
   const im = installedMap(), um = updateMap();
   const shown = items.slice(0, S.page * S.perPage);
   paint(list, shown.length ? shown.map(p => cardHTML(p, im.get(p.fullName.toLowerCase()), um.get(p.fullName.toLowerCase())))
-    : [emptyState('search', t('explore.noResults'), S.q ? t('explore.noResultsQuery', {q: S.q}) : t('explore.noResultsFilters'),
+    : [S.cat === FAV && !S.q ? emptyState('heart', t('explore.favorites'), t('explore.noFavorites')) : emptyState('search', t('explore.noResults'), S.q ? t('explore.noResultsQuery', {q: S.q}) : t('explore.noResultsFilters'),
       `<button class="btn btn-secondary" data-act="clearFilters">${esc(t('explore.clearFilters'))}</button>`)]);
   const lm = $('#loadMore');
   const rest = items.length - shown.length;
@@ -1028,7 +1045,7 @@ function renderInstalled() {
         const origin = r.local ? `<span class="pill">${ic('file')}${esc(t('installed.srcFile'))}</span>`
           : r.dependency ? `<span class="pill ghost" title="${esc(t('installed.srcDependencyTip'))}">${ic('gitBranch')}${esc(t('installed.srcDependency'))}</span>`
           : `<span class="pill ghost">${ic('box')}${esc(gameInfo().sourceName)}</span>`;
-        const ver = up ? `<span class="arrow"><span class="from">${esc(up.from)}</span>→<span class="to">${esc(up.to)}</span></span>` : `<span class="ver">${r.version === 'local' ? '—' : esc(r.version)}</span>`;
+        const ver = up ? `<span class="arrow"><span class="from">${esc(verText(up.from))}</span>→<span class="to">${esc(up.to)}</span></span>` : `<span class="ver">${esc(verText(r.version))}</span>${r.pinned ? `<span class="pin-mark" title="${esc(t('detail.pinnedTip'))}">${ic('pin')}</span>` : ''}`;
         const legacy = r.local && /^Instalado desde (.+)$/.exec(r.description || '');
         const desc = r.local && r.description?.startsWith('local:') ? t('installed.fromFile', {file: r.description.slice(6)}) : legacy ? t('installed.fromFile', {file: legacy[1]}) : (r.description || '');
         return `<div class="tr ${r.enabled ? '' : 'off'} ${S.selected === r.fullName ? 'sel' : ''}" data-open="${p ? esc(r.fullName) : ''}">
@@ -1051,7 +1068,7 @@ function renderInstalled() {
   const un = $('#unmanagedNote');
   if (st.unmanaged.length) {
     un.classList.remove('hidden');
-    un.innerHTML = `<span>${esc(t('installed.unmanaged', {count: st.unmanaged.length, list: I18N.list(st.unmanaged)}))}</span>`;
+    un.innerHTML = `<span>${esc(t('installed.unmanaged', {count: st.unmanaged.length, list: I18N.list(st.unmanaged)}))}</span><button class="btn btn-secondary btn-sm" data-act="adopt">${esc(t('adopt.btn'))}</button>`;
   } else un.classList.add('hidden');
 }
 
@@ -1061,6 +1078,9 @@ function renderUpdates() {
   const total = ups.length + (st.loaderUpdate ? 1 : 0);
   $('#updatesInfo').textContent = total ? t('updates.available', {count: total}) : t('updates.checked', {when: I18N.ago(st.catalogFetched)});
   $('#updateAll').disabled = !ups.length;
+  const pinned = st.installed.filter(r => r.pinned), pn = $('#pinnedNote');
+  pn.classList.toggle('hidden', !pinned.length);
+  pn.innerHTML = pinned.length ? `<span>${ic('pin')} ${esc(t('updates.pinned', {count: pinned.length, list: I18N.list(pinned.map(r => pretty(r.name)))}))}</span>` : '';
   const tb = $('#updatesTable');
   if (!total) { tb.innerHTML = emptyState('checkCircle', t('updates.upToDateTitle'), t('updates.upToDateText')); return; }
   let h = `<div class="thead"><span>${esc(t('installed.colMod'))}</span><span>${esc(t('installed.colVersion'))}</span><span>${esc(t('updates.colReleased'))}</span><span></span></div>`;
@@ -1070,7 +1090,7 @@ function renderUpdates() {
   h += ups.map(u => {
     const p = S.byName.get(u.fullName.toLowerCase());
     return `<div class="tr" data-open="${esc(u.fullName)}"><div class="cell-mod">${thumb(p?.icon, u.name, 'thumb-sm')}<div class="t"><span class="name">${esc(pretty(u.name))}</span><span class="sub">${esc(p?.owner || '')}</span></div></div>
-      <div class="cell-ver"><span class="arrow"><span class="from">${esc(u.from)}</span>→<span class="to">${esc(u.to)}</span></span></div>
+      <div class="cell-ver"><span class="arrow"><span class="from">${esc(verText(u.from))}</span>→<span class="to">${esc(u.to)}</span></span></div>
       <div class="cell-src muted">${esc(I18N.ago(p?.updated))}</div>
       <div class="cell-end"><button class="btn btn-ghost btn-sm" data-act="changelog" data-name="${esc(u.fullName)}">${esc(t('updates.changes'))}</button><button class="btn btn-primary btn-sm" data-act="install" data-name="${esc(u.fullName)}">${esc(t('common.update'))}</button></div></div>`;
   }).join('');
@@ -1094,11 +1114,12 @@ function renderProfiles() {
     const icons = p.mods.slice(0, 6).map(m => { const c = S.byName.get(m.toLowerCase()) || im.get(m.toLowerCase()); return thumb(c?.icon, modName(m)); }).join('');
     return `<article class="pcard ${active ? 'active' : ''}">
       <div class="pcard-head">
-        <div class="t"><h3>${esc(p.name)}</h3><div class="meta">${esc(t('profiles.meta', {count: p.mods.length, when: I18N.ago(p.created)}))}</div></div>
+        <div class="t"><h3>${esc(p.name)}</h3><div class="meta">${esc(t('profiles.meta', {count: p.mods.length, when: I18N.ago(p.created)}))}</div>${playText(p.name) ? `<div class="meta">${esc(playText(p.name))}</div>` : ''}</div>
         ${active ? `<span class="pill green">${ic('check')}${esc(t('profiles.activeBadge'))}</span>` : ''}
         <div class="menu-wrap">
           <button class="btn btn-ghost btn-sm btn-icon" data-menu="pm-${idx}" title="${esc(t('common.moreActions'))}">${ic('more')}</button>
           <div class="menu" id="pm-${idx}">
+            <button data-act="pshortcut" data-name="${esc(p.name)}">${ic('monitor')}${esc(t('shortcut.menu'))}</button>
             <button data-act="pshare" data-name="${esc(p.name)}">${ic('share')}${esc(t('profiles.share'))}</button>
             <button data-act="pexport" data-name="${esc(p.name)}">${ic('download')}${esc(t('profiles.export'))}</button>
             <button data-act="prename" data-name="${esc(p.name)}">${ic('pencil')}${esc(t('common.rename'))}</button>
@@ -1228,6 +1249,7 @@ async function loadLog() {
     view.innerHTML = r.content.split('\n').map(l => [l, cls(l)]).filter(([, c]) => keep(c)).map(([l, c]) => c ? `<span class="${c}">${esc(l)}</span>` : esc(l)).join('\n');
     if (atBottom) view.scrollTop = view.scrollHeight;
   }
+  renderDoctor();
   logTimer = setTimeout(loadLog, 3000);
 }
 
@@ -1314,9 +1336,14 @@ function renderSettings() {
     : t('settings.loaderMissing');
   $('#setRemoveCfg').checked = s.removeConfigOnRemove;
   $('#setAutoRefresh').checked = s.autoRefresh;
+  $('#setBackup').checked = s.backupSaves;
+  $('#setCheckUpdates').checked = s.checkUpdates;
+  $('#setThemeAuto').checked = s.themeAuto;
+  $('#setStylePerGame').checked = s.stylePerGame;
   $('#setProtocol').checked = s.protocolHandler && (st.protocolIsUs || st.platform !== 'windows');
   $('#setFx').checked = !document.documentElement.classList.contains('calm');
   $('#setLang').value = I18N.lang;
+  $('#appVersionText').textContent = t('settings.version', {v: st.version});
   $('#about').textContent = t('settings.about', {v: st.version});
   // Per-game cards in Settings
   const gl = $('#gamesConfigList');
@@ -1364,6 +1391,8 @@ async function openDetail(fullName) {
     actions = up ? `<button class="btn btn-primary" data-act="install" data-name="${esc(p.full_name)}">${ic('arrowUp')}${esc(t('detail.updateTo', {v: up.to}))}</button>` : '';
     actions += `<button class="btn btn-secondary" data-act="toggleBtn" data-name="${esc(p.full_name)}" data-on="${rec.enabled ? 0 : 1}">${ic('power')}${esc(rec.enabled ? t('common.disable') : t('common.enable'))}</button>
       <button class="btn btn-secondary btn-icon" data-act="openmod" data-name="${esc(p.full_name)}" title="${esc(t('common.openFolder'))}">${ic('folder')}</button>
+      ${rec.local ? '' : `<button class="btn btn-secondary btn-icon ${rec.pinned ? 'on' : ''}" data-act="pin" data-on="${rec.pinned ? 0 : 1}" data-name="${esc(rec.fullName)}" title="${esc(rec.pinned ? t('detail.unpin') : t('detail.pin'))}">${ic('pin')}</button>`}
+      ${S.st.previous?.[rec.fullName] ? `<button class="btn btn-secondary" data-act="goback" data-name="${esc(rec.fullName)}">${ic('undo')}${esc(t('detail.goBack', {v: verText(S.st.previous[rec.fullName])}))}</button>` : ''}
       <button class="btn btn-danger btn-icon" data-act="uninstall" data-name="${esc(p.full_name)}" title="${esc(t('common.uninstall'))}">${ic('trash')}</button>`;
   }
   body.innerHTML = `
@@ -1375,11 +1404,11 @@ async function openDetail(fullName) {
       <div class="d-bar"><button class="btn btn-ghost btn-sm btn-icon" data-act="closeDetail" title="${esc(t('common.close'))}">${ic('x')}</button></div>
     </div>
     <div class="d-head">${thumb(v.icon, p.name, 'thumb-lg')}
-      <div class="d-title"><h2>${esc(pretty(p.name))}</h2><div class="by">${esc(t('detail.by', {owner: p.owner}))}${rec ? ` · ${esc(t('detail.youHave', {v: rec.version}))}` : ''}</div>
+      <div class="d-title"><h2>${esc(pretty(p.name))}</h2><div class="by">${esc(t('detail.by', {owner: p.owner}))}${rec ? ` · ${esc(t('detail.youHave', {v: verText(rec.version)}))}` : ''}</div>
       <div class="d-tags">${rec ? (rec.enabled ? `<span class="pill green">${ic('check')}${esc(t('badge.installed'))}</span>` : `<span class="pill">${esc(t('badge.disabled'))}</span>`) : ''}${p.is_deprecated ? `<span class="pill red">${esc(t('badge.deprecated'))}</span>` : ''}${cats.map(c => `<span class="pill ghost">${esc(catName(c))}</span>`).join('')}</div></div>
     </div>
     <p class="d-desc">${esc(v.description)}</p>
-    <div class="d-actions">${actions}</div>
+    <div class="d-actions">${actions}${favBtn(p.full_name, '')}</div>
     <div class="d-stats">
       <div><span>${esc(t('detail.downloads'))}</span><b>${isHK() && !total ? '—' : I18N.compact(total)}</b></div>
       <div><span>${esc(t('detail.rating'))}</span><b>${isHK() && !p.rating_score ? '—' : I18N.num(p.rating_score)}</b></div>
@@ -1460,12 +1489,16 @@ function refreshDetail() { if (S.selected && $('#detail').classList.contains('op
 /* ---------------------------------------------------------------- mod operations */
 async function doInstall(name, version) {
   if (!S.st?.gameValid) {
-    toast(`Configura primero la carpeta de ${gameInfo().name} en Ajustes para poder instalar mods.`, 'warn', 5200, gameInfo().shortName);
+    toast(t('ops.setFolderFirst', {game: gameInfo().name}), 'warn', 5200, gameInfo().shortName);
     return;
   }
   const p = S.byName.get(name.toLowerCase());
   const label = pretty(p?.name || modName(name));
   await act(() => api.post('/api/install', {name, version: version || ''}), t('ops.installed', {name: label})).catch(() => {});
+  // an older version chosen on purpose stays: otherwise it would be offered as an update at once
+  const rec = installedMap().get(name.toLowerCase());
+  if (version && p && version !== p.version && rec?.version === version && !rec.pinned) await setPin(rec.fullName, true);
+  else if (rec?.pinned && rec.version === p?.version) await setPin(rec.fullName, false, true);
   refreshDetail();
 }
 async function doUninstall(name) {
@@ -1614,6 +1647,7 @@ document.addEventListener('click', async e => {
     if (tg.type === 'checkbox') return;
     e.stopPropagation();
     const n = tg.dataset.name;
+    if (featureActs[tg.dataset.act]) return featureActs[tg.dataset.act](tg);
     switch (tg.dataset.act) {
       case 'install': return doInstall(n);
       case 'installver': return doInstall(n, tg.dataset.version);
@@ -1727,13 +1761,16 @@ $('#profileSelect').onchange = async e => {
   if (!name) { await saveSetting({activeProfile: ''}); toast(t('profiles.noneToast')); return; }
   await act(() => api.post('/api/profile/apply', {name}), t('profiles.activated', {name})).catch(() => {});
 };
-$('#play').onclick = async () => {
+async function launch() {
   try {
-    await api.post('/api/launch');
+    const r = await api.post('/api/launch');
+    if (r?.warn) toast(r.warn, 'warn', 6000);
     const modded = !!S.st.modsActive;
     toast(modded ? t('ops.launchingModded') : t('ops.launchingVanilla'), modded ? 'launch' : 'vanilla', 4200, modded ? t('mode.modded') : t('mode.vanilla'));
-  } catch (e) { toast(e.message, 'err'); }
-};
+    return true;
+  } catch (e) { toast(e.message, 'err'); return false; }
+}
+$('#play').onclick = launch;
 $$('[data-mode]').forEach(b => b.onclick = () => {
   const on = b.dataset.mode === 'on';
   if (on === S.st.modsActive) return;
@@ -1765,7 +1802,7 @@ $('#disableAll').onclick = () => act(() => api.post('/api/enable-all', {enabled:
 $('#openPlugins').onclick = () => api.post('/api/open', {what: 'plugins'}).catch(e => toast(e.message, 'err'));
 $('#openConfigDir').onclick = () => api.post('/api/open', {what: 'config'}).catch(e => toast(e.message, 'err'));
 $('#configFilter').oninput = debounce(renderConfigList, 120);
-$('#logRefresh').onclick = loadLog;
+$('#logRefresh').onclick = () => { loadLog(); renderDoctor(true); };
 $('#logCopy').onclick = async () => { try { await navigator.clipboard.writeText($('#logView').innerText); toast(t('logs.copied')); } catch { toast(t('logs.copyFailed'), 'err'); } };
 $('#detectGame').onclick = () => detectGame('#detectResults');
 $('#pickGame').onclick = pickGame;
@@ -1872,6 +1909,7 @@ setTimeout(() => { if (S.booting) { S.booting = false; setView('explore'); } hid
   Deco.set(Deco.current());
   applyTheme(document.documentElement.dataset.theme || 'void');
   S.booting = true;
+  if (document.readyState === 'loading') await new Promise(r => addEventListener('DOMContentLoaded', r, {once: true})); // features.js comes next
   await refreshState();
   const needFetch = !S.st?.catalogCount || S.st.settings.autoRefresh;
   if (S.st?.catalogCount) await loadCatalog(false).catch(e => toast(e.message, 'err'));
@@ -1880,6 +1918,7 @@ setTimeout(() => { if (S.booting) { S.booting = false; setView('explore'); } hid
   await settled();
   hideSplash();
   warmPreviews();
+  AppUpdate.check();
   await maybeShowFirstRunSetup();
   if (needFetch) {
     if (S.catalog.length) await new Promise(r => setTimeout(r, 600)); // let the page appear first

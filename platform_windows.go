@@ -9,7 +9,9 @@ import (
 	"regexp"
 	"strings"
 	"syscall"
+	"unsafe"
 
+	"golang.org/x/sys/windows"
 	"golang.org/x/sys/windows/registry"
 )
 
@@ -260,6 +262,47 @@ func SetProtocolHandler(on bool) error {
 	}
 	defer ck.Close()
 	return ck.SetStringValue("", `"`+exe+`" "%1"`)
+}
+
+// gameRunning looks for the game's executable among the running processes.
+func gameRunning(gameID, gameDir string) bool {
+	exe := strings.ToLower(filepath.Base(FindGameExeFor(gameID, gameDir)))
+	if exe == "." || exe == "" {
+		return false
+	}
+	snap, err := windows.CreateToolhelp32Snapshot(windows.TH32CS_SNAPPROCESS, 0)
+	if err != nil {
+		return false
+	}
+	defer windows.CloseHandle(snap)
+	var e windows.ProcessEntry32
+	e.Size = uint32(unsafe.Sizeof(e))
+	for err = windows.Process32First(snap, &e); err == nil; err = windows.Process32Next(snap, &e) {
+		if strings.ToLower(windows.UTF16ToString(e.ExeFile[:])) == exe {
+			return true
+		}
+	}
+	return false
+}
+
+// createShortcut leaves a .lnk on the desktop that opens Loomfly and starts this game and profile.
+func createShortcut(name, exe, play string) (string, error) {
+	const script = `$d = [Environment]::GetFolderPath('Desktop')
+$p = Join-Path $d ($env:LOOMFLY_LNK_NAME + '.lnk')
+$s = (New-Object -ComObject WScript.Shell).CreateShortcut($p)
+$s.TargetPath = $env:LOOMFLY_LNK_EXE
+$s.Arguments = '--play "' + $env:LOOMFLY_LNK_PLAY + '"'
+$s.WorkingDirectory = Split-Path $env:LOOMFLY_LNK_EXE
+$s.IconLocation = $env:LOOMFLY_LNK_EXE + ',0'
+$s.Save()
+[Console]::OutputEncoding=[Text.Encoding]::UTF8; Write-Output $p`
+	cmd := hidden(exec.Command("powershell", "-NoProfile", "-NonInteractive", "-Command", "$ErrorActionPreference='Stop'\n"+script))
+	cmd.Env = append(os.Environ(), "LOOMFLY_LNK_NAME="+name, "LOOMFLY_LNK_EXE="+exe, "LOOMFLY_LNK_PLAY="+strings.ReplaceAll(play, `"`, ""))
+	out, err := cmd.Output()
+	if err != nil {
+		return "", err
+	}
+	return strings.TrimSpace(string(out)), nil
 }
 
 func ProtocolHandlerIsUs() bool {

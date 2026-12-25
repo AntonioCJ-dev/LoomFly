@@ -9,7 +9,6 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
-	"unicode"
 )
 
 func (m *Manager) isHK() bool {
@@ -205,6 +204,7 @@ func (m *Manager) hkRemoveAllModding() error {
 			_ = os.Remove(filepath.Join(hkManagedDir(g), f))
 		}
 	}
+	_ = os.RemoveAll(m.previousRoot())
 	if err := os.RemoveAll(hkModsDir(g)); err != nil {
 		return m.Lerr(err, "removeBepFailed")
 	}
@@ -215,7 +215,7 @@ func (m *Manager) hkRemoveAllModding() error {
 }
 
 // hkInstallModArchive installs a downloaded Hollow Knight mod (.zip or .dll).
-func (m *Manager) hkInstallModArchive(pkg *TSPackage, ver *TSVersion, zp string, asDep bool) error {
+func (m *Manager) hkInstallModArchive(pkg *TSPackage, ver *TSVersion, zp string, asDep bool) (err error) {
 	modFolder := pkg.InternalID
 	if modFolder == "" {
 		modFolder = displayName(pkg.FullName)
@@ -233,7 +233,15 @@ func (m *Manager) hkInstallModArchive(pkg *TSPackage, ver *TSVersion, zp string,
 	if old != nil {
 		asDep = asDep && old.Dependency
 		wasDisabled = !old.Enabled
+		if err := m.keepPrevious(old, ver.VersionNumber); err != nil {
+			return err
+		}
 		m.removeFiles(old, false)
+		defer func() {
+			if err != nil {
+				m.undoUpdate(old)
+			}
+		}()
 	}
 
 	var files []string
@@ -325,15 +333,7 @@ func (m *Manager) hkInstallModArchive(pkg *TSPackage, ver *TSVersion, zp string,
 // hkExistingFolder finds the folder of a mod that was put there by hand under a slightly different name
 // ("Arcade Knight" for "ArcadeKnight"), so installing takes it over instead of leaving two copies.
 func (m *Manager) hkExistingFolder(want string) string {
-	plain := func(s string) string {
-		return strings.Map(func(r rune) rune {
-			if unicode.IsLetter(r) || unicode.IsDigit(r) {
-				return unicode.ToLower(r)
-			}
-			return -1
-		}, s)
-	}
-	key := plain(want)
+	key := plainName(want)
 	if key == "" {
 		return want
 	}
@@ -342,7 +342,7 @@ func (m *Manager) hkExistingFolder(want string) string {
 		if strings.EqualFold(name, want) {
 			return name
 		}
-		if fi, err := os.Stat(filepath.Join(hkModsDir(m.settings.GamePath), name)); err == nil && fi.IsDir() && plain(name) == key {
+		if fi, err := os.Stat(filepath.Join(hkModsDir(m.settings.GamePath), name)); err == nil && fi.IsDir() && plainName(name) == key {
 			found = name
 		}
 	}
