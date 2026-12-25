@@ -1448,7 +1448,12 @@ input[type=search]::-webkit-search-cancel-button:hover{background:var(--text)}
 /* keys of the mods, asking for help, launch options, and mods updated since the last big version */
 .pill.warn{border-color:transparent;background:var(--amber-soft);color:var(--amber);cursor:help;flex:none}
 .name-row{display:flex;align-items:center;gap:8px;min-width:0}.name-row .name{flex:0 1 auto;min-width:0}.name-row .pill{height:19px;font-size:11px;padding:0 7px}
-.age .ic{vertical-align:-2px}.age.new .ic{color:var(--green)}.age.mid .ic{color:var(--text-2)}.age.old .ic{color:var(--amber)}.age.fine .ic{color:var(--text-2)}.cell-ver .age{display:inline-flex;vertical-align:middle;margin-right:7px;cursor:help}.cell-ver .age .ic{width:14px;height:14px}
+.age{display:inline-flex;align-items:center;gap:6px;cursor:help}
+/* the icon in a disc of its own colour: it stands out, and is easy to point at */
+.age .ic{box-sizing:border-box;flex:none;width:22px;height:22px;padding:4.5px;border-radius:50%;stroke-width:2.4;background:color-mix(in srgb,currentColor 16%,transparent);transition:background .15s}
+.age:hover .ic{background:color-mix(in srgb,currentColor 28%,transparent)}
+.age.new .ic{color:color-mix(in srgb,var(--green) 80%,var(--text))}.age.mid .ic,.age.fine .ic{color:var(--text-2)}.age.old:not(.fine) .ic{color:color-mix(in srgb,var(--amber) 80%,var(--text))}
+.cell-ver .age{vertical-align:middle;margin-right:8px}
 .pill.sea{border-color:transparent;background:color-mix(in srgb,var(--text) 9%,transparent);color:var(--text-2)}
 .pill.sea .ic{color:var(--green)}
 .keys-row{margin-bottom:6px;border-bottom:1px solid var(--line);border-radius:var(--r) var(--r) 0 0;padding-bottom:11px;flex:none}

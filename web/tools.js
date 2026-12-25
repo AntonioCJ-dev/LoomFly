@@ -14,7 +14,7 @@ const ageOf = date => {
   if (!u) return m ? (sinceDay(date) >= m.date ? 'mid' : 'old') : '';
   return Date.parse(date) >= Date.parse(u.when) ? 'new' : m && sinceDay(date) >= m.date ? 'mid' : 'old';
 };
-const AGE_ICON = {new: 'checkCircle', mid: 'check', old: 'history'};
+const AGE_ICON = {new: 'checkCheck', mid: 'check', old: 'history'};
 function ageTip(date, name) {
   const age = ageOf(date), u = S.st.gameDate, when = I18N.date(date), m = milestone();
   const vals = {when, date: u ? I18N.date(u.when) : m ? I18N.date(m.date) : '', name: m?.name || ''};
