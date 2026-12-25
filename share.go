@@ -51,6 +51,18 @@ func parseVer(v string) r2xVersion {
 	return r2xVersion{get(0), get(1), get(2)}
 }
 
+var hkModSettingsRe = regexp.MustCompile(`(?i)^[^/]+\.GlobalSettings\.json$`)
+
+// isModSettings reports whether a file of configDir (relative, forward slashes) holds a mod's settings and may
+// travel with a profile. Hollow Knight's folder is the game's whole data folder: the player's saves and logs
+// are there too, and must never leave the computer.
+func (m *Manager) isModSettings(rel string) bool {
+	if m.isHK() {
+		return hkModSettingsRe.MatchString(rel)
+	}
+	return !strings.HasSuffix(strings.ToLower(rel), ".bak")
+}
+
 // buildProfileZip creates an .r2z archive for the given profile (or the current state if name is "").
 func (m *Manager) buildProfileZip(name string) ([]byte, error) {
 	m.mu.RLock()
@@ -107,7 +119,7 @@ func (m *Manager) buildProfileZip(name string) ([]byte, error) {
 			return nil
 		}
 		rel, _ := filepath.Rel(root, p)
-		if strings.HasSuffix(strings.ToLower(rel), ".bak") {
+		if !m.isModSettings(filepath.ToSlash(rel)) {
 			return nil
 		}
 		fw, err := zw.Create("BepInEx/config/" + filepath.ToSlash(rel))
@@ -269,8 +281,10 @@ func (m *Manager) ImportProfileZip(data []byte, fallbackName string) (string, er
 			if p == "" || !strings.HasPrefix(strings.ToLower(p), "bepinex/config/") {
 				continue
 			}
-			dest := filepath.Join(m.settings.GamePath, filepath.FromSlash("BepInEx/config/"+p[len("bepinex/config/"):]))
-			_ = extractFile(f, dest)
+			rel := p[len("bepinex/config/"):]
+			if dir := m.configDir(); dir != "" && m.isModSettings(rel) {
+				_ = extractFile(f, filepath.Join(dir, filepath.FromSlash(rel)))
+			}
 		}
 		m.profiles = append(m.profiles, Profile{Name: name, Game: m.activeGameID(), Mods: m.enabledList(), Created: time.Now()})
 		m.setActiveProfileField(m.activeGameID(), name)
