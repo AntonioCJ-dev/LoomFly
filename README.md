@@ -39,7 +39,7 @@
 - **Go back to a mod's previous version** and pin it so it isn't updated.
 - **Mods installed by hand** can be added to Loomfly without moving any file.
 - **Shortcuts and play time** for each profile, plus favourite mods.
-- **Tells you about new versions of Loomfly.** It never downloads anything by itself, and you can turn it off.
+- **Updates itself when you say so**: Loomfly tells you about a new version and, with one button, checks it, installs it and restarts. If it doesn't start, the previous one comes back. On macOS the button opens the download page.
 - **Two themes, nine styles**: *Silk* (light) and *Void* (dark), each drawn in one of nine styles — *Needle* (default), *Abyss*, *Seafarer*, *Eclipse*, *Nightmare*, *Cocoon*, *Rosary*, *Steel Soul* and *Flower* — with their own decoration, controls and scrollbars, and an animated transition. Ambient effects can be turned off for slower PCs.
 - **10 languages**: English, Spanish, French, German, Italian, Brazilian Portuguese, Russian, Japanese, Korean and Simplified Chinese — the languages Silksong itself ships in.
 - **Windows, macOS and Linux**, with the Steam, GOG and Xbox versions of the games, plus Proton, Heroic and Lutris on Linux.

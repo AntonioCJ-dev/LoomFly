@@ -14,6 +14,7 @@ import (
 	"runtime"
 	"sort"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 )
@@ -30,6 +31,12 @@ type Server struct {
 	onFocus func()
 	// onMinimize gets the window out of the way after a desktop shortcut started the game.
 	onMinimize func()
+	// onClose closes the window (and with it Loomfly); with restart set, main starts the updated program.
+	onClose func()
+	restart atomic.Bool
+	updated string // "ok" or "failed" right after an update, for the page to say so once
+	onReady func() // called when the page asks for its first state
+	ready   sync.Once
 	// onLook is called with the saved theme and style when they change (the native window repaints its
 	// background to match, so resizing never shows a strip of the old colour).
 	onLook atomic.Value // func(theme, style string)
@@ -290,7 +297,16 @@ func decode(r *http.Request) req {
 
 func (s *Server) routes(mux *http.ServeMux) {
 	m := s.m
-	mux.HandleFunc("GET /api/state", func(w http.ResponseWriter, r *http.Request) { writeJSONResp(w, s.state()) })
+	mux.HandleFunc("GET /api/state", func(w http.ResponseWriter, r *http.Request) {
+		st := s.state()
+		s.ready.Do(func() {
+			st["updated"] = s.updated
+			if s.onReady != nil {
+				go s.onReady()
+			}
+		})
+		writeJSONResp(w, st)
+	})
 	mux.HandleFunc("POST /api/ping", func(w http.ResponseWriter, r *http.Request) {
 		s.lastPing.Store(time.Now().UnixNano())
 		s.byeAt.Store(0)
@@ -310,6 +326,18 @@ func (s *Server) routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/app-update", func(w http.ResponseWriter, r *http.Request) {
 		v, err := m.AppUpdate(r.URL.Query().Get("force") == "1")
 		reply(w, v, err)
+	})
+	mux.HandleFunc("POST /api/app-update/install", func(w http.ResponseWriter, r *http.Request) {
+		v, err := m.InstallUpdate()
+		reply(w, map[string]string{"version": v}, err)
+		if err == nil {
+			s.restart.Store(true)
+			time.AfterFunc(900*time.Millisecond, func() {
+				if s.onClose != nil {
+					s.onClose()
+				}
+			})
+		}
 	})
 	mux.HandleFunc("GET /api/saves", func(w http.ResponseWriter, r *http.Request) {
 		writeJSONResp(w, map[string]any{"backups": m.SaveBackups(), "files": len(saveFiles(m.savesDir())), "dir": m.savesDir()})

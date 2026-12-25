@@ -55,6 +55,19 @@ func forwardToRunning(dataDir, ext, play string) bool {
 }
 
 func main() {
+	check, good, updated := parseUpdateArgs(os.Args[1:])
+	if check {
+		if !good {
+			os.Exit(3)
+		}
+		return
+	}
+	if a := os.Args; len(a) == 4 && a[1] == argFinish {
+		time.Sleep(700 * time.Millisecond) // the closed window's browser lets go of its files
+		restartUpdated(a[2], a[3], time.Minute)
+		return
+	}
+	exe, _ := ownExe() // before an update renames the file
 	dataDir := appDataDir()
 	_ = os.MkdirAll(dataDir, 0o755)
 	ext := ""
@@ -70,7 +83,10 @@ func main() {
 	m := NewManager(dataDir)
 	tb := make([]byte, 24)
 	_, _ = rand.Read(tb)
-	s := &Server{m: m, token: hex.EncodeToString(tb)}
+	s := &Server{m: m, token: hex.EncodeToString(tb), updated: updated}
+	if updated == "ok" {
+		s.onReady = func() { updateDone(exe, dataDir) }
+	}
 	url, err := s.Start()
 	if err != nil {
 		fatal(m.L("startFailed") + ": " + err.Error())
@@ -78,15 +94,18 @@ func main() {
 	}
 	inst := filepath.Join(dataDir, "instance.json")
 	_ = writeJSON(inst, instanceInfo{Addr: s.addr, Token: s.token, PID: os.Getpid()})
-	defer os.Remove(inst)
 	if play != "" {
 		m.requestPlay(play)
 	}
 	stop := make(chan struct{})
-	defer close(stop)
 	go m.trackPlay(stop)
 	if ext != "" {
 		go func() { time.Sleep(1500 * time.Millisecond); s.handleExternalURL(ext) }()
 	}
 	runWindow(url, s)
+	close(stop)
+	_ = os.Remove(inst)
+	if s.restart.Load() {
+		finishUpdate(exe, dataDir)
+	}
 }

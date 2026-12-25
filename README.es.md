@@ -35,7 +35,7 @@
 - **Volver a la versión anterior de un mod** y fijarla para que no se actualice.
 - **Los mods puestos a mano** se pueden añadir a Loomfly sin mover ningún archivo.
 - **Accesos directos y tiempo de juego** de cada perfil, y mods favoritos.
-- **Avisa de las versiones nuevas de Loomfly.** Nunca descarga nada por su cuenta y se puede desactivar.
+- **Se actualiza cuando tú quieras**: Loomfly avisa de la versión nueva y, con un botón, la comprueba, la instala y se reinicia. Si no arranca, vuelve la anterior. En macOS el botón abre la página de descarga.
 - **Dos temas y nueve estilos**: *Seda* (claro) y *Vacío* (oscuro), cada uno en uno de nueve estilos —*Aguja* (por defecto), *Abismo*, *Navegante*, *Eclipse*, *Pesadilla*, *Crisálida*, *Rosario*, *Alma de acero* y *Flor*— con su propia decoración, controles y barras de desplazamiento, y transición animada. Los efectos de ambiente se pueden desactivar en PC lentos.
 - **10 idiomas**: los mismos en los que salió Silksong.
 - **Windows, macOS y Linux**, con las versiones de Steam, GOG y Xbox de los juegos, y también Proton, Heroic y Lutris en Linux.

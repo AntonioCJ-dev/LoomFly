@@ -200,6 +200,8 @@ func runWindow(url string, s *Server) {
 	defer close(stop)
 
 	s.onMinimize = func() { wv.Dispatch(func() { procShowWindow.Call(hwnd, 6) }) } // SW_MINIMIZE
+	// Like its X button: Terminate alone would leave a dead window on screen.
+	s.onClose = func() { wv.Destroy() }
 	s.onFocus = func() {
 		wv.Dispatch(func() {
 			if r, _, _ := procIsIconic.Call(hwnd); r != 0 {
@@ -207,6 +209,14 @@ func runWindow(url string, s *Server) {
 			}
 			procSetForeground.Call(hwnd)
 		})
+	}
+	if s.updated != "" {
+		// Restarted by an update: Windows doesn't let it take the focus by itself and would open it behind
+		// whatever is there. Being topmost for an instant brings it in front.
+		const noMoveNoSize = 0x0001 | 0x0002
+		procSetWindowPos.Call(hwnd, ^uintptr(0), 0, 0, 0, 0, noMoveNoSize) // HWND_TOPMOST
+		procSetWindowPos.Call(hwnd, ^uintptr(1), 0, 0, 0, 0, noMoveNoSize) // HWND_NOTOPMOST
+		procSetForeground.Call(hwnd)
 	}
 	wv.Navigate(url)
 	wv.Run()

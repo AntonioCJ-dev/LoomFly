@@ -3,6 +3,11 @@ package main
 func init() {
 	registerLang("en", map[string]string{
 		"updateCheckFailed": "Couldn’t check for a new version of Loomfly",
+		"updateFailed":      "Loomfly couldn’t be updated. You still have the version you had.",
+		"updateNoWrite":     "Loomfly can’t write to its folder ({0}). Move it to another folder or download the new version by hand.",
+		"updateDamaged":     "The download doesn’t match the published file, so nothing was changed. Try again.",
+		"updateWontRun":     "The new version doesn’t run on this computer, so nothing was changed.",
+		"taskAppUpdate":     "Updating Loomfly to {0}",
 		"noSaves":           "No save files were found for this game",
 		"backupFailed":      "Couldn’t copy the save files",
 		"backupGone":        "That copy no longer exists or is damaged",
@@ -101,6 +106,11 @@ func init() {
 
 	registerLang("es", map[string]string{
 		"updateCheckFailed": "No se pudo comprobar si hay una versión nueva de Loomfly",
+		"updateFailed":      "No se pudo actualizar Loomfly. Sigues con la versión que tenías.",
+		"updateNoWrite":     "Loomfly no puede escribir en su carpeta ({0}). Muévelo a otra carpeta o descarga la versión nueva a mano.",
+		"updateDamaged":     "La descarga no coincide con el archivo publicado, así que no se ha cambiado nada. Inténtalo otra vez.",
+		"updateWontRun":     "La versión nueva no funciona en este equipo, así que no se ha cambiado nada.",
+		"taskAppUpdate":     "Actualizando Loomfly a la {0}",
 		"noSaves":           "No se han encontrado partidas guardadas de este juego",
 		"backupFailed":      "No se pudieron copiar las partidas",
 		"backupGone":        "Esa copia ya no existe o está dañada",
@@ -199,6 +209,11 @@ func init() {
 
 	registerLang("fr", map[string]string{
 		"updateCheckFailed": "Impossible de vérifier s’il existe une nouvelle version de Loomfly",
+		"updateFailed":      "Impossible de mettre à jour Loomfly. Vous gardez la version que vous aviez.",
+		"updateNoWrite":     "Loomfly ne peut pas écrire dans son dossier ({0}). Déplacez-le dans un autre dossier ou téléchargez la nouvelle version à la main.",
+		"updateDamaged":     "Le téléchargement ne correspond pas au fichier publié : rien n’a été modifié. Réessayez.",
+		"updateWontRun":     "La nouvelle version ne fonctionne pas sur cet ordinateur : rien n’a été modifié.",
+		"taskAppUpdate":     "Mise à jour de Loomfly vers la {0}",
 		"noSaves":           "Aucune sauvegarde trouvée pour ce jeu",
 		"backupFailed":      "Impossible de copier les sauvegardes",
 		"backupGone":        "Cette copie n’existe plus ou est endommagée",
@@ -297,6 +312,11 @@ func init() {
 
 	registerLang("de", map[string]string{
 		"updateCheckFailed": "Es konnte nicht geprüft werden, ob es eine neue Loomfly-Version gibt",
+		"updateFailed":      "Loomfly konnte nicht aktualisiert werden. Du hast weiterhin deine bisherige Version.",
+		"updateNoWrite":     "Loomfly kann nicht in seinen Ordner schreiben ({0}). Verschiebe es in einen anderen Ordner oder lade die neue Version selbst herunter.",
+		"updateDamaged":     "Der Download stimmt nicht mit der veröffentlichten Datei überein. Es wurde nichts geändert. Versuche es noch einmal.",
+		"updateWontRun":     "Die neue Version läuft auf diesem Computer nicht. Es wurde nichts geändert.",
+		"taskAppUpdate":     "Loomfly wird auf {0} aktualisiert",
 		"noSaves":           "Für dieses Spiel wurden keine Spielstände gefunden",
 		"backupFailed":      "Die Spielstände konnten nicht kopiert werden",
 		"backupGone":        "Diese Kopie existiert nicht mehr oder ist beschädigt",
@@ -395,6 +415,11 @@ func init() {
 
 	registerLang("it", map[string]string{
 		"updateCheckFailed": "Impossibile verificare se c’è una nuova versione di Loomfly",
+		"updateFailed":      "Impossibile aggiornare Loomfly. Hai ancora la versione di prima.",
+		"updateNoWrite":     "Loomfly non può scrivere nella sua cartella ({0}). Spostalo in un’altra cartella o scarica la nuova versione a mano.",
+		"updateDamaged":     "Il download non corrisponde al file pubblicato, quindi non è cambiato nulla. Riprova.",
+		"updateWontRun":     "La nuova versione non funziona su questo computer, quindi non è cambiato nulla.",
+		"taskAppUpdate":     "Aggiornamento di Loomfly alla {0}",
 		"noSaves":           "Nessun salvataggio trovato per questo gioco",
 		"backupFailed":      "Impossibile copiare i salvataggi",
 		"backupGone":        "Quella copia non esiste più o è danneggiata",
@@ -493,6 +518,11 @@ func init() {
 
 	registerLang("pt-BR", map[string]string{
 		"updateCheckFailed": "Não foi possível verificar se há uma versão nova do Loomfly",
+		"updateFailed":      "Não foi possível atualizar o Loomfly. Você continua com a versão que tinha.",
+		"updateNoWrite":     "O Loomfly não pode gravar na pasta dele ({0}). Mova-o para outra pasta ou baixe a versão nova manualmente.",
+		"updateDamaged":     "O download não corresponde ao arquivo publicado, então nada foi alterado. Tente de novo.",
+		"updateWontRun":     "A versão nova não funciona neste computador, então nada foi alterado.",
+		"taskAppUpdate":     "Atualizando o Loomfly para a {0}",
 		"noSaves":           "Nenhum jogo salvo encontrado para este jogo",
 		"backupFailed":      "Não foi possível copiar os jogos salvos",
 		"backupGone":        "Essa cópia não existe mais ou está danificada",
@@ -591,6 +621,11 @@ func init() {
 
 	registerLang("ru", map[string]string{
 		"updateCheckFailed": "Не удалось проверить наличие новой версии Loomfly",
+		"updateFailed":      "Не удалось обновить Loomfly. У вас осталась прежняя версия.",
+		"updateNoWrite":     "Loomfly не может записывать в свою папку ({0}). Переместите её в другую папку или скачайте новую версию вручную.",
+		"updateDamaged":     "Загрузка не совпадает с опубликованным файлом, поэтому ничего не изменено. Попробуйте ещё раз.",
+		"updateWontRun":     "Новая версия не запускается на этом компьютере, поэтому ничего не изменено.",
+		"taskAppUpdate":     "Обновление Loomfly до {0}",
 		"noSaves":           "Сохранения этой игры не найдены",
 		"backupFailed":      "Не удалось скопировать сохранения",
 		"backupGone":        "Этой копии больше нет или она повреждена",
@@ -689,6 +724,11 @@ func init() {
 
 	registerLang("ja", map[string]string{
 		"updateCheckFailed": "Loomfly の新しいバージョンを確認できませんでした",
+		"updateFailed":      "Loomfly を更新できませんでした。これまでのバージョンのままです。",
+		"updateNoWrite":     "Loomfly が自分のフォルダー（{0}）に書き込めません。別のフォルダーに移すか、新しいバージョンを手動でダウンロードしてください。",
+		"updateDamaged":     "ダウンロードしたファイルが公開されているものと一致しないため、何も変更していません。もう一度お試しください。",
+		"updateWontRun":     "新しいバージョンはこのパソコンで動作しないため、何も変更していません。",
+		"taskAppUpdate":     "Loomfly を {0} に更新中",
 		"noSaves":           "このゲームのセーブデータが見つかりませんでした",
 		"backupFailed":      "セーブデータをコピーできませんでした",
 		"backupGone":        "そのコピーは存在しないか、破損しています",
@@ -787,6 +827,11 @@ func init() {
 
 	registerLang("ko", map[string]string{
 		"updateCheckFailed": "Loomfly의 새 버전을 확인하지 못했습니다",
+		"updateFailed":      "Loomfly를 업데이트하지 못했습니다. 기존 버전이 그대로 유지됩니다.",
+		"updateNoWrite":     "Loomfly가 자신의 폴더({0})에 쓸 수 없습니다. 다른 폴더로 옮기거나 새 버전을 직접 다운로드하세요.",
+		"updateDamaged":     "다운로드한 파일이 공개된 파일과 달라 아무것도 변경하지 않았습니다. 다시 시도하세요.",
+		"updateWontRun":     "새 버전이 이 컴퓨터에서 실행되지 않아 아무것도 변경하지 않았습니다.",
+		"taskAppUpdate":     "Loomfly를 {0}(으)로 업데이트하는 중",
 		"noSaves":           "이 게임의 저장 파일을 찾지 못했습니다",
 		"backupFailed":      "저장 파일을 복사하지 못했습니다",
 		"backupGone":        "그 사본은 더 이상 없거나 손상되었습니다",
@@ -885,6 +930,11 @@ func init() {
 
 	registerLang("zh-CN", map[string]string{
 		"updateCheckFailed": "无法检查 Loomfly 的新版本",
+		"updateFailed":      "无法更新 Loomfly，仍保留你原来的版本。",
+		"updateNoWrite":     "Loomfly 无法写入所在文件夹（{0}）。请将它移到其他文件夹，或手动下载新版本。",
+		"updateDamaged":     "下载的文件与发布的文件不一致，因此未做任何更改。请重试。",
+		"updateWontRun":     "新版本无法在这台电脑上运行，因此未做任何更改。",
+		"taskAppUpdate":     "正在将 Loomfly 更新到 {0}",
 		"noSaves":           "没有找到这个游戏的存档",
 		"backupFailed":      "无法复制存档",
 		"backupGone":        "该备份已不存在或已损坏",

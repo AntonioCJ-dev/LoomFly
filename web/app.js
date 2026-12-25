@@ -638,6 +638,7 @@ function showTask(tk) {
 }
 let lastRunning = false, lastWarnLen = 0, lastPlays = -1;
 async function pollTask() {
+  if (S.restarting) return;
   let tk;
   try { tk = await api.get('/api/task'); } catch { return; }
   if (tk.play) runShortcut(tk.play);
@@ -661,6 +662,7 @@ async function pollTask() {
 /* ---------------------------------------------------------------- data */
 async function refreshState() {
   try { S.st = await api.get('/api/state'); } catch (e) { toast(e.message, 'err'); return; }
+  if (S.st.updated) S.updated = S.st.updated; // said once, by the first answer after an update
   for (const k of ['installed', 'updates', 'orphans', 'profiles', 'unmanaged']) S.st[k] = S.st[k] || [];
   S.st.profiles.forEach(p => { p.mods = p.mods || []; });
   S.st.installed.forEach(r => { r.dependencies = r.dependencies || []; r.files = r.files || []; });
@@ -1054,6 +1056,7 @@ function renderInstalled() {
           <div class="cell-src">${origin}</div>
           <div class="cell-end">
             ${up ? `<button class="btn btn-primary btn-sm btn-icon" data-act="install" data-name="${esc(r.fullName)}" title="${esc(t('detail.updateTo', {v: up.to}))}">${ic('arrowUp')}</button>` : ''}
+            ${p ? favBtn(r.fullName) : ''}
             <button class="btn btn-ghost btn-sm btn-icon" data-act="openmod" data-name="${esc(r.fullName)}" title="${esc(t('common.openFolder'))}">${ic('folder')}</button>
             <button class="btn btn-ghost btn-sm btn-icon" data-act="uninstall" data-name="${esc(r.fullName)}" title="${esc(t('common.uninstall'))}">${ic('trash')}</button>
             <input type="checkbox" class="switch" data-act="toggle" data-name="${esc(r.fullName)}" ${r.enabled ? 'checked' : ''} aria-label="${esc(t('installed.enableAria', {name: pretty(r.name)}))}">
@@ -1918,6 +1921,7 @@ setTimeout(() => { if (S.booting) { S.booting = false; setView('explore'); } hid
   await settled();
   hideSplash();
   warmPreviews();
+  AppUpdate.greet();
   AppUpdate.check();
   await maybeShowFirstRunSetup();
   if (needFetch) {

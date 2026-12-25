@@ -24,9 +24,32 @@ const AppUpdate = {
     const v = await modal({title: t('appUpdate.title', {v: i.version}), wide: true,
       body: `<p>${esc(t('appUpdate.have', {v: S.st.version}))} <span class="muted">${esc(t('appUpdate.published', {when: I18N.ago(i.published)}))}</span></p>
         ${i.notes ? `<h4 class="sub-h">${esc(t('appUpdate.notes'))}</h4><div class="md release-notes">${sanitizeMarkdown(i.notes)}</div>` : ''}`,
-      actions: [{label: t('appUpdate.skip'), value: 'skip'}, {label: t('setup.later'), value: null}, {label: t('appUpdate.download'), value: 'go', primary: true}]});
-    if (v === 'go') api.post('/api/open', {what: 'url', url: i.url}).catch(e => toast(e.message, 'err'));
+      actions: [{label: t('appUpdate.skip'), value: 'skip'}, {label: t('setup.later'), value: null}, i.canInstall ? {label: t('appUpdate.install'), value: 'install', primary: true} : {label: t('appUpdate.download'), value: 'go', primary: true}]});
+    if (v === 'install') await this.install();
+    if (v === 'go') this.page();
     if (v === 'skip') { await saveSetting({skipVersion: i.version}); this.render(); }
+  },
+  page() { api.post('/api/open', {what: 'url', url: this.info.url}).catch(e => toast(e.message, 'err')); },
+  async install() {
+    if (S.cfgDirty && !confirm(t('config.discardConfirm'))) return;
+    S.ownAction = true; // the poll shows the download's progress, but not its result
+    try {
+      await api.post('/api/app-update/install');
+      S.cfgDirty = false; S.restarting = true;
+      showTask({running: true, title: t('appUpdate.restarting'), detail: ' ', progress: -1}); // stays until the window closes
+      return;
+    } catch (e) {
+      S.ownAction = false; lastRunning = false; showTask({running: false});
+      const go = await modal({title: t('appUpdate.title', {v: this.info.version}), body: `<p>${esc(e.message)}</p>`,
+        actions: [{label: t('common.close'), value: null}, {label: t('appUpdate.byHand'), value: 'go', primary: true}]});
+      if (go === 'go') this.page();
+    }
+  },
+  // The first page after an update says how it went.
+  greet() {
+    const u = S.updated;
+    if (u === 'ok') toast(t('appUpdate.done', {v: S.st.version}));
+    if (u === 'failed') toast(t('appUpdate.undone'), 'warn', 8000);
   },
 };
 

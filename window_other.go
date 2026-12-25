@@ -8,6 +8,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"sync"
 	"time"
 )
 
@@ -18,8 +19,12 @@ func fatal(msg string) { fmt.Fprintln(os.Stderr, msg); os.Exit(1) }
 // It returns — and Loomfly quits — when that window is closed.
 func runWindow(url string, s *Server) {
 	fmt.Println("Loomfly:", url)
+	quit := make(chan struct{})
+	var once sync.Once
+	s.onClose = func() { once.Do(func() { close(quit) }) }
 	if os.Getenv("LOOMFLY_NOBROWSER") != "" {
-		select {}
+		<-quit
+		return
 	}
 	profile := filepath.Join(s.m.dataDir, "window")
 	open := func() *exec.Cmd {
@@ -42,13 +47,13 @@ func runWindow(url string, s *Server) {
 			}
 		}
 	}
-	waitForWindowClose(s, cmd)
+	waitForWindowClose(s, cmd, quit)
 	if cmd != nil && cmd.Process != nil {
 		_ = cmd.Process.Kill() // macOS keeps the browser running after its last window closes
 	}
 }
 
-func waitForWindowClose(s *Server, cmd *exec.Cmd) {
+func waitForWindowClose(s *Server, cmd *exec.Cmd, quit <-chan struct{}) {
 	exited := make(chan struct{})
 	if cmd != nil {
 		go func() { _ = cmd.Wait(); close(exited) }()
@@ -57,6 +62,8 @@ func waitForWindowClose(s *Server, cmd *exec.Cmd) {
 	defer tk.Stop()
 	for {
 		select {
+		case <-quit:
+			return
 		case <-exited:
 			// The app window's own browser process ended (Linux). Give a reload a moment to ping.
 			time.Sleep(1500 * time.Millisecond)

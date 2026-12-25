@@ -9,7 +9,8 @@ import (
 	"time"
 )
 
-// Loomfly itself: is there a newer release on GitHub? It only tells the user; nothing is downloaded.
+// Loomfly itself: is there a newer release on GitHub? It only tells the user;
+// installing it (selfupdate.go) needs a press of a button.
 
 const (
 	releasesAPI  = "https://api.github.com/repos/AntonioCJ-dev/LoomFly/releases/latest"
@@ -23,6 +24,9 @@ type AppRelease struct {
 	Notes     string    `json:"notes"`
 	Published time.Time `json:"published"`
 	Available bool      `json:"available"`
+	// CanInstall: Loomfly can replace itself here; otherwise the release page is opened.
+	CanInstall bool `json:"canInstall"`
+	assets     map[string]string
 }
 
 type appUpdater struct {
@@ -61,6 +65,10 @@ func (m *Manager) AppUpdate(force bool) (AppRelease, error) {
 		Published  time.Time `json:"published_at"`
 		Draft      bool      `json:"draft"`
 		Prerelease bool      `json:"prerelease"`
+		Assets     []struct {
+			Name string `json:"name"`
+			URL  string `json:"browser_download_url"`
+		} `json:"assets"`
 	}
 	if resp.StatusCode != 200 {
 		return u.last, m.Lerr(nil, "updateCheckFailed")
@@ -73,6 +81,11 @@ func (m *Manager) AppUpdate(force bool) (AppRelease, error) {
 		r.URL = releasesPage
 	}
 	r.Available = !doc.Draft && !doc.Prerelease && isRelease(appVersion) && isRelease(r.Version) && CompareVersions(r.Version, appVersion) > 0
+	r.assets = map[string]string{}
+	for _, a := range doc.Assets {
+		r.assets[a.Name] = a.URL
+	}
+	r.CanInstall = r.Available && m.canInstallUpdate(r.assets)
 	u.last, u.at = r, time.Now()
 	return r, nil
 }
