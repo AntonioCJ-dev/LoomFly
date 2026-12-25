@@ -100,8 +100,14 @@ func (m *Manager) noteLaunch(game string) {
 func (m *Manager) trackPlay(stop <-chan struct{}) {
 	tk := time.NewTicker(playTick)
 	defer tk.Stop()
+	turns := m.PlayTurns()
 	for {
 		m.playStep(time.Now(), gameRunning)
+		if n := m.PlayTurns(); n != turns {
+			turns = n
+			// A profile chosen while playing gets its saves once the game is closed and Steam has sent them.
+			time.AfterFunc(25*time.Second, func() { _ = m.SettleNow() })
+		}
 		select {
 		case <-stop:
 			return

@@ -122,6 +122,7 @@ try {
       <div id="onboarding"></div>
       <div class="callout subtle hidden platform-note"></div>
       <section id="featured" class="featured"></section>
+      <section id="news" class="news"></section>
       <div class="toolbar toolbar-explore">
         <h2 class="section-title"><span class="ornament"></span><span data-i18n="explore.catalog"></span></h2>
         <label class="select-wrap"><span class="muted sort-label" data-i18n="explore.sortBy"></span>
@@ -190,6 +191,7 @@ try {
         <div class="titles"><h1 data-i18n="updates.title"></h1><p id="updatesInfo" class="muted"></p></div>
         <div class="actions">
           <button class="btn btn-secondary" id="checkUpdates"><i data-ic="refresh"></i><span data-i18n="updates.check"></span></button>
+          <button class="btn btn-secondary" id="showChanges"><i data-ic="history"></i><span></span></button>
           <button class="btn btn-primary" id="updateAll"><i data-ic="download"></i><span data-i18n="updates.updateAll"></span></button>
         </div>
       </header>
@@ -312,6 +314,8 @@ try {
             <div class="field-ctl"><button class="btn btn-secondary" id="savesCopies" data-i18n="settings.savesCopies"></button><button class="btn btn-ghost btn-icon" id="openSaves" data-i18n-title="common.openFolder"><i data-ic="folder"></i></button></div>
           </div>
           <label class="field"><div class="field-text"><strong data-i18n="settings.backupSaves"></strong><span class="muted" data-i18n="settings.backupSavesHint"></span></div><input type="checkbox" class="switch" id="setBackup"></label>
+          <label class="field"><div class="field-text"><strong data-i18n="settings.checkPlay"></strong><span class="muted" data-i18n="settings.checkPlayHint"></span></div><input type="checkbox" class="switch" id="setCheckPlay"></label>
+          <label class="field"><div class="field-text"><strong data-i18n="settings.news"></strong><span class="muted" data-i18n="settings.newsHint"></span></div><input type="checkbox" class="switch" id="setNews"></label>
           <div class="field">
             <div class="field-text"><strong data-i18n="settings.appData"></strong><span class="muted" data-i18n="settings.appDataHint"></span></div>
             <div class="field-ctl"><button class="btn btn-secondary" id="clearCache" data-i18n="settings.clearCache"></button><button class="btn btn-ghost btn-icon" id="openData" data-i18n-title="common.openFolder"><i data-ic="folder"></i></button></div>

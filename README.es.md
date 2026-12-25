@@ -25,8 +25,11 @@
 - **Instalación en un clic** con resolución de dependencias. El cargador de mods (BepInEx o el Modding API) se instala solo con el primer mod.
 - **Activar y desactivar mods sin desinstalarlos.** Al activar un mod se activa lo que necesita; al desactivarlo o quitarlo, avisa si otros dependen de él.
 - **Actualizaciones** de los mods y del cargador, una a una o todas a la vez, y limpieza de dependencias sin usar.
+- **Ver qué cambia una actualización** antes de instalarla, y qué hay nuevo en el catálogo desde tu última visita.
 - **Instalar desde archivo**: arrastra un `.zip` o `.dll` (por ejemplo de Nexus Mods) a la ventana.
 - **Perfiles** para cambiar entre grupos de mods. Se comparten con un código (en Silksong también funciona en **r2modman** y **Gale**) o como archivo `.r2z`.
+- **Perfiles con sus propias partidas y su configuración de mods**, si quieres: prueba un modo de jefes sin tocar tu partida principal.
+- **Revisión antes de jugar**: Loomfly avisa si a un mod le falta algo que necesita, y lo arregla, o si el juego se ha actualizado.
 - **Modo vanilla**: juega sin mods sin desinstalar nada.
 - **Editor de configuración** de los `.cfg` y `.json` de los mods con interruptores, desplegables y deslizadores (o como texto). Guarda una copia antes de escribir.
 - **Registros** del cargador y de Unity en directo, con filtros de avisos y errores.

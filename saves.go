@@ -33,6 +33,7 @@ type SaveBackup struct {
 	Size  int64     `json:"size"`
 	Files int       `json:"files"`
 	Slots []string  `json:"slots"`
+	Of    string    `json:"of,omitempty"` // the profile they belong to, "" for the usual saves
 	hash  string
 }
 
@@ -104,7 +105,7 @@ func (m *Manager) SaveBackups() []SaveBackup {
 		if err != nil {
 			continue // unfinished or damaged: never offered
 		}
-		b.hash = zr.Comment
+		b.hash, b.Of, _ = strings.Cut(zr.Comment, "\n")
 		b.Files = len(zr.File)
 		seen := map[string]bool{}
 		for _, f := range zr.File {
@@ -130,10 +131,24 @@ func (m *Manager) BackupSaves(kind string) (string, error) {
 }
 
 func (m *Manager) backupSaves(kind string) (string, error) {
-	src := m.savesDir()
+	return m.backupFrom(m.savesDir(), kind, m.savesOwner())
+}
+
+// savesOwner names the profile whose saves are in the game's folder.
+func (m *Manager) savesOwner() string {
+	id := m.readSpaces()[spaceSaves].At
+	for _, p := range m.profiles {
+		if p.ID == id && id != "" {
+			return p.Name
+		}
+	}
+	return ""
+}
+
+func (m *Manager) backupFrom(src, kind, of string) (string, error) {
 	files := saveFiles(src)
 	if len(files) == 0 {
-		if kind == backupManual {
+		if kind == backupManual && src == m.savesDir() {
 			return "", m.Lerr(nil, "noSaves")
 		}
 		return "", nil
@@ -152,8 +167,13 @@ func (m *Manager) backupSaves(kind string) (string, error) {
 	}
 	hash := hex.EncodeToString(h.Sum(nil))
 	if kind == backupAuto {
-		if prev := m.SaveBackups(); len(prev) > 0 && prev[0].hash == hash {
-			return "", nil
+		for _, b := range m.SaveBackups() { // the last copy of these same saves
+			if b.Of == of {
+				if b.hash == hash {
+					return "", nil
+				}
+				break
+			}
 		}
 	}
 	dir := m.backupsDir()
@@ -173,6 +193,9 @@ func (m *Manager) backupSaves(kind string) (string, error) {
 		}
 		defer f.Close()
 		zw := zip.NewWriter(f)
+		if of != "" {
+			hash += "\n" + of
+		}
 		_ = zw.SetComment(hash)
 		for i, n := range files {
 			hd := &zip.FileHeader{Name: n, Method: zip.Deflate}
@@ -231,7 +254,7 @@ func (m *Manager) RestoreSaves(id string) error {
 	if err != nil {
 		return err
 	}
-	if gameRunning(m.activeGameID(), m.settings.GamePath) {
+	if m.isRunning() {
 		return m.Lerr(nil, "closeGameFirst")
 	}
 	dir := m.savesDir()

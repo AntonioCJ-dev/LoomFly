@@ -705,6 +705,7 @@ async function loadCatalog(refresh, soft = false) {
   S.catalog = (c.packages || []).map(p => ({...p, categories: p.categories || [], deps: p.deps || []}));
   S.categories = c.categories || [];
   S.byName = new Map(S.catalog.map(p => [p.fullName.toLowerCase(), p]));
+  loadNews();
   if (!refresh) { renderView(); return; }
   S.soft = soft && S.view === 'explore';
   try { await refreshState(); } finally { S.soft = false; }
@@ -981,6 +982,7 @@ function paint(el, parts) {
 }
 function renderExplore() {
   const st = S.st;
+  renderNews();
   syncSortOptions();
   $('#onboarding').innerHTML = (!st.gameValid || (!st.loader && !st.installed.length)) ? onboardingHTML() : '';
   $('#setDeprecated').checked = st.settings.showDeprecated;
@@ -1095,9 +1097,10 @@ function renderUpdates() {
     return `<div class="tr" data-open="${esc(u.fullName)}"><div class="cell-mod">${thumb(p?.icon, u.name, 'thumb-sm')}<div class="t"><span class="name">${esc(pretty(u.name))}</span><span class="sub">${esc(p?.owner || '')}</span></div></div>
       <div class="cell-ver"><span class="arrow"><span class="from">${esc(verText(u.from))}</span>→<span class="to">${esc(u.to)}</span></span></div>
       <div class="cell-src muted">${esc(I18N.ago(p?.updated))}</div>
-      <div class="cell-end"><button class="btn btn-ghost btn-sm" data-act="changelog" data-name="${esc(u.fullName)}">${esc(t('updates.changes'))}</button><button class="btn btn-primary btn-sm" data-act="install" data-name="${esc(u.fullName)}">${esc(t('common.update'))}</button></div></div>`;
+      <div class="cell-end"><button class="btn btn-ghost btn-sm" data-act="changes" data-name="${esc(u.fullName)}" aria-expanded="${S.changes.has(u.fullName)}">${esc(t('updates.changes'))}</button><button class="btn btn-primary btn-sm" data-act="install" data-name="${esc(u.fullName)}">${esc(t('common.update'))}</button></div></div>${S.changes.has(u.fullName) ? `<div class="changes" data-changes="${esc(u.fullName)}">${changesHTML(u)}</div>` : ''}`;
   }).join('');
   tb.innerHTML = h;
+  loadChanges();
 }
 
 /* -------- profiles */
@@ -1117,12 +1120,14 @@ function renderProfiles() {
     const icons = p.mods.slice(0, 6).map(m => { const c = S.byName.get(m.toLowerCase()) || im.get(m.toLowerCase()); return thumb(c?.icon, modName(m)); }).join('');
     return `<article class="pcard ${active ? 'active' : ''}">
       <div class="pcard-head">
-        <div class="t"><h3>${esc(p.name)}</h3><div class="meta">${esc(t('profiles.meta', {count: p.mods.length, when: I18N.ago(p.created)}))}</div>${playText(p.name) ? `<div class="meta">${esc(playText(p.name))}</div>` : ''}</div>
+        <div class="t"><h3>${esc(p.name)}</h3><div class="meta">${esc(t('profiles.meta', {count: p.mods.length, when: I18N.ago(p.created)}))}</div>${playText(p.name) ? `<div class="meta">${esc(playText(p.name))}</div>` : ''}${ownPills(p)}</div>
         ${active ? `<span class="pill green">${ic('check')}${esc(t('profiles.activeBadge'))}</span>` : ''}
         <div class="menu-wrap">
           <button class="btn btn-ghost btn-sm btn-icon" data-menu="pm-${idx}" title="${esc(t('common.moreActions'))}">${ic('more')}</button>
           <div class="menu" id="pm-${idx}">
             <button data-act="pshortcut" data-name="${esc(p.name)}">${ic('monitor')}${esc(t('shortcut.menu'))}</button>
+            <button data-act="pown" data-what="saves" data-name="${esc(p.name)}">${ic('save')}${esc(t(p.ownSaves ? 'own.savesOff' : 'own.savesOn'))}</button>
+            <button data-act="pown" data-what="config" data-name="${esc(p.name)}">${ic('sliders')}${esc(t(p.ownConfig ? 'own.configOff' : 'own.configOn'))}</button>
             <button data-act="pshare" data-name="${esc(p.name)}">${ic('share')}${esc(t('profiles.share'))}</button>
             <button data-act="pexport" data-name="${esc(p.name)}">${ic('download')}${esc(t('profiles.export'))}</button>
             <button data-act="prename" data-name="${esc(p.name)}">${ic('pencil')}${esc(t('common.rename'))}</button>
@@ -1340,6 +1345,8 @@ function renderSettings() {
   $('#setRemoveCfg').checked = s.removeConfigOnRemove;
   $('#setAutoRefresh').checked = s.autoRefresh;
   $('#setBackup').checked = s.backupSaves;
+  $('#setCheckPlay').checked = s.checkBeforePlay;
+  $('#setNews').checked = s.showNews;
   $('#setCheckUpdates').checked = s.checkUpdates;
   $('#setThemeAuto').checked = s.themeAuto;
   $('#setStylePerGame').checked = s.stylePerGame;
@@ -1684,7 +1691,7 @@ document.addEventListener('click', async e => {
       }
       case 'prename': return renameProfile(n);
       case 'pdelete':
-        if (await confirmBox(t('profiles.deleteTitle'), t('profiles.deleteText', {name: n}), t('common.delete'), true)) { await api.post('/api/profile/delete', {name: n}); refreshState(); }
+        if (await confirmBox(t('profiles.deleteTitle'), t('profiles.deleteText', {name: n}) + (S.st.profiles.some(p => p.name === n && p.ownSaves) ? ' ' + t('own.deleteNote') : ''), t('common.delete'), true)) await act(() => api.post('/api/profile/delete', {name: n})).catch(() => {});
         return;
       case 'cfgopen': return api.post('/api/open', {what: 'configfile', path: S.cfgPath}).catch(err => toast(err.message, 'err'));
     }
@@ -1765,6 +1772,7 @@ $('#profileSelect').onchange = async e => {
   await act(() => api.post('/api/profile/apply', {name}), t('profiles.activated', {name})).catch(() => {});
 };
 async function launch() {
+  if (!await readyToPlay()) return false;
   try {
     const r = await api.post('/api/launch');
     if (r?.warn) toast(r.warn, 'warn', 6000);

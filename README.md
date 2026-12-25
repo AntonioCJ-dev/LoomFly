@@ -29,8 +29,11 @@
 - **One-click install** with recursive dependency resolution. The mod loader (BepInEx or the Modding API) is installed automatically with your first mod.
 - **Enable or disable mods without uninstalling them.** Enabling a mod enables what it needs; disabling or removing a mod warns you if others depend on it.
 - **Updates** for mods and for the loader, individually or all at once. Unused dependencies can be cleaned up.
+- **See what an update changes** before installing it, and what is new in the catalog since your last visit.
 - **Install from a file**: drop a `.zip` or `.dll` (for example from Nexus Mods) anywhere on the window.
 - **Profiles** to switch between mod sets. Share them as a code (for Silksong it also works in **r2modman** and **Gale**), or export/import `.r2z` files.
+- **Profiles with their own saves and mod settings**, if you want: try a boss-rush setup without touching your main game.
+- **A check before you play**: Loomfly tells you if a mod is missing something it needs, and fixes it, or if the game has been updated since.
 - **Vanilla mode**: launch the original game without uninstalling anything.
 - **Mod settings editor** for `.cfg` and `.json` settings, with switches, dropdowns and sliders (or plain text). A backup is written before saving.
 - **Logs**: live loader and Unity logs with warning/error filters.

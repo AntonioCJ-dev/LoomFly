@@ -49,6 +49,9 @@ type Settings struct {
 	SkipVersion          string              `json:"skipVersion,omitempty"`
 	BackupSaves          bool                `json:"backupSaves"` // copy the saves before playing with mods
 	Favorites            map[string][]string `json:"favorites,omitempty"`
+	CheckBeforePlay      bool                `json:"checkBeforePlay"` // look for missing dependencies first
+	IgnoredNeeds         map[string][]string `json:"ignoredNeeds,omitempty"`
+	ShowNews             bool                `json:"showNews"` // what changed in the catalog since the last visit
 }
 
 type ModRecord struct {
@@ -85,6 +88,10 @@ type Profile struct {
 	Game    string    `json:"game,omitempty"` // "" treated as silksong
 	Mods    []string  `json:"mods"`           // full names
 	Created time.Time `json:"created"`
+	// Its own saves and settings (spaces.go), stored under ID, which doesn't change when it is renamed.
+	ID        string `json:"id,omitempty"`
+	OwnSaves  bool   `json:"ownSaves,omitempty"`
+	OwnConfig bool   `json:"ownConfig,omitempty"`
 }
 
 type TaskInfo struct {
@@ -114,7 +121,9 @@ type Manager struct {
 
 	appUpd  appUpdater
 	savesMu sync.Mutex
+	visitMu sync.Mutex
 	play    playTracker
+	running func() bool // replaced by tests
 }
 
 // ---------------------------------------------------------------- setup & persistence
@@ -125,18 +134,20 @@ func NewManager(dataDir string) *Manager {
 		cats:    map[string]*Catalog{},
 		client:  &http.Client{Transport: &http.Transport{Proxy: http.ProxyFromEnvironment, ResponseHeaderTimeout: 60 * time.Second, IdleConnTimeout: 90 * time.Second}},
 		settings: Settings{
-			ActiveGame:     GameSilksong,
-			GamePaths:      map[string]string{},
-			LaunchModes:    map[string]string{},
-			ActiveProfiles: map[string]string{},
-			LaunchMode:     "auto",
-			AutoRefresh:    true,
-			Accent:         "crimson",
-			Theme:          "void",
-			Language:       "en",
-			Style:          "aguja",
-			CheckUpdates:   true,
-			BackupSaves:    true,
+			ActiveGame:      GameSilksong,
+			GamePaths:       map[string]string{},
+			LaunchModes:     map[string]string{},
+			ActiveProfiles:  map[string]string{},
+			LaunchMode:      "auto",
+			AutoRefresh:     true,
+			Accent:          "crimson",
+			Theme:           "void",
+			Language:        "en",
+			Style:           "aguja",
+			CheckUpdates:    true,
+			BackupSaves:     true,
+			CheckBeforePlay: true,
+			ShowNews:        true,
 		},
 	}
 	_ = os.MkdirAll(dataDir, 0o755)
@@ -360,6 +371,9 @@ func (m *Manager) run(title string, fn func() error) error {
 	err := fn()
 	m.saveState()
 	m.syncActiveProfile()
+	if err == nil {
+		err = m.settleSpaces()
+	}
 	m.mu.Unlock()
 	m.endTask(err)
 	return err
@@ -1621,12 +1635,31 @@ func (m *Manager) DeleteProfile(name string) error {
 	if i < 0 {
 		return nil
 	}
+	was := m.settings.ActiveProfile
+	if strings.EqualFold(was, name) {
+		m.setActiveProfileField(m.activeGameID(), "")
+	}
+	if p := m.profiles[i]; p.OwnSaves || p.OwnConfig {
+		// its files may be the ones in the game's folder: put the shared ones back before letting go of it
+		err := error(nil)
+		if m.isRunning() {
+			err = m.Lerr(nil, "closeGameFirst")
+		} else {
+			err = m.settleSpaces()
+		}
+		for _, k := range []string{spaceSaves, spaceConfig} {
+			if err == nil && (k == spaceSaves && p.OwnSaves || k == spaceConfig && p.OwnConfig) {
+				err = m.dropSpace(&p, k)
+			}
+		}
+		if err != nil {
+			m.setActiveProfileField(m.activeGameID(), was)
+			return err
+		}
+	}
 	m.renamePlaytime(m.activeGameID(), m.profiles[i].Name, "")
 	m.profiles = append(m.profiles[:i], m.profiles[i+1:]...)
-	if strings.EqualFold(m.settings.ActiveProfile, name) {
-		m.setActiveProfileField(m.activeGameID(), "")
-		m.saveSettings()
-	}
+	m.saveSettings()
 	m.saveProfiles()
 	return nil
 }

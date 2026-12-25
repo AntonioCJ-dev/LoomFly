@@ -111,6 +111,9 @@ func (m *Manager) buildProfileZip(name string) ([]byte, error) {
 	w, _ := zw.Create("export.r2x")
 	_, _ = w.Write(y)
 	root := m.configDir()
+	if i := m.profileIndex(name); i >= 0 && m.profiles[i].OwnConfig && m.readSpaces()[spaceConfig].At != m.profiles[i].ID {
+		root = m.spaceStore(m.profiles[i].ID, spaceConfig) // waiting its turn
+	}
 	_ = filepath.WalkDir(root, func(p string, d os.DirEntry, err error) error {
 		if err != nil || d.IsDir() {
 			return nil
@@ -275,18 +278,27 @@ func (m *Manager) ImportProfileZip(data []byte, fallbackName string) (string, er
 		if err := m.applyModSet(wanted, versions, nil); err != nil {
 			return err
 		}
-		// config files
+		// The settings that come with a profile are for that profile: the player's own stay as they were.
+		prof := Profile{Name: name, Game: m.activeGameID(), Mods: m.enabledList(), Created: time.Now(), ID: newID()}
+		store := m.spaceStore(prof.ID, spaceConfig)
 		for _, f := range zr.File {
 			p := cleanZipPath(f.Name)
 			if p == "" || !strings.HasPrefix(strings.ToLower(p), "bepinex/config/") {
 				continue
 			}
 			rel := p[len("bepinex/config/"):]
-			if dir := m.configDir(); dir != "" && m.isModSettings(rel) {
-				_ = extractFile(f, filepath.Join(dir, filepath.FromSlash(rel)))
+			if m.configDir() == "" || !m.isModSettings(rel) {
+				continue
 			}
+			if !prof.OwnConfig {
+				if err := m.copyCommon(spaceConfig, store); err != nil {
+					return m.Lerr(err, "spaceConfigFailed")
+				}
+				prof.OwnConfig = true
+			}
+			_ = extractFile(f, filepath.Join(store, filepath.FromSlash(rel)))
 		}
-		m.profiles = append(m.profiles, Profile{Name: name, Game: m.activeGameID(), Mods: m.enabledList(), Created: time.Now()})
+		m.profiles = append(m.profiles, prof)
 		m.setActiveProfileField(m.activeGameID(), name)
 		m.saveSettings()
 		m.saveProfiles()

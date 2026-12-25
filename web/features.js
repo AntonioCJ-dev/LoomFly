@@ -60,7 +60,7 @@ async function savesDialog() {
   const load = async () => { data = await api.get('/api/saves'); };
   try { await load(); } catch (e) { toast(e.message, 'err'); return; }
   const kinds = {auto: t('saves.auto'), manual: t('saves.manual'), restore: t('saves.restore')};
-  const rows = () => data.backups.length ? data.backups.map(b => `<div class="list-row"><div class="grow">${esc(whenText(b.when))}<small>${esc(kinds[b.kind])}${b.slots.length ? ` · ${esc(t('saves.slots', {count: b.slots.length, list: I18N.list(b.slots)}))}` : ''} · ${esc(bytes(b.size))}</small></div>
+  const rows = () => data.backups.length ? data.backups.map(b => `<div class="list-row"><div class="grow">${esc(whenText(b.when))}<small>${esc(kinds[b.kind])}${b.of ? ` · ${esc(t('saves.of', {name: b.of}))}` : ''}${b.slots.length ? ` · ${esc(t('saves.slots', {count: b.slots.length, list: I18N.list(b.slots)}))}` : ''} · ${esc(bytes(b.size))}</small></div>
       <button class="btn btn-secondary btn-sm" data-save-restore="${esc(b.id)}">${esc(t('saves.restoreBtn'))}</button>
       <button class="btn btn-ghost btn-sm btn-icon" data-save-delete="${esc(b.id)}" title="${esc(t('common.delete'))}">${ic('trash')}</button></div>`).join('')
     : `<p class="muted small">${esc(t('saves.none'))}</p>`;
@@ -156,6 +156,110 @@ async function runShortcut(req) {
   }
   if (!S.st.modsActive) { try { await act(() => api.post('/api/mods-active', {active: true})); } catch { return; } }
   if (await launch()) setTimeout(() => api.post('/api/minimize').catch(() => {}), 2500);
+}
+
+/* ---------------------------------------------------------------- profiles with their own saves and settings */
+const ownPills = p => p.ownSaves || p.ownConfig ? `<div class="own-pills">${p.ownSaves ? `<span class="pill ghost">${ic('save')}${esc(t('own.savesPill'))}</span>` : ''}${p.ownConfig ? `<span class="pill ghost">${ic('sliders')}${esc(t('own.configPill'))}</span>` : ''}</div>` : '';
+async function toggleOwn(name, what) {
+  const p = S.st.profiles.find(x => x.name === name);
+  if (!p) return;
+  const saves = what === 'saves', on = !(saves ? p.ownSaves : p.ownConfig), k = saves ? 'saves' : 'config';
+  if (S.cfgDirty && !saves && !confirm(t('config.discardConfirm'))) return;
+  let empty = false;
+  if (on && saves) {
+    const v = await modal({title: t('own.savesTitle', {name}), body: `<p>${esc(t('own.savesText'))}</p><p class="muted small">${esc(t('own.steam'))}</p>`,
+      actions: [{label: t('common.cancel'), value: null}, {label: t('own.empty'), value: 'empty'}, {label: t('own.copy'), value: 'copy', primary: true}]});
+    if (!v) return;
+    empty = v === 'empty';
+  } else if (!await confirmBox(t(`own.${k}${on ? '' : 'Off'}Title`, {name}), t(`own.${k}${on ? '' : 'Off'}Text`, {name}), t(on ? 'own.use' : `own.${k}Off`))) return;
+  S.cfgDirty = false; S.cfgPath = null;
+  await act(() => api.post('/api/profile/own', {name, what, on, empty}), t(on ? `own.${k}Done` : 'own.offDone', {name})).catch(() => {});
+}
+
+/* ---------------------------------------------------------------- a look before playing */
+async function readyToPlay() {
+  if (!S.st?.modsActive || !S.st.settings.checkBeforePlay) return true;
+  let r;
+  try { r = await api.get('/api/preflight'); } catch { return true; } // never a reason not to play
+  const g = r.game;
+  if (!r.needs.length && !g) return true;
+  const names = l => I18N.list(l.slice(0, 4).map(modName)) + (l.length > 4 ? '…' : '');
+  const what = n => t(`check.${n.kind}`, {name: modName(n.name), have: n.have || '', v: n.version || ''});
+  const fixable = r.needs.some(n => n.canFix);
+  const body = `${g ? `<p><strong>${esc(t('check.gameTitle', {game: gameInfo().shortName}))}</strong> ${esc(t('check.gameText', {when: I18N.ago(g.when)}))}</p>${g.old.length ? `<p class="muted small">${esc(t('check.gameOld', {count: g.old.length, list: names(g.old)}).replace(/…[.。]/, '…'))}</p>` : ''}` : ''}
+    ${r.needs.length ? `<div class="scroll-list">${r.needs.map(n => `<div class="list-row">${thumb(S.byName.get(n.name.toLowerCase())?.icon, modName(n.name), 'thumb-sm')}<div class="grow">${esc(what(n))}<small>${esc(t('check.by', {list: names(n.by)}))}${n.canFix ? '' : ` · ${esc(t('check.noFix'))}`}</small></div></div>`).join('')}</div>
+    <label class="check check-flush"><input type="checkbox" id="checkIgnore"><span>${esc(t('check.ignore'))}</span></label>` : ''}`;
+  const v = await modal({title: t('check.title'), body, wide: true, actions: [{label: t('common.cancel'), value: null},
+    ...(g ? [{label: t('check.vanilla'), value: 'vanilla'}] : []),
+    {label: t('check.anyway'), value: 'play', primary: !fixable},
+    ...(fixable ? [{label: t('check.fix'), value: 'fix', primary: true}] : [])]});
+  if (!v) return false;
+  if ($('#checkIgnore')?.checked && v === 'play') await api.post('/api/preflight/ignore').catch(() => {});
+  try {
+    if (v === 'vanilla') await act(() => api.post('/api/mods-active', {active: false}));
+    if (v === 'fix') await act(() => api.post('/api/preflight/fix'));
+  } catch { return false; }
+  return true;
+}
+
+/* ---------------------------------------------------------------- what an update brings */
+S.changes = new Set(); // updates whose changes are open
+const changeLogs = new Map(); // "name version" -> markdown, null while it loads
+const cmpVer = (a, b) => { const x = String(a).split('.'), y = String(b).split('.'); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (parseInt(x[i]) || 0) - (parseInt(y[i]) || 0); if (d) return d; } return 0; };
+// Changelogs have a heading per version: keep the ones after the installed version.
+function newerChanges(md, from) {
+  const head = /^\s{0,3}(?:#{1,6}\s*|\*\*\s*|[-*]\s+(?=\**v?\d+\.\d+[\d.]*\**:?\s*$))?(?:version\s*|release\s*)?\[?\**v?(\d+\.\d+(?:\.\d+){0,2})\b/i;
+  const out = []; let keep = false, seen = false;
+  for (const line of md.split('\n')) {
+    const m = head.exec(line);
+    if (m && (/^\s{0,3}(#|\*\*|[-*]\s)/.test(line) || /^\s*v?[\d.]+\W*$/i.test(line))) { seen = true; keep = !from || from === '0' || cmpVer(m[1], from) > 0; }
+    if (keep) out.push(line);
+  }
+  return seen ? out.join('\n').trim() : md.trim();
+}
+function changesHTML(u) {
+  const md = changeLogs.get(`${u.fullName} ${u.to}`);
+  if (md == null) return '<div class="skeleton" style="width:60%"></div><div class="skeleton"></div>';
+  const part = md && newerChanges(md, u.from);
+  return part ? `<div class="md">${sanitizeMarkdown(part.length > 6000 ? part.slice(0, 6000) + '\n\n…' : part)}</div>` : `<p class="muted small">${esc(t('updates.noChanges'))}</p>`;
+}
+function toggleChanges(name) { if (!S.changes.delete(name)) S.changes.add(name); renderUpdates(); }
+function loadChanges() {
+  const btn = $('#showChanges'), ups = S.st.updates;
+  btn.classList.toggle('hidden', !ups.length);
+  $('span', btn).textContent = t(ups.length && ups.every(u => S.changes.has(u.fullName)) ? 'updates.hideChanges' : 'updates.showChanges');
+  for (const u of ups) {
+    const k = `${u.fullName} ${u.to}`;
+    if (!S.changes.has(u.fullName) || changeLogs.has(k)) continue;
+    changeLogs.set(k, null);
+    api.get(`/api/readme?kind=changelog&name=${encodeURIComponent(u.fullName)}&version=${encodeURIComponent(u.to)}`).then(r => r.markdown || '', () => '').then(md => {
+      changeLogs.set(k, md);
+      const el = $$('[data-changes]').find(e => e.dataset.changes === u.fullName);
+      if (el) el.innerHTML = changesHTML(u);
+    });
+  }
+}
+
+/* ---------------------------------------------------------------- since the last visit */
+async function loadNews() {
+  const game = S.st?.activeGame;
+  let n;
+  try { n = await api.get('/api/news'); } catch { return; }
+  if (S.st?.activeGame !== game) return;
+  S.news = {...n, game};
+  if (S.view === 'explore') renderNews();
+}
+async function dismissNews() { S.news = null; renderNews(); await api.get('/api/news?seen=1').catch(() => {}); }
+function renderNews() {
+  const el = $('#news'), n = S.news;
+  if (!n || n.game !== S.st.activeGame || !S.st.settings.showNews || S.q || S.cat) { el.innerHTML = ''; return; }
+  const shown = new Map(visibleCatalog().map(p => [p.fullName.toLowerCase(), p]));
+  const items = [...n.favs.map(f => ({p: shown.get(f.name.toLowerCase()), tag: `${verText(f.from)} → ${f.to}`, fav: true})), ...n.new.map(x => ({p: shown.get(x.toLowerCase()), tag: t('news.new')}))].filter(x => x.p);
+  if (!items.length) { el.innerHTML = ''; return; }
+  const max = 8, more = items.length - max;
+  el.innerHTML = `<div class="news-head"><h2 class="section-title"><span class="ornament"></span>${esc(t('news.title'))}<small>${esc(I18N.ago(n.since))}</small></h2>
+    ${more > 0 && !isHK() ? `<button class="btn btn-ghost btn-sm" data-act="newsAll">${esc(t('news.all', {count: items.length}))}</button>` : ''}<button class="btn btn-ghost btn-sm" data-act="newsSeen">${ic('check')}${esc(t('news.seen'))}</button></div>
+    <div class="news-grid">${items.slice(0, max).map(({p, tag, fav}) => `<button class="news-item" data-open="${esc(p.fullName)}">${thumb(p.icon, p.name, 'thumb-sm')}<span class="t"><strong>${esc(pretty(p.name))}</strong><small class="${fav ? 'fav-tag' : ''}">${fav ? ic('heart') : ''}${esc(tag)}</small></span></button>`).join('')}</div>`;
 }
 
 /* ---------------------------------------------------------------- favourites, pins and previous versions */
@@ -267,6 +371,10 @@ async function applyGameStyle(origin) {
 /* ---------------------------------------------------------------- events */
 const featureActs = {
   fav: el => toggleFav(el.dataset.name),
+  pown: el => toggleOwn(el.dataset.name, el.dataset.what),
+  changes: el => toggleChanges(el.dataset.name),
+  newsSeen: () => dismissNews(),
+  newsAll: () => { S.sort = 'created'; $('#sort').value = 'created'; $('#sort').dispatchEvent(new Event('change')); $('.toolbar-explore').scrollIntoView({behavior: 'smooth', block: 'start'}); },
   pin: el => setPin(el.dataset.name, el.dataset.on === '1'),
   goback: el => goBack(el.dataset.name),
   adopt: () => adoptDialog(),
@@ -279,6 +387,9 @@ const featureActs = {
 };
 $('#appUpdate').onclick = () => AppUpdate.open();
 $('#savesCopies').onclick = savesDialog;
+$('#setCheckPlay').onchange = e => saveSetting({checkBeforePlay: e.target.checked});
+$('#setNews').onchange = async e => { await saveSetting({showNews: e.target.checked}); renderNews(); };
+$('#showChanges').onclick = () => { const all = S.st.updates.map(u => u.fullName), open = !all.every(n => S.changes.has(n)); S.changes = new Set(open ? all : []); renderUpdates(); };
 $('#setBackup').onchange = e => saveSetting({backupSaves: e.target.checked});
 $('#setCheckUpdates').onchange = async e => { await saveSetting({checkUpdates: e.target.checked}); AppUpdate.check(); };
 $('#checkApp').onclick = async e => {

@@ -462,6 +462,10 @@ func (s *Server) routes(mux *http.ServeMux) {
 			writeErr(w, err)
 			return
 		}
+		if err := m.SettleNow(); err != nil { // the right saves, or no game
+			writeErr(w, err)
+			return
+		}
 		gid := m.activeGameID()
 		warn := ""
 		if m.settings.BackupSaves && m.ModsActive() { // never a reason not to play
@@ -470,6 +474,9 @@ func (s *Server) routes(mux *http.ServeMux) {
 			}
 		}
 		m.noteLaunch(gid)
+		if m.ModsActive() {
+			m.GameChangeSeen()
+		}
 		err := LaunchGameFor(gid, m.settings.GamePath, m.launchModeFor(gid))
 		if errors.Is(err, errUseLauncher) {
 			err = m.Lerr(nil, "launchFromLauncher")
@@ -599,12 +606,25 @@ func (s *Server) routes(mux *http.ServeMux) {
 		if protoChanged {
 			err = SetProtocolHandler(ns.ProtocolHandler)
 		}
+		if _, ok := patch["activeProfile"]; ok && err == nil {
+			err = m.SettleNow()
+		}
 		reply(w, nil, err)
 	})
 	mux.HandleFunc("POST /api/profile/create", func(w http.ResponseWriter, r *http.Request) {
 		q := decode(r)
 		n, err := m.CreateProfile(q.Name, q.Empty)
 		reply(w, map[string]string{"name": n}, err)
+	})
+	mux.HandleFunc("POST /api/profile/own", func(w http.ResponseWriter, r *http.Request) {
+		q := decode(r)
+		reply(w, nil, m.SetProfileOwn(q.Name, q.What, q.On, q.Empty))
+	})
+	mux.HandleFunc("GET /api/preflight", func(w http.ResponseWriter, r *http.Request) { writeJSONResp(w, m.Preflight()) })
+	mux.HandleFunc("POST /api/preflight/fix", func(w http.ResponseWriter, r *http.Request) { reply(w, nil, m.FixNeeds()) })
+	mux.HandleFunc("POST /api/preflight/ignore", func(w http.ResponseWriter, r *http.Request) { m.IgnoreNeeds(); reply(w, nil, nil) })
+	mux.HandleFunc("GET /api/news", func(w http.ResponseWriter, r *http.Request) {
+		writeJSONResp(w, m.CatalogNews(r.URL.Query().Get("seen") == "1"))
 	})
 	mux.HandleFunc("POST /api/profile/rename", func(w http.ResponseWriter, r *http.Request) {
 		q := decode(r)

@@ -3,6 +3,10 @@ package main
 func init() {
 	registerLang("en", map[string]string{
 		"updateCheckFailed": "Couldn’t check for a new version of Loomfly",
+		"spaceSavesFailed":  "The profile’s saves couldn’t be put in place. Close the game and try again.",
+		"spaceConfigFailed": "The profile’s mod settings couldn’t be put in place. Close the game and try again.",
+		"taskSpaces":        "Preparing the profile’s files",
+		"taskFix":           "Fixing what your mods need",
 		"updateFailed":      "Loomfly couldn’t be updated. You still have the version you had.",
 		"updateNoWrite":     "Loomfly can’t write to its folder ({0}). Move it to another folder or download the new version by hand.",
 		"updateDamaged":     "The download doesn’t match the published file, so nothing was changed. Try again.",
@@ -106,6 +110,10 @@ func init() {
 
 	registerLang("es", map[string]string{
 		"updateCheckFailed": "No se pudo comprobar si hay una versión nueva de Loomfly",
+		"spaceSavesFailed":  "No se pudieron colocar las partidas del perfil. Cierra el juego e inténtalo otra vez.",
+		"spaceConfigFailed": "No se pudo colocar la configuración de mods del perfil. Cierra el juego e inténtalo otra vez.",
+		"taskSpaces":        "Preparando los archivos del perfil",
+		"taskFix":           "Arreglando lo que necesitan tus mods",
 		"updateFailed":      "No se pudo actualizar Loomfly. Sigues con la versión que tenías.",
 		"updateNoWrite":     "Loomfly no puede escribir en su carpeta ({0}). Muévelo a otra carpeta o descarga la versión nueva a mano.",
 		"updateDamaged":     "La descarga no coincide con el archivo publicado, así que no se ha cambiado nada. Inténtalo otra vez.",
@@ -209,6 +217,10 @@ func init() {
 
 	registerLang("fr", map[string]string{
 		"updateCheckFailed": "Impossible de vérifier s’il existe une nouvelle version de Loomfly",
+		"spaceSavesFailed":  "Impossible de mettre en place les sauvegardes du profil. Fermez le jeu et réessayez.",
+		"spaceConfigFailed": "Impossible de mettre en place les réglages de mods du profil. Fermez le jeu et réessayez.",
+		"taskSpaces":        "Préparation des fichiers du profil",
+		"taskFix":           "Correction de ce dont vos mods ont besoin",
 		"updateFailed":      "Impossible de mettre à jour Loomfly. Vous gardez la version que vous aviez.",
 		"updateNoWrite":     "Loomfly ne peut pas écrire dans son dossier ({0}). Déplacez-le dans un autre dossier ou téléchargez la nouvelle version à la main.",
 		"updateDamaged":     "Le téléchargement ne correspond pas au fichier publié : rien n’a été modifié. Réessayez.",
@@ -312,6 +324,10 @@ func init() {
 
 	registerLang("de", map[string]string{
 		"updateCheckFailed": "Es konnte nicht geprüft werden, ob es eine neue Loomfly-Version gibt",
+		"spaceSavesFailed":  "Die Spielstände des Profils konnten nicht eingesetzt werden. Schließe das Spiel und versuche es noch einmal.",
+		"spaceConfigFailed": "Die Mod-Einstellungen des Profils konnten nicht eingesetzt werden. Schließe das Spiel und versuche es noch einmal.",
+		"taskSpaces":        "Dateien des Profils werden vorbereitet",
+		"taskFix":           "Fehlendes für deine Mods wird ergänzt",
 		"updateFailed":      "Loomfly konnte nicht aktualisiert werden. Du hast weiterhin deine bisherige Version.",
 		"updateNoWrite":     "Loomfly kann nicht in seinen Ordner schreiben ({0}). Verschiebe es in einen anderen Ordner oder lade die neue Version selbst herunter.",
 		"updateDamaged":     "Der Download stimmt nicht mit der veröffentlichten Datei überein. Es wurde nichts geändert. Versuche es noch einmal.",
@@ -415,6 +431,10 @@ func init() {
 
 	registerLang("it", map[string]string{
 		"updateCheckFailed": "Impossibile verificare se c’è una nuova versione di Loomfly",
+		"spaceSavesFailed":  "Impossibile mettere a posto i salvataggi del profilo. Chiudi il gioco e riprova.",
+		"spaceConfigFailed": "Impossibile mettere a posto le impostazioni delle mod del profilo. Chiudi il gioco e riprova.",
+		"taskSpaces":        "Preparazione dei file del profilo",
+		"taskFix":           "Sistemo ciò che serve alle tue mod",
 		"updateFailed":      "Impossibile aggiornare Loomfly. Hai ancora la versione di prima.",
 		"updateNoWrite":     "Loomfly non può scrivere nella sua cartella ({0}). Spostalo in un’altra cartella o scarica la nuova versione a mano.",
 		"updateDamaged":     "Il download non corrisponde al file pubblicato, quindi non è cambiato nulla. Riprova.",
@@ -518,6 +538,10 @@ func init() {
 
 	registerLang("pt-BR", map[string]string{
 		"updateCheckFailed": "Não foi possível verificar se há uma versão nova do Loomfly",
+		"spaceSavesFailed":  "Não foi possível colocar os saves do perfil no lugar. Feche o jogo e tente de novo.",
+		"spaceConfigFailed": "Não foi possível colocar as configurações de mods do perfil no lugar. Feche o jogo e tente de novo.",
+		"taskSpaces":        "Preparando os arquivos do perfil",
+		"taskFix":           "Corrigindo o que seus mods precisam",
 		"updateFailed":      "Não foi possível atualizar o Loomfly. Você continua com a versão que tinha.",
 		"updateNoWrite":     "O Loomfly não pode gravar na pasta dele ({0}). Mova-o para outra pasta ou baixe a versão nova manualmente.",
 		"updateDamaged":     "O download não corresponde ao arquivo publicado, então nada foi alterado. Tente de novo.",
@@ -621,6 +645,10 @@ func init() {
 
 	registerLang("ru", map[string]string{
 		"updateCheckFailed": "Не удалось проверить наличие новой версии Loomfly",
+		"spaceSavesFailed":  "Не удалось подставить сохранения профиля. Закройте игру и попробуйте ещё раз.",
+		"spaceConfigFailed": "Не удалось подставить настройки модов профиля. Закройте игру и попробуйте ещё раз.",
+		"taskSpaces":        "Подготовка файлов профиля",
+		"taskFix":           "Исправляем то, чего не хватает модам",
 		"updateFailed":      "Не удалось обновить Loomfly. У вас осталась прежняя версия.",
 		"updateNoWrite":     "Loomfly не может записывать в свою папку ({0}). Переместите её в другую папку или скачайте новую версию вручную.",
 		"updateDamaged":     "Загрузка не совпадает с опубликованным файлом, поэтому ничего не изменено. Попробуйте ещё раз.",
@@ -724,6 +752,10 @@ func init() {
 
 	registerLang("ja", map[string]string{
 		"updateCheckFailed": "Loomfly の新しいバージョンを確認できませんでした",
+		"spaceSavesFailed":  "プロファイルのセーブデータを配置できませんでした。ゲームを終了してもう一度お試しください。",
+		"spaceConfigFailed": "プロファイルの MOD 設定を配置できませんでした。ゲームを終了してもう一度お試しください。",
+		"taskSpaces":        "プロファイルのファイルを準備中",
+		"taskFix":           "MOD に必要なものを修復中",
 		"updateFailed":      "Loomfly を更新できませんでした。これまでのバージョンのままです。",
 		"updateNoWrite":     "Loomfly が自分のフォルダー（{0}）に書き込めません。別のフォルダーに移すか、新しいバージョンを手動でダウンロードしてください。",
 		"updateDamaged":     "ダウンロードしたファイルが公開されているものと一致しないため、何も変更していません。もう一度お試しください。",
@@ -827,6 +859,10 @@ func init() {
 
 	registerLang("ko", map[string]string{
 		"updateCheckFailed": "Loomfly의 새 버전을 확인하지 못했습니다",
+		"spaceSavesFailed":  "프로필의 세이브를 적용하지 못했습니다. 게임을 닫고 다시 시도하세요.",
+		"spaceConfigFailed": "프로필의 모드 설정을 적용하지 못했습니다. 게임을 닫고 다시 시도하세요.",
+		"taskSpaces":        "프로필 파일을 준비하는 중",
+		"taskFix":           "모드에 필요한 항목을 고치는 중",
 		"updateFailed":      "Loomfly를 업데이트하지 못했습니다. 기존 버전이 그대로 유지됩니다.",
 		"updateNoWrite":     "Loomfly가 자신의 폴더({0})에 쓸 수 없습니다. 다른 폴더로 옮기거나 새 버전을 직접 다운로드하세요.",
 		"updateDamaged":     "다운로드한 파일이 공개된 파일과 달라 아무것도 변경하지 않았습니다. 다시 시도하세요.",
@@ -930,6 +966,10 @@ func init() {
 
 	registerLang("zh-CN", map[string]string{
 		"updateCheckFailed": "无法检查 Loomfly 的新版本",
+		"spaceSavesFailed":  "无法放置该配置的存档。请关闭游戏后重试。",
+		"spaceConfigFailed": "无法放置该配置的模组设置。请关闭游戏后重试。",
+		"taskSpaces":        "正在准备配置的文件",
+		"taskFix":           "正在修复模组所需的内容",
 		"updateFailed":      "无法更新 Loomfly，仍保留你原来的版本。",
 		"updateNoWrite":     "Loomfly 无法写入所在文件夹（{0}）。请将它移到其他文件夹，或手动下载新版本。",
 		"updateDamaged":     "下载的文件与发布的文件不一致，因此未做任何更改。请重试。",
