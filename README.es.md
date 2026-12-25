@@ -124,6 +124,12 @@ Las instrucciones completas están en el [README en inglés](README.md#building-
 - **Publicar una versión:** `git tag v2.1.0` y `git push origin v2.1.0`. GitHub compila las descargas de Windows, macOS y Linux y crea la versión automáticamente.
 - **Traducir:** los textos están en `web/locales/` y `i18n_backend.go`; `node scripts/check-i18n.js` comprueba que no falte nada.
 
+## Firma y privacidad
+
+Loomfly está solicitando la firma gratuita de la [SignPath Foundation](https://signpath.org). La política completa está en inglés, en [Code signing policy](README.md#code-signing-policy).
+
+Loomfly no tiene cuentas, anuncios, estadísticas ni telemetría. Solo se conecta a Thunderstore y GitHub (y a las webs donde se alojan los mods de Hollow Knight) para el catálogo, las fichas y las descargas, y a GitHub para saber si hay una versión nueva, que se puede desactivar en *Ajustes → Loomfly*. El tiempo de juego, las partidas y los ajustes nunca salen de tu equipo.
+
 ## Licencia
 
 Loomfly se publica con la [licencia MIT](LICENSE). Incluye componentes de terceros con sus propias licencias; consulta [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

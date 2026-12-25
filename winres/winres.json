@@ -6,7 +6,7 @@
     "#1": {
       "0409": {
         "identity": { "name": "Loomfly", "version": "2.1.0.0" },
-        "description": "Loomfly 2.0 - Gestor de mods de Hollow Knight & Silksong",
+        "description": "Loomfly - Mod manager for Hollow Knight & Silksong",
         "minimum-os": "win7",
         "execution-level": "as invoker",
         "ui-access": false,
@@ -31,12 +31,12 @@
         "info": {
           "0409": {
             "CompanyName": "Loomfly",
-            "FileDescription": "Loomfly 2.0 - Gestor de mods de Hollow Knight & Silksong",
+            "FileDescription": "Loomfly - Mod manager for Hollow Knight & Silksong",
             "FileVersion": "2.1.0",
             "InternalName": "Loomfly",
             "LegalCopyright": "MIT",
             "OriginalFilename": "Loomfly.exe",
-            "ProductName": "Loomfly 2.0",
+            "ProductName": "Loomfly",
             "ProductVersion": "2.1.0"
           }
         }

@@ -187,6 +187,25 @@ Interface texts live in `web/locales/<language>.js`; backend messages (errors an
 
 Issues and pull requests are welcome. Please run the checks above before opening a pull request, and keep the interface text in every language up to date (the CI fails otherwise).
 
+## Code signing policy
+
+Loomfly is applying to the [SignPath Foundation](https://signpath.org) open-source programme. Once accepted, Windows releases will use free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org). Until then the Windows program is not signed.
+
+- **Committers and reviewers:** [AntonioCJ-dev](https://github.com/AntonioCJ-dev)
+- **Approvers:** [AntonioCJ-dev](https://github.com/AntonioCJ-dev)
+
+Every download is built by [GitHub Actions](.github/workflows/release.yml) from a version tag of this repository. Each release includes `SHA256SUMS.txt`, and from 2.4.0 on you can check where a file was built with `gh attestation verify Loomfly.exe --repo AntonioCJ-dev/LoomFly`.
+
+### Privacy
+
+Loomfly has no accounts, ads, analytics or telemetry, and it doesn't collect personal data. It connects to:
+
+- **Thunderstore**, for the Silksong catalog, mod pages, images and downloads. When you press *Share code*, the profile's list of mods and their settings are uploaded there.
+- **GitHub** and the sites where Hollow Knight mods are hosted, for the ModLinks catalog, mod pages and downloads.
+- **GitHub**, to see whether there is a new version of Loomfly. Turn it off in *Settings → Loomfly*.
+
+Those services see your IP address, as with any website, and have their own privacy policies. Play time, saves and settings never leave your computer.
+
 ## License and credits
 
 Loomfly is released under the [MIT License](LICENSE). It includes third-party components under their own licenses; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
