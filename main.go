@@ -67,6 +67,10 @@ func main() {
 		restartUpdated(a[2], a[3], time.Minute)
 		return
 	}
+	if a := os.Args; len(a) == 4 && a[1] == argOwnPlay {
+		runOwnPlay(appDataDir(), a[2], a[3])
+		return
+	}
 	exe, _ := ownExe() // before an update renames the file
 	dataDir := appDataDir()
 	_ = os.MkdirAll(dataDir, 0o755)
@@ -80,6 +84,7 @@ func main() {
 	if forwardToRunning(dataDir, ext, play) {
 		return
 	}
+	recoverSaves(dataDir)
 	m := NewManager(dataDir)
 	tb := make([]byte, 24)
 	_, _ = rand.Read(tb)

@@ -643,7 +643,7 @@ async function pollTask() {
   try { tk = await api.get('/api/task'); } catch { return; }
   if (tk.play) runShortcut(tk.play);
   if (tk.plays !== lastPlays) { if (lastPlays >= 0) refreshPlaytime(); lastPlays = tk.plays; }
-  showTask(tk);
+  if (tk.running || !S.opening) showTask(tk);
   const warn = tk.warn || [];
   if (warn.length > lastWarnLen) warn.slice(lastWarnLen).forEach(w => toast(w, 'warn', 6000));
   lastWarnLen = tk.running ? warn.length : 0;
@@ -1126,7 +1126,7 @@ function renderProfiles() {
           <button class="btn btn-ghost btn-sm btn-icon" data-menu="pm-${idx}" title="${esc(t('common.moreActions'))}">${ic('more')}</button>
           <div class="menu" id="pm-${idx}">
             <button data-act="pshortcut" data-name="${esc(p.name)}">${ic('monitor')}${esc(t('shortcut.menu'))}</button>
-            <button data-act="pown" data-what="saves" data-name="${esc(p.name)}">${ic('save')}${esc(t(p.ownSaves ? 'own.savesOff' : 'own.savesOn'))}</button>
+            ${st.ownSaves || p.ownSaves ? `<button data-act="pown" data-what="saves" data-name="${esc(p.name)}">${ic('save')}${esc(t(p.ownSaves ? 'own.savesOff' : 'own.savesOn'))}</button>` : ''}
             <button data-act="pown" data-what="config" data-name="${esc(p.name)}">${ic('sliders')}${esc(t(p.ownConfig ? 'own.configOff' : 'own.configOn'))}</button>
             <button data-act="pshare" data-name="${esc(p.name)}">${ic('share')}${esc(t('profiles.share'))}</button>
             <button data-act="pexport" data-name="${esc(p.name)}">${ic('download')}${esc(t('profiles.export'))}</button>
@@ -1773,13 +1773,16 @@ $('#profileSelect').onchange = async e => {
 };
 async function launch() {
   if (!await readyToPlay()) return false;
+  const own = S.st.modsActive && S.st.profiles.some(p => p.name === S.st.settings.activeProfile && p.ownSaves);
+  if (own) { S.ownAction = S.opening = true; showTask({running: true, title: t('own.opening'), detail: ' ', progress: -1}); $('#play').disabled = true; }
   try {
     const r = await api.post('/api/launch');
     if (r?.warn) toast(r.warn, 'warn', 6000);
     const modded = !!S.st.modsActive;
     toast(modded ? t('ops.launchingModded') : t('ops.launchingVanilla'), modded ? 'launch' : 'vanilla', 4200, modded ? t('mode.modded') : t('mode.vanilla'));
     return true;
-  } catch (e) { toast(e.message, 'err'); return false; }
+  } catch (e) { toast(e.message, 'err', own ? 9000 : 4200); return false; }
+  finally { if (own) { S.ownAction = S.opening = false; showTask({running: false}); $('#play').disabled = false; } }
 }
 $('#play').onclick = launch;
 $$('[data-mode]').forEach(b => b.onclick = () => {

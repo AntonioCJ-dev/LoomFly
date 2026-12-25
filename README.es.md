@@ -88,7 +88,7 @@ Cada estilo tiene su versión clara y su versión oscura. Se cambia en **Ajustes
 
 ### Windows
 
-1. Descarga `Loomfly.exe` de la [última versión](../../releases/latest). Es un único archivo portable, sin instalador.
+1. Descarga `Loomfly-windows.zip` de la [última versión](../../releases/latest) y extráelo. Dentro hay un único archivo portable, `Loomfly.exe` (también se puede descargar suelto), sin instalador.
 2. Ábrelo. Loomfly busca los juegos en Steam, GOG y la aplicación de Xbox; si no encuentra alguno, elige tú su carpeta o su ejecutable.
 3. Instala un mod y pulsa **Jugar**.
 

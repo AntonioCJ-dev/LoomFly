@@ -261,11 +261,18 @@ func (m *Manager) RestoreSaves(id string) error {
 	if dir == "" {
 		return m.Lerr(nil, "noSaves")
 	}
+	of := ""
 	zr, err := zip.OpenReader(p)
 	if err != nil {
 		return m.Lerr(err, "backupGone")
 	}
 	defer zr.Close()
+	// A copy of a profile's own saves goes back to that profile, if it still has them.
+	if _, name, _ := strings.Cut(zr.Comment, "\n"); name != "" {
+		if i := m.profileIndex(name); i >= 0 && m.profiles[i].OwnSaves {
+			of, dir = name, m.spaceStore(m.profiles[i].ID, spaceSaves)
+		}
+	}
 	// read everything (this also checks each file's CRC) before touching the current saves
 	type item struct {
 		rel  string
@@ -293,7 +300,7 @@ func (m *Manager) RestoreSaves(id string) error {
 		return m.Lerr(nil, "backupGone")
 	}
 	if len(saveFiles(dir)) > 0 {
-		if _, err := m.backupSaves(backupRestore); err != nil {
+		if _, err := m.backupFrom(dir, backupRestore, of); err != nil {
 			return err
 		}
 	}

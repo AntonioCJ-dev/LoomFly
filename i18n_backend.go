@@ -3,6 +3,9 @@ package main
 func init() {
 	registerLang("en", map[string]string{
 		"updateCheckFailed": "Couldn’t check for a new version of Loomfly",
+		"ownFailed":         "The game couldn’t be started with the profile’s saves. Your usual saves are in place.",
+		"ownNeedsSteam":     "Open Steam, sign in and press Play again: this profile’s saves need it.",
+		"ownNotHere":        "Own saves aren’t available for this installation yet: Steam Cloud would mix them with the usual ones.",
 		"spaceSavesFailed":  "The profile’s saves couldn’t be put in place. Close the game and try again.",
 		"spaceConfigFailed": "The profile’s mod settings couldn’t be put in place. Close the game and try again.",
 		"taskSpaces":        "Preparing the profile’s files",
@@ -110,6 +113,9 @@ func init() {
 
 	registerLang("es", map[string]string{
 		"updateCheckFailed": "No se pudo comprobar si hay una versión nueva de Loomfly",
+		"ownFailed":         "No se pudo abrir el juego con las partidas del perfil. Tus partidas de siempre están en su sitio.",
+		"ownNeedsSteam":     "Abre Steam, inicia sesión y vuelve a pulsar Jugar: las partidas de este perfil lo necesitan.",
+		"ownNotHere":        "Las partidas propias aún no están disponibles en esta instalación: la nube de Steam las mezclaría con las de siempre.",
 		"spaceSavesFailed":  "No se pudieron colocar las partidas del perfil. Cierra el juego e inténtalo otra vez.",
 		"spaceConfigFailed": "No se pudo colocar la configuración de mods del perfil. Cierra el juego e inténtalo otra vez.",
 		"taskSpaces":        "Preparando los archivos del perfil",
@@ -217,6 +223,9 @@ func init() {
 
 	registerLang("fr", map[string]string{
 		"updateCheckFailed": "Impossible de vérifier s’il existe une nouvelle version de Loomfly",
+		"ownFailed":         "Impossible de lancer le jeu avec les sauvegardes du profil. Vos sauvegardes habituelles sont en place.",
+		"ownNeedsSteam":     "Ouvrez Steam, connectez-vous et appuyez de nouveau sur Jouer : les sauvegardes de ce profil en ont besoin.",
+		"ownNotHere":        "Les sauvegardes à part ne sont pas encore disponibles pour cette installation : le cloud Steam les mélangerait avec les habituelles.",
 		"spaceSavesFailed":  "Impossible de mettre en place les sauvegardes du profil. Fermez le jeu et réessayez.",
 		"spaceConfigFailed": "Impossible de mettre en place les réglages de mods du profil. Fermez le jeu et réessayez.",
 		"taskSpaces":        "Préparation des fichiers du profil",
@@ -324,6 +333,9 @@ func init() {
 
 	registerLang("de", map[string]string{
 		"updateCheckFailed": "Es konnte nicht geprüft werden, ob es eine neue Loomfly-Version gibt",
+		"ownFailed":         "Das Spiel konnte nicht mit den Spielständen des Profils gestartet werden. Deine üblichen Spielstände sind an ihrem Platz.",
+		"ownNeedsSteam":     "Öffne Steam, melde dich an und drücke noch einmal auf Spielen: Die Spielstände dieses Profils brauchen es.",
+		"ownNotHere":        "Eigene Spielstände sind für diese Installation noch nicht verfügbar: Die Steam-Cloud würde sie mit den üblichen vermischen.",
 		"spaceSavesFailed":  "Die Spielstände des Profils konnten nicht eingesetzt werden. Schließe das Spiel und versuche es noch einmal.",
 		"spaceConfigFailed": "Die Mod-Einstellungen des Profils konnten nicht eingesetzt werden. Schließe das Spiel und versuche es noch einmal.",
 		"taskSpaces":        "Dateien des Profils werden vorbereitet",
@@ -431,6 +443,9 @@ func init() {
 
 	registerLang("it", map[string]string{
 		"updateCheckFailed": "Impossibile verificare se c’è una nuova versione di Loomfly",
+		"ownFailed":         "Impossibile avviare il gioco con i salvataggi del profilo. I tuoi salvataggi di sempre sono al loro posto.",
+		"ownNeedsSteam":     "Apri Steam, accedi e premi di nuovo Gioca: i salvataggi di questo profilo ne hanno bisogno.",
+		"ownNotHere":        "I salvataggi propri non sono ancora disponibili per questa installazione: il cloud di Steam li mescolerebbe con quelli di sempre.",
 		"spaceSavesFailed":  "Impossibile mettere a posto i salvataggi del profilo. Chiudi il gioco e riprova.",
 		"spaceConfigFailed": "Impossibile mettere a posto le impostazioni delle mod del profilo. Chiudi il gioco e riprova.",
 		"taskSpaces":        "Preparazione dei file del profilo",
@@ -538,6 +553,9 @@ func init() {
 
 	registerLang("pt-BR", map[string]string{
 		"updateCheckFailed": "Não foi possível verificar se há uma versão nova do Loomfly",
+		"ownFailed":         "Não foi possível abrir o jogo com os saves do perfil. Seus saves de sempre estão no lugar.",
+		"ownNeedsSteam":     "Abra a Steam, entre na conta e aperte Jogar de novo: os saves deste perfil precisam dela.",
+		"ownNotHere":        "Saves próprios ainda não estão disponíveis nesta instalação: a nuvem da Steam os misturaria com os de sempre.",
 		"spaceSavesFailed":  "Não foi possível colocar os saves do perfil no lugar. Feche o jogo e tente de novo.",
 		"spaceConfigFailed": "Não foi possível colocar as configurações de mods do perfil no lugar. Feche o jogo e tente de novo.",
 		"taskSpaces":        "Preparando os arquivos do perfil",
@@ -645,6 +663,9 @@ func init() {
 
 	registerLang("ru", map[string]string{
 		"updateCheckFailed": "Не удалось проверить наличие новой версии Loomfly",
+		"ownFailed":         "Не удалось запустить игру с сохранениями профиля. Обычные сохранения на месте.",
+		"ownNeedsSteam":     "Откройте Steam, войдите в аккаунт и снова нажмите «Играть»: это нужно для сохранений профиля.",
+		"ownNotHere":        "Отдельные сохранения пока недоступны для этой установки: облако Steam смешало бы их с обычными.",
 		"spaceSavesFailed":  "Не удалось подставить сохранения профиля. Закройте игру и попробуйте ещё раз.",
 		"spaceConfigFailed": "Не удалось подставить настройки модов профиля. Закройте игру и попробуйте ещё раз.",
 		"taskSpaces":        "Подготовка файлов профиля",
@@ -752,6 +773,9 @@ func init() {
 
 	registerLang("ja", map[string]string{
 		"updateCheckFailed": "Loomfly の新しいバージョンを確認できませんでした",
+		"ownFailed":         "プロファイルのセーブデータでゲームを起動できませんでした。いつものセーブデータは元の場所にあります。",
+		"ownNeedsSteam":     "Steam を開いてサインインし、もう一度プレイを押してください。このプロファイルのセーブデータに必要です。",
+		"ownNotHere":        "この環境では専用のセーブデータはまだ使えません。Steam クラウドがいつものデータと混ぜてしまうためです。",
 		"spaceSavesFailed":  "プロファイルのセーブデータを配置できませんでした。ゲームを終了してもう一度お試しください。",
 		"spaceConfigFailed": "プロファイルの MOD 設定を配置できませんでした。ゲームを終了してもう一度お試しください。",
 		"taskSpaces":        "プロファイルのファイルを準備中",
@@ -859,6 +883,9 @@ func init() {
 
 	registerLang("ko", map[string]string{
 		"updateCheckFailed": "Loomfly의 새 버전을 확인하지 못했습니다",
+		"ownFailed":         "프로필의 세이브로 게임을 시작하지 못했습니다. 평소 세이브는 제자리에 있습니다.",
+		"ownNeedsSteam":     "Steam을 열고 로그인한 뒤 플레이를 다시 누르세요. 이 프로필의 세이브에 필요합니다.",
+		"ownNotHere":        "이 설치에서는 아직 전용 세이브를 사용할 수 없습니다. Steam 클라우드가 평소 세이브와 섞기 때문입니다.",
 		"spaceSavesFailed":  "프로필의 세이브를 적용하지 못했습니다. 게임을 닫고 다시 시도하세요.",
 		"spaceConfigFailed": "프로필의 모드 설정을 적용하지 못했습니다. 게임을 닫고 다시 시도하세요.",
 		"taskSpaces":        "프로필 파일을 준비하는 중",
@@ -966,6 +993,9 @@ func init() {
 
 	registerLang("zh-CN", map[string]string{
 		"updateCheckFailed": "无法检查 Loomfly 的新版本",
+		"ownFailed":         "无法使用该配置的存档启动游戏。你平时的存档仍在原处。",
+		"ownNeedsSteam":     "请打开 Steam 并登录，然后再次点击开始：此配置的存档需要它。",
+		"ownNotHere":        "此安装暂不支持独立存档：Steam 云会将它们与平时的存档混在一起。",
 		"spaceSavesFailed":  "无法放置该配置的存档。请关闭游戏后重试。",
 		"spaceConfigFailed": "无法放置该配置的模组设置。请关闭游戏后重试。",
 		"taskSpaces":        "正在准备配置的文件",

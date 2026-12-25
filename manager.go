@@ -124,6 +124,10 @@ type Manager struct {
 	visitMu sync.Mutex
 	play    playTracker
 	running func() bool // replaced by tests
+	// Only in the helper process that looks after a profile's game (ownplay.go): that it is one, and whose saves
+	// have to be in place right now.
+	helper    bool
+	sessionOf string
 }
 
 // ---------------------------------------------------------------- setup & persistence

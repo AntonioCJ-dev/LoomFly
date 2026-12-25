@@ -103,6 +103,9 @@ func (m *Manager) trackPlay(stop <-chan struct{}) {
 	turns := m.PlayTurns()
 	for {
 		m.playStep(time.Now(), gameRunning)
+		if !m.anyGameOpen() {
+			recoverSaves(m.dataDir)
+		}
 		if n := m.PlayTurns(); n != turns {
 			turns = n
 			// A profile chosen while playing gets its saves once the game is closed and Steam has sent them.
@@ -185,6 +188,12 @@ func playGap(d time.Duration, first bool) time.Duration {
 		return playTick
 	}
 	return d
+}
+
+func (m *Manager) anyGameOpen() bool {
+	m.play.mu.Lock()
+	defer m.play.mu.Unlock()
+	return len(m.play.live) > 0
 }
 
 // PlayTurns changes each time a game is opened or closed.

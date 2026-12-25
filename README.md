@@ -92,7 +92,7 @@ Every style has its own light and dark version. Change it in **Settings → Appe
 
 ### Windows
 
-1. Download `Loomfly.exe` from the [latest release](../../releases/latest). It's a single portable file; there is no installer.
+1. Download `Loomfly-windows.zip` from the [latest release](../../releases/latest) and extract it. Inside there's a single portable file, `Loomfly.exe` (also available on its own); there is no installer.
 2. Run it. Loomfly looks for the games in Steam, GOG and the Xbox app. If one isn't found, choose its folder or executable yourself.
 3. Install a mod and press **Play**.
 

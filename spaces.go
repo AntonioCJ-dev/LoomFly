@@ -7,10 +7,12 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 )
 
 // A profile can keep its own save files, its own mod settings, or both. The game only ever sees one set: the one
-// in its folder. The others wait in Loomfly's data folder, and changing profile swaps them:
+// in its folder. The others wait in Loomfly's data folder. Settings are swapped when the profile changes; saves
+// only while that profile is being played (ownplay.go), so the usual ones are always there otherwise:
 //
 //	spaces/<game>/common/{saves,config}   what everything without its own set shares
 //	spaces/<game>/<profile id>/{saves,config}
@@ -113,15 +115,17 @@ func (m *Manager) spaceProfile() *Profile {
 }
 
 func (m *Manager) spaceWanted(kind string) string {
+	if kind == spaceSaves {
+		if m.sessionOf != "" {
+			return m.sessionOf
+		}
+		return spaceCommon
+	}
 	p := m.spaceProfile()
 	if p == nil || p.ID == "" {
 		return spaceCommon
 	}
-	if kind == spaceConfig && p.OwnConfig {
-		return p.ID
-	}
-	// Vanilla plays the player's usual saves, whatever profile is chosen.
-	if kind == spaceSaves && p.OwnSaves && m.ModsActive() {
+	if p.OwnConfig {
 		return p.ID
 	}
 	return spaceCommon
@@ -132,7 +136,7 @@ func (m *Manager) usesSpaces() bool {
 		return true
 	}
 	p := m.spaceProfile()
-	return p != nil && (p.OwnSaves || p.OwnConfig)
+	return m.sessionOf != "" || p != nil && p.OwnConfig
 }
 
 func (m *Manager) spacesPending() bool {
@@ -180,7 +184,12 @@ func (m *Manager) SettleNow() error {
 	return m.settleSpaces()
 }
 
+// isRunning also covers the moments before and after a profile's game, while its helper moves the saves.
 func (m *Manager) isRunning() bool {
+	return m.gameOpen() || !m.helper && m.ownSessionNow() != nil
+}
+
+func (m *Manager) gameOpen() bool {
 	if m.running != nil { // tests
 		return m.running()
 	}
@@ -229,7 +238,7 @@ func storeFiles(src string, files []string, dest string) error {
 		if err != nil {
 			return err
 		}
-		if err := writeChecked(filepath.Join(tmp, filepath.FromSlash(f)), b); err != nil {
+		if err := writeChecked(filepath.Join(tmp, filepath.FromSlash(f)), b, modTime(filepath.Join(src, filepath.FromSlash(f)))); err != nil {
 			return err
 		}
 	}
@@ -249,8 +258,16 @@ func storeFiles(src string, files []string, dest string) error {
 	return nil
 }
 
-// writeChecked writes a file through a temporary one and reads it back.
-func writeChecked(p string, b []byte) error {
+func modTime(p string) time.Time {
+	if info, err := os.Stat(p); err == nil {
+		return info.ModTime()
+	}
+	return time.Now()
+}
+
+// writeChecked writes a file through a temporary one and reads it back. The date is kept: for Steam Cloud, a save
+// that comes back with another date is a save that changed.
+func writeChecked(p string, b []byte, when time.Time) error {
 	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
 		return err
 	}
@@ -262,6 +279,7 @@ func writeChecked(p string, b []byte) error {
 		_ = os.Remove(tmp)
 		return &os.PathError{Op: "write", Path: p, Err: os.ErrInvalid}
 	}
+	_ = os.Chtimes(tmp, when, when)
 	if err := renameRetry(tmp, p); err != nil {
 		_ = os.Remove(tmp)
 		return err
@@ -292,7 +310,7 @@ func (m *Manager) loadSpace(st spaceState, kind, id string) error {
 	}
 	live, there := m.spaceLive(kind)
 	for _, f := range files {
-		if err := writeChecked(filepath.Join(live, filepath.FromSlash(f)), data[f]); err != nil {
+		if err := writeChecked(filepath.Join(live, filepath.FromSlash(f)), data[f], modTime(filepath.Join(store, filepath.FromSlash(f)))); err != nil {
 			return err
 		}
 	}
@@ -349,6 +367,9 @@ func (m *Manager) SetProfileOwn(name, kind string, on, empty bool) error {
 		}
 		if m.isRunning() {
 			return m.Lerr(nil, "closeGameFirst")
+		}
+		if on && kind == spaceSaves && !m.ownSavesPossible() {
+			return m.Lerr(nil, "ownNotHere")
 		}
 		p := &m.profiles[i]
 		flag := map[string]*bool{spaceSaves: &p.OwnSaves, spaceConfig: &p.OwnConfig}[kind]

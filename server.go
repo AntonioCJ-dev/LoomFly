@@ -178,6 +178,7 @@ func (s *Server) state() map[string]any {
 		"playtime":       played,
 		"playing":        playing,
 		"bisect":         m.Bisect(),
+		"ownSaves":       valid && m.ownSavesPossible(),
 		"platform":       platformName(),
 		"run": map[string]any{ // how this install runs: decides the setup hints shown on Linux/macOS
 			"host":   runtime.GOOS,
@@ -476,6 +477,10 @@ func (s *Server) routes(mux *http.ServeMux) {
 		m.noteLaunch(gid)
 		if m.ModsActive() {
 			m.GameChangeSeen()
+		}
+		if p := m.ownProfile(); p != nil {
+			reply(w, map[string]string{"warn": warn}, m.PlayOwn(p))
+			return
 		}
 		err := LaunchGameFor(gid, m.settings.GamePath, m.launchModeFor(gid))
 		if errors.Is(err, errUseLauncher) {

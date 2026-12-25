@@ -35,8 +35,22 @@ func own(t *testing.T, m *Manager, name, kind string, on, empty bool) {
 	}
 }
 
+// playing puts the active profile's saves in place, as the helper does for as long as the game is open.
+func playing(t *testing.T, m *Manager, on bool) {
+	t.Helper()
+	m.sessionOf = ""
+	if p := m.ownProfile(); on && p != nil {
+		m.sessionOf = p.ID
+	}
+	if err := m.SettleNow(); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func use(t *testing.T, m *Manager, name string) {
 	t.Helper()
+	playing(t, m, false)
+	defer playing(t, m, true)
 	if name == "" {
 		m.mu.Lock()
 		m.setActiveProfileField(m.activeGameID(), "")
@@ -101,15 +115,22 @@ func TestProfileSaves(t *testing.T) {
 				t.Fatal("renamed", err)
 			}
 			// vanilla plays the usual ones, and coming back finds the profile's
+			playing(t, m, false)
 			if err := m.SetModsActive(false); err != nil {
 				t.Fatal(err)
 			}
+			playing(t, m, true)
 			if save("user1.dat") != "main+" || save("user3.dat") != "" {
 				t.Fatal("vanilla")
 			}
-			if err := m.SetModsActive(true); err != nil || save("user3.dat") != "fresh three" {
-				t.Fatal("mods again", err)
+			if err := m.SetModsActive(true); err != nil {
+				t.Fatal(err)
 			}
+			playing(t, m, true)
+			if save("user3.dat") != "fresh three" {
+				t.Fatal("mods again")
+			}
+			playing(t, m, false)
 			// deleting the profile in use: the usual saves return and its own become a copy
 			if err := m.DeleteProfile("New name"); err != nil {
 				t.Fatal(err)
@@ -132,6 +153,7 @@ func TestProfileSaves(t *testing.T) {
 			_ = os.Remove(filepath.Join(m.savesDir(), "user3.dat"))
 			// giving them up
 			use(t, m, "Boss")
+			playing(t, m, false)
 			own(t, m, "Boss", spaceSaves, false, false)
 			if save("user1.dat") != "main+" {
 				t.Fatal("own saves off")
@@ -146,31 +168,101 @@ func TestProfileSaves(t *testing.T) {
 	}
 }
 
-func TestProfileSavesWhilePlaying(t *testing.T) {
+// The whole game, as the helper sees it: what Steam finds in the folder before and after must be the usual saves,
+// with their dates.
+func TestLookAfter(t *testing.T) {
 	m, save, play := spaceTest(t, GameSilksong)
 	play("user1.dat", "main")
+	play("user2.dat", "main two")
+	one := filepath.Join(m.savesDir(), "7656", "user1.dat")
+	date := time.Now().Add(-100 * time.Hour).Truncate(time.Second)
+	_ = os.Chtimes(one, date, date)
 	_, _ = m.CreateProfile("Boss", false)
 	own(t, m, "Boss", spaceSaves, true, true)
-	on := true
-	m.running = func() bool { return on }
-	use(t, m, "Boss")
-	if save("user1.dat") != "main" {
-		t.Fatal("moved saves with the game open")
-	}
-	if m.SetProfileOwn("Boss", spaceSaves, false, false) == nil || m.DeleteProfile("Boss") == nil {
-		t.Error("allowed with the game open")
-	}
-	if m.profileIndex("Boss") < 0 || m.settings.ActiveProfile != "Boss" {
-		t.Error("the profile went away")
-	}
-	play("user1.dat", "main, played on")
-	on = false
-	if err := m.SettleNow(); err != nil || save("user1.dat") != "" {
+	if err := m.ApplyProfile("Boss"); err != nil {
 		t.Fatal(err)
 	}
-	use(t, m, "")
-	if save("user1.dat") != "main, played on" {
-		t.Error(save("user1.dat"))
+	if save("user1.dat") != "main" {
+		t.Fatal("choosing the profile moved the saves: Steam would see it")
+	}
+	id := m.ownProfile().ID
+	other := NewManager(m.dataDir) // Loomfly's window, at the same time
+	other.running = func() bool { return false }
+	open := false
+	m.running = func() bool { return open }
+	atRelease := ""
+	hooks := func(wrote string) ownHooks {
+		return ownHooks{pause: time.Millisecond,
+			hold: func() (func(), bool) {
+				if save("user1.dat") != "main" {
+					t.Error("moved before Steam was held")
+				}
+				return func() { atRelease = save("user1.dat") + "," + save("user2.dat") }, true
+			},
+			start: func() (func(), error) {
+				if save("user1.dat") == "main" || save("user2.dat") != "" {
+					t.Error("the game sees the usual saves")
+				}
+				open = true
+				if !other.isRunning() || other.SettleNow() != nil || save("user2.dat") != "" {
+					t.Error("the window doesn't leave the saves alone")
+				}
+				if other.SetProfileOwn("Boss", spaceSaves, false, false) == nil || other.DeleteProfile("Boss") == nil {
+					t.Error("allowed while playing")
+				}
+				return func() { play("user1.dat", wrote); open = false }, nil
+			}}
+	}
+	m.lookAfter(id, hooks("boss"))
+	if atRelease != "main,main two" || save("user1.dat") != "main" {
+		t.Fatalf("Steam finds %q", atRelease)
+	}
+	if info, _ := os.Stat(one); !info.ModTime().Equal(date) {
+		t.Error("the date changed: Steam would upload it again")
+	}
+	if other.isRunning() || fileExists(m.ownFile()) {
+		t.Error("the session goes on")
+	}
+	if get(filepath.Join(m.spaceStore(id, spaceSaves), "7656", "user1.dat")) != "boss" {
+		t.Fatal("the profile's progress is lost")
+	}
+	// its copies go back to the profile, not over the usual saves
+	for _, b := range other.SaveBackups() {
+		if b.Of == "Boss" {
+			_ = os.RemoveAll(other.spaceStore(id, spaceSaves))
+			if err := other.RestoreSaves(b.ID); err != nil {
+				t.Fatal(err)
+			}
+			if get(filepath.Join(m.spaceStore(id, spaceSaves), "7656", "user1.dat")) != "boss" || save("user1.dat") != "main" {
+				t.Error("restored in the wrong place")
+			}
+			break
+		}
+	}
+	// Steam closed, or the game doesn't start: everything stays as it was, and it is said
+	h := hooks("x")
+	h.hold = func() (func(), bool) { return nil, false }
+	m.lookAfter(id, h)
+	var s ownSession
+	if readJSON(m.ownFile(), &s); s.Error != "ownNeedsSteam" || save("user1.dat") != "main" || other.isRunning() {
+		t.Errorf("no Steam: %+v", s)
+	}
+	h = hooks("x")
+	h.start = func() (func(), error) { return nil, os.ErrNotExist }
+	m.lookAfter(id, h)
+	if readJSON(m.ownFile(), &s); s.Error != "ownFailed" || save("user1.dat") != "main" {
+		t.Errorf("no game: %+v", s)
+	}
+	// the helper is cut short: the next Loomfly puts things right
+	_ = os.Remove(m.ownFile())
+	m.sessionOf = id
+	if err := m.SettleNow(); err != nil || save("user1.dat") != "boss" {
+		t.Fatal(err)
+	}
+	play("user1.dat", "boss+")
+	recoverSaves(m.dataDir)
+	if save("user1.dat") != "main" || get(filepath.Join(m.spaceStore(id, spaceSaves), "7656", "user1.dat")) != "boss+" {
+		t.Errorf("not recovered: %q", save("user1.dat"))
 	}
 }
 
@@ -210,7 +302,11 @@ func TestProfileSavesInterrupted(t *testing.T) {
 	}
 	// a stored set that isn't there: nothing is emptied
 	_ = os.RemoveAll(m.spaceStore(boss, spaceSaves))
-	if err := m.ApplyProfile("Boss"); err == nil {
+	if err := m.ApplyProfile("Boss"); err != nil {
+		t.Fatal(err)
+	}
+	m.sessionOf = boss
+	if m.SettleNow() == nil {
 		t.Error("took a missing set for an empty one")
 	}
 	if save("user1.dat") != "main" || save("user2.dat") != "main two" {
