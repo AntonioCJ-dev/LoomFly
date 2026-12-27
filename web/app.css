@@ -819,7 +819,12 @@ html.resizing main :is(.card,.tr,.pcard,.feat){content-visibility:auto;contain-i
 .style-opt svg,.style-opt img{width:100%;height:auto;aspect-ratio:16/5;border-radius:calc(var(--r-lg) - 4px);display:block;object-fit:cover}
 .style-opt b{font-size:13.5px;font-weight:650;padding:0 4px}
 .style-opt:hover{border-color:var(--line-3,var(--text-3))}
-.style-opt[aria-checked=true]{border-color:var(--hornet);box-shadow:0 0 0 1px var(--hornet),var(--hornet-glow)}
+.style-opt[aria-checked=true]{border-color:var(--hornet)}
+/* What is chosen carries a tick: a border alone looks like the controller's ring */
+.style-opt,#lightPick button{position:relative}
+:is(.style-opt,#lightPick button)[aria-checked=true]::before{content:"";position:absolute;right:10px;bottom:11px;width:20px;height:20px;border-radius:50%;background:var(--hornet)}
+:is(.style-opt,#lightPick button)[aria-checked=true]::after{content:"";position:absolute;right:14px;bottom:15px;width:12px;height:12px;background:var(--t-btn-fg,#fff);-webkit-mask:var(--tick) center/contain no-repeat;mask:var(--tick) center/contain no-repeat}
+:root{--tick:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E")}
 .style-opt:focus-visible{outline:2px solid var(--hornet-hi);outline-offset:2px}
 .ph-deco{position:absolute;left:27px;bottom:-13px;width:26px;height:26px;pointer-events:none;overflow:visible}
 [data-style=abismo] .ph-deco{left:30px;width:22px;height:22px;bottom:-11px}
@@ -1517,7 +1522,7 @@ input[type=search]::-webkit-search-cancel-button:hover{background:var(--text)}
 .light-pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:4px 0 8px}
 .light-pick button{display:flex;align-items:center;gap:13px;padding:13px 15px;text-align:left;font:inherit;color:var(--text);border-radius:var(--r-lg);border:1.5px solid var(--line-2);background:var(--surface-solid);cursor:pointer;transition:border-color .18s,box-shadow .18s}
 .light-pick button:hover{border-color:color-mix(in srgb,var(--t-c) 50%,var(--line-2))}
-.light-pick button.on{border-color:var(--t-c);box-shadow:0 0 0 1px var(--t-c),0 6px 18px -10px var(--t-c)}
+.light-pick button{padding-right:38px}.light-pick button.on{border-color:var(--t-c)}
 .light-pick .ic{flex:none;width:23px;height:23px;color:var(--t-hi)}.light-pick span{min-width:0}.light-pick strong{display:block;font-size:14px}
 .light-pick small{display:block;margin-top:2px;font-size:12.5px;color:var(--text-2)}
 #view-themes .style-pick{padding-bottom:10px}
@@ -1525,7 +1530,7 @@ input[type=search]::-webkit-search-cancel-button:hover{background:var(--text)}
 @media (max-width:640px){.light-pick{grid-template-columns:1fr}}
 
 /* with a controller */
-#padRing{position:fixed;left:0;top:0;z-index:90;pointer-events:none;opacity:0;border:3px solid var(--hornet-hi);box-shadow:0 0 0 2px color-mix(in srgb,var(--bg) 70%,transparent),0 0 18px color-mix(in srgb,var(--hornet-hi) 45%,transparent);transition:transform .11s ease-out,width .11s ease-out,height .11s ease-out,opacity .15s}
+#padRing{position:fixed;left:0;top:0;z-index:90;pointer-events:none;opacity:0;border:4px solid var(--hornet-hi);box-shadow:0 0 0 1px color-mix(in srgb,var(--bg) 70%,transparent),0 0 22px color-mix(in srgb,var(--hornet-hi) 55%,transparent);transition:transform .11s ease-out,width .11s ease-out,height .11s ease-out,opacity .15s}
 #padRing.on{opacity:1}
 #padBar{display:none}
 html.pad{--pad-h:38px}
@@ -1534,6 +1539,7 @@ html.pad #padBar{position:fixed;left:0;right:0;bottom:0;height:var(--pad-h);z-in
 #padBar span{display:flex;align-items:center;gap:6px}
 #padBar .pb{display:grid;place-items:center;min-width:22px;height:22px;border-radius:50%;background:var(--text);color:var(--bg);font:700 12px/1 var(--font)}
 #padBar .pb.wide{padding:0 7px;border-radius:7px 7px 4px 4px;font-size:11px}
+#padBar .pb svg:not(.ic){width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:3.2;stroke-linejoin:round;stroke-linecap:round}
 #padBar .pb .ic{width:13px;height:13px;stroke-width:3}
 html.pad .drawer{bottom:calc(var(--pad-h) + 10px)}
 html.pad :is(.task,.toasts){margin-bottom:var(--pad-h)}

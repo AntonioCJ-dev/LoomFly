@@ -176,11 +176,17 @@ const Pad = (() => {
 
   /* ---- reading it */
   const STD = ['a', 'b', 'x', 'y', 'lb', 'rb', 'lt', 'rt', 'back', 'start', '', '', 'up', 'down', 'left', 'right'];
+  // PlayStation's controllers have symbols where the others have letters. The one that was used last says it.
+  let ps = false;
+  function sony(id) { const v = /054c|playstation|dualsense|dualshock|^wireless controller/i.test(id); if (v !== ps) { ps = v; hintSig = ''; hints(); } }
+  const SHAPE = {a: '<path d="M5 5l14 14M19 5 5 19"/>', b: '<circle cx="12" cy="12" r="8.5"/>', x: '<path d="M4.5 4.5h15v15h-15z"/>', y: '<path d="M12 3.5 21 19.5H3z"/>'};
+  const face = k => `<i class="pb">${ps ? `<svg viewBox="0 0 24 24" aria-hidden="true">${SHAPE[k]}</svg>` : k.toUpperCase()}</i>`;
   function read() {
     const s = {...server}; let n = 0;
     for (const p of navigator.getGamepads?.() || []) {
       if (!p || !p.connected) continue;
       n++;
+      if (p.buttons.some(b => b.pressed)) sony(p.id);
       p.buttons.forEach((b, i) => { if (STD[i] && (b.pressed || b.value > .4)) s[STD[i]] = 1; });
       ['lx', 'ly', 'rx', 'ry'].forEach((k, i) => { const v = p.axes[i] || 0; if (Math.abs(v) > .25 && Math.abs(v) > Math.abs(s[k] || 0)) s[k] = v; });
       const tag = 'browser: ' + p.id + ' ' + p.mapping; if (!seen.includes(p.id)) { seen += p.id; api.post('/api/pad/seen', {content: tag}).catch(() => {}); }
@@ -226,9 +232,9 @@ const Pad = (() => {
     if (!on || !cur?.isConnected) { ring.classList.remove('on'); return; }
     const e = cur.matches('.switch,.radio,input[type=checkbox]') ? cur.closest('label.field,label.list-row,label.check,label') || cur : cur.matches(TEXT) ? cur.closest('.search') || cur : cur;
     const r = e.getBoundingClientRect(); curRect = cur.getBoundingClientRect();
-    ring.style.transform = `translate(${Math.round(r.left - 4)}px,${Math.round(r.top - 4)}px)`;
-    ring.style.width = Math.round(r.width + 8) + 'px'; ring.style.height = Math.round(r.height + 8) + 'px';
-    ring.style.borderRadius = Math.min(18, (parseFloat(getComputedStyle(e).borderTopLeftRadius) || 4) + 4) + 'px';
+    ring.style.transform = `translate(${Math.round(r.left - 7)}px,${Math.round(r.top - 7)}px)`;
+    ring.style.width = Math.round(r.width + 14) + 'px'; ring.style.height = Math.round(r.height + 14) + 'px';
+    ring.style.borderRadius = Math.min(22, (parseFloat(getComputedStyle(e).borderTopLeftRadius) || 4) + 7) + 'px';
     ring.classList.add('on');
   }
   let hintSig = '';
@@ -239,7 +245,7 @@ const Pad = (() => {
       ...(page && cur?.closest('.sidebar') && !deck().gameMode ? [] : [['b', page && cur?.closest('.sidebar') ? t('pad.quit') : t('pad.back')]]),
       ...(page ? [['y', t('pad.search')], ['lbrb', t('pad.section')], ['start', t('play')]] : sc.id === 'detail' ? [['lbrb', t('pad.tab')]] : [])];
     const sig = JSON.stringify(h); if (sig === hintSig) return; hintSig = sig;
-    const g = {a: '<i class="pb">A</i>', b: '<i class="pb">B</i>', x: '<i class="pb">X</i>', y: '<i class="pb">Y</i>', lbrb: '<i class="pb wide">LB</i><i class="pb wide">RB</i>', start: `<i class="pb">${ic('menu')}</i>`};
+    const g = {a: face('a'), b: face('b'), x: face('x'), y: face('y'), lbrb: `<i class="pb wide">${ps ? 'L1' : 'LB'}</i><i class="pb wide">${ps ? 'R1' : 'RB'}</i>`, start: `<i class="pb">${ic('menu')}</i>`};
     bar.innerHTML = h.map(([k, l]) => `<span>${g[k]}${esc(l)}</span>`).join('');
   }
   function turn(v) {
