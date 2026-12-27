@@ -1573,6 +1573,13 @@ html.pad kbd{display:none}
 .pub-dep button{border:0;background:none;color:var(--text-3);width:22px;height:22px;display:grid;place-items:center;cursor:pointer;border-radius:50%}.pub-dep button:hover{color:var(--text);background:var(--bg-2)}.pub-dep .ic{width:12px;height:12px}
 .arg-chips .chip[aria-pressed=true]{background:var(--hornet);border-color:var(--hornet);color:var(--t-btn-fg,#fff)}
 .modal-card .dev-notes{background:none;border:0;border-top:1px solid var(--line);border-radius:0;max-height:none;padding:12px 0 0;margin:2px 0 0;overflow:visible}
+.dev-start{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:4px}.dev-do{flex-wrap:wrap;justify-content:flex-end}
+.dev-where{border:0;background:none;color:inherit;padding:2px;margin:-2px 6px -2px -2px;cursor:pointer;vertical-align:middle;border-radius:5px}.dev-where .ic{width:14px;height:14px}.dev-where:hover{color:var(--text)}
+.nm-kinds{display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:8px}
+.nm-kind{display:grid;grid-template-columns:auto 1fr;gap:2px 9px;align-items:center;align-content:start;text-align:left;padding:10px 12px;border:1px solid var(--line-2);border-radius:10px;background:none;color:var(--text);font:inherit;font-size:13px;cursor:pointer}
+.nm-kind .ic{width:17px;height:17px;color:var(--text-2)}.nm-kind strong{font-weight:620}.nm-kind small{grid-column:1/-1;color:var(--text-3);font-size:12px;line-height:1.35}
+.nm-kind:hover{border-color:var(--text-3)}.nm-kind[aria-checked=true]{border-color:var(--hornet);background:var(--hornet-soft);box-shadow:inset 0 0 0 1px var(--hornet)}.nm-kind[aria-checked=true] .ic{color:var(--hornet-hi)}
+.nm-where{display:flex;gap:8px}.nm-where input{flex:1;min-width:0}
 .dev-change{display:grid;gap:4px;padding:11px 14px;font-size:13px}.dev-change+.dev-change{border-top:1px solid var(--line)}.dev-change strong{font-weight:650;overflow-wrap:anywhere}
 .dev-change code{font-size:12.5px;overflow-wrap:anywhere;user-select:text}.dev-change .was{color:var(--text-3);text-decoration:line-through;text-decoration-color:color-mix(in srgb,currentColor 55%,transparent)}
 .dev-notes li.err .ic{color:var(--hornet-hi)}.btn.is-off{opacity:.5}

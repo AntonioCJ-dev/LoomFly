@@ -1,14 +1,20 @@
 'use strict';
 /* For those who make mods: the project that Loomfly follows, what is wrong with its last build and its part of the
    log. The page is only there when it is turned on in Settings. */
-const Dev = {mods: [], id: '', level: 'all', timer: 0, html: '', log: ''};
+const Dev = {build: {}, busy: '', sdk: null, sure: false, mods: [], id: '', level: 'all', timer: 0, html: '', log: ''};
 const devOn = () => !!(S.st?.settings.devTools || S.st?.trial); // a trial has to be ended somewhere
 const paintDevNav = () => $('#navDev').classList.toggle('hidden', !devOn());
 
 function devProblems(m) {
   const out = [], note = (text, btn = '', kind = 'warn') => out.push(`<li class="${kind}">${ic(kind === 'ok' ? 'checkCircle' : kind === 'wait' ? 'history' : 'alert')}<span>${esc(text)}</span>${btn}</li>`);
   const button = (act, label, name) => `<button class="btn btn-secondary btn-sm" data-act="${act}" data-name="${esc(name)}">${esc(label)}</button>`;
-  if (!m.dll) note(t('dev.noBuild'));
+  const b = Dev.build[m.id];
+  if (b && !b.ok) {
+    for (const e of b.errors.slice(0, 4)) note(`${e.file ? t('dev.line', {file: e.file, line: e.line || 1}) + ': ' : ''}${e.text} (${e.code})`, '', 'err');
+    if (b.errors.length > 4) note(t('dev.more', {count: b.errors.length - 4}), '', 'err');
+    if (!b.errors.length) note(t('dev.buildFails'), button('devOutput', t('doctor.details'), m.id), 'err');
+  }
+  if (!m.dll) note(m.project && Dev.sdk === false ? t('newmod.noSDK') : t('dev.noBuild'), m.project && Dev.sdk === false ? button('devSDK', t('newmod.getSDK'), m.id) : '');
   else if (m.bad) note(t('dev.bad'));
   else if (m.waiting) note(t('dev.waiting'), '', 'wait');
   if (m.installed && !m.enabled) note(t('dev.off'), button('devOn', t('common.enable'), m.fullName));
@@ -27,20 +33,45 @@ function paintDev() {
   Dev.id = S.st.trial?.id || m?.id || '';
   $('#devTabs').classList.toggle('hidden', Dev.mods.length < 2);
   $('#devTabs .seg').innerHTML = Dev.mods.map(x => `<button data-devmod="${esc(x.id)}" class="${x.id === Dev.id ? 'on' : ''}">${esc(x.name || x.id)}</button>`).join('');
-  $('#view-dev .page-head .btn').classList.toggle('hidden', !m); // the empty page has its own
+  $('#view-dev .page-head .actions').classList.toggle('hidden', !m); // the empty page has its own
   $('#devBar').classList.toggle('hidden', !m); $('#devView').classList.toggle('hidden', !m);
   const tr = S.st.trial;
-  if (tr) { $('#view-dev .page-head .btn').classList.add('hidden'); $('#devTabs').classList.add('hidden'); }
+  if (tr) { $('#view-dev .page-head .actions').classList.add('hidden'); $('#devTabs').classList.add('hidden'); }
   const html = tr ? `<div class="panel dev-card"><div class="dev-top"><div class="grow"><strong>${esc(tr.name)}</strong><p class="muted">${esc(t('trial.now', {name: tr.name}))}</p></div>
       <div class="dev-do"><button class="btn btn-secondary" data-act="trialEnd">${esc(t('trial.end'))}</button><button class="btn btn-primary" data-act="trialPlay">${ic('play')} ${esc(t('play'))}</button></div></div>
       ${tr.loose?.length ? `<ul class="dev-notes"><li class="warn">${ic('alert')}<span>${esc(t('trial.loose', {list: tr.loose.slice(0, 6).map(x => x.split('/').pop()).join(', ')}))}</span></li></ul>` : ''}</div>`
-    : !m ? emptyState('fileCode', t('dev.emptyTitle'), t('dev.emptyText'), `<button class="btn btn-primary" data-act="devLink">${ic('link')} ${esc(t('dev.link'))}</button>`)
+    : !m ? emptyState('fileCode', t('dev.startTitle'), t('dev.emptyBoth'), `<div class="dev-start"><button class="btn btn-primary" data-act="devNew">${ic('plus')} ${esc(t('newmod.button'))}</button><button class="btn btn-secondary" data-act="devLink">${ic('link')} ${esc(t('dev.link'))}</button></div>`)
     : `<div class="panel dev-card"><div class="dev-top"><div class="grow"><strong>${esc(m.name || m.id)}</strong> <span class="muted">${esc(m.version || '')}</span>
       <p class="muted small">${m.guid ? `<span class="mono-path">${esc(m.guid)}</span> · ` : ''}${m.dll ? esc(t('dev.built', {when: I18N.ago(m.built)})) : ''}</p>
-      <p class="muted small mono-path dev-path" title="${esc(m.dll || m.path)}">${esc(m.dll || m.path)}</p></div>
-      <div class="dev-do"><button class="btn btn-ghost" data-act="devUnlink" data-name="${esc(m.id)}">${esc(t('dev.unlink'))}</button><button class="btn btn-secondary" data-act="devPublish" data-name="${esc(m.id)}">${ic('upload')} ${esc(t('pub.button'))}</button><button class="btn btn-primary" data-act="devTry" data-name="${esc(m.id)}">${ic('play')} ${esc(t('dev.tryIt'))}</button></div></div>
+      <p class="muted small mono-path dev-path" title="${esc(m.dll || m.path)}"><button class="dev-where" data-act="devFolder" data-name="${esc(m.id)}" title="${esc(t('dev.openFolder'))}" aria-label="${esc(t('dev.openFolder'))}">${ic('folder')}</button>${esc(m.dll || m.path)}</p></div>
+      <div class="dev-do"><button class="btn btn-ghost" data-act="devUnlink" data-name="${esc(m.id)}">${esc(t('dev.unlink'))}</button><button class="btn btn-secondary" data-act="devPublish" data-name="${esc(m.id)}">${ic('upload')} ${esc(t('pub.button'))}</button>${m.project ? `<button class="btn btn-secondary" data-act="devBuild" data-name="${esc(m.id)}" ${Dev.busy ? 'disabled' : ''}>${ic('package')} ${esc(t(Dev.busy === m.id ? 'dev.building' : 'dev.build'))}</button>` : ''}<button class="btn btn-primary" data-act="${m.open ? 'devRestart' : 'devTry'}" data-name="${esc(m.id)}" ${Dev.busy ? 'disabled' : ''}>${ic(m.open ? 'refresh' : 'play')} ${esc(t(m.open ? 'dev.restart' : 'dev.tryIt'))}</button></div></div>
       <ul class="dev-notes">${devProblems(m)}</ul></div>`;
   if (html !== Dev.html) $('#devMod').innerHTML = Dev.html = html;
+}
+async function tryDev(id) {
+  try { await api.post('/api/dev/sync', {name: id}); } catch (e) { toast(e.message, 'err', 6000); return; }
+  if (!S.st.modsActive) { try { await act(() => api.post('/api/mods-active', {active: true})); } catch { return; } }
+  await refreshState(); renderDev(); launch();
+}
+async function buildDev(id) { // true if it is ready to be tried
+  if (Dev.busy) return false;
+  if (isHK() && !S.st.modsActive) { try { await act(() => api.post('/api/mods-active', {active: true})); } catch { return false; } } // the Modding API is in the game's code only then
+  Dev.busy = id; paintDev();
+  let r = null;
+  try { r = await api.post('/api/dev/build', {name: id}); } catch (e) { Dev.sdk = (await api.get('/api/dev/new').catch(() => ({}))).sdk; toast(e.message, 'err', 6000); }
+  Dev.busy = '';
+  if (r) { Dev.build[id] = r; Dev.sdk = true; }
+  await refreshState(); await renderDev();
+  if (r?.ok) toast(t(Dev.mods.find(m => m.id === id)?.open ? 'dev.built2Wait' : 'dev.built2'), 'ok'); else if (r) toast(t('dev.buildFails'), 'err');
+  return !!r?.ok;
+}
+async function restartDev(id) {
+  if (!Dev.sure && !await confirmBox(t('dev.restart'), t('dev.restartText'), t('dev.restart'))) return;
+  Dev.sure = true; // once each time that Loomfly is opened: it is pressed many times
+  Dev.busy = id; paintDev(); toast(t('dev.restarting'), '', 5000);
+  try { await api.post('/api/dev/quit'); } catch (e) { Dev.busy = ''; toast(e.message, 'err', 6000); renderDev(); return; }
+  Dev.busy = '';
+  tryDev(id);
 }
 async function devChanges(id) {
   let list;
@@ -93,11 +124,12 @@ Object.assign(featureActs, {
   trialPlay: () => launch(),
   trialEnd: async () => { try { await act(() => api.post('/api/dev/trial', {on: false}), t('trial.ended')); } catch { return; } await refreshState(); renderDev(); },
   devLink: linkDev,
-  devTry: async el => {
-    try { await api.post('/api/dev/sync', {name: el.dataset.name}); } catch (e) { toast(e.message, 'err', 6000); return; }
-    if (!S.st.modsActive) { try { await act(() => api.post('/api/mods-active', {active: true})); } catch { return; } }
-    await refreshState(); renderDev(); launch();
-  },
+  devTry: el => tryDev(el.dataset.name),
+  devFolder: el => api.post('/api/open', {what: 'project', name: el.dataset.name}).catch(e => toast(e.message, 'err')),
+  devBuild: el => buildDev(el.dataset.name),
+  devRestart: el => restartDev(el.dataset.name),
+  devSDK: () => api.post('/api/open', {what: 'url', url: 'https://dotnet.microsoft.com/download'}).catch(() => {}),
+  devOutput: el => modal({title: t('dev.buildFails'), wide: true, body: `<pre class="pub-xml">${esc(Dev.build[el.dataset.name]?.output || '')}</pre>`}),
   devChanges: el => devChanges(el.dataset.name),
   devUnlink: async el => {
     if (!await confirmBox(t('dev.unlink'), t('dev.unlinkText'), t('dev.unlink'), true)) return;

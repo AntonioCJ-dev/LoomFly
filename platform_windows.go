@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"sync"
 	"syscall"
 	"unsafe"
 
@@ -287,23 +288,54 @@ func SetProtocolHandler(on bool) error {
 
 // gameRunning looks for the game's executable among the running processes.
 func gameRunning(gameID, gameDir string) bool {
-	exe := strings.ToLower(filepath.Base(FindGameExeFor(gameID, gameDir)))
-	if exe == "." || exe == "" {
-		return false
-	}
+	exe := FindGameExeFor(gameID, gameDir)
+	return exe != "" && len(gamePIDs(filepath.Base(exe))) > 0
+}
+
+func gamePIDs(exe string) map[uint32]bool {
+	out := map[uint32]bool{}
 	snap, err := windows.CreateToolhelp32Snapshot(windows.TH32CS_SNAPPROCESS, 0)
 	if err != nil {
-		return false
+		return out
 	}
 	defer windows.CloseHandle(snap)
 	var e windows.ProcessEntry32
 	e.Size = uint32(unsafe.Sizeof(e))
 	for err = windows.Process32First(snap, &e); err == nil; err = windows.Process32Next(snap, &e) {
-		if strings.ToLower(windows.UTF16ToString(e.ExeFile[:])) == exe {
-			return true
+		if strings.EqualFold(windows.UTF16ToString(e.ExeFile[:]), exe) {
+			out[e.ProcessID] = true
 		}
 	}
-	return false
+	return out
+}
+
+var quitting struct { // Windows keeps every callback for ever: there is only one
+	sync.Mutex
+	pids  map[uint32]bool
+	asked bool
+}
+
+var quitWindow = syscall.NewCallback(func(h syscall.Handle, _ uintptr) uintptr {
+	var pid uint32
+	_, _ = windows.GetWindowThreadProcessId(windows.HWND(h), &pid)
+	if quitting.pids[pid] && windows.IsWindowVisible(windows.HWND(h)) {
+		const wmClose = 0x0010
+		_, _, _ = user32.NewProc("PostMessageW").Call(uintptr(h), wmClose, 0, 0)
+		quitting.asked = true
+	}
+	return 1
+})
+
+// quitGame asks the game's window to close, as its X or Alt+F4 do.
+func quitGame(gameID, gameDir string) error {
+	quitting.Lock()
+	defer quitting.Unlock()
+	quitting.pids, quitting.asked = gamePIDs(filepath.Base(FindGameExeFor(gameID, gameDir))), false
+	_, _, _ = user32.NewProc("EnumWindows").Call(quitWindow, 0)
+	if !quitting.asked {
+		return os.ErrNotExist
+	}
+	return nil
 }
 
 // createShortcut leaves a .lnk on the desktop that opens Loomfly and starts this game and profile.

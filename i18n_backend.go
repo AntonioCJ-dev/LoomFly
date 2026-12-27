@@ -2,6 +2,13 @@ package main
 
 func init() {
 	registerLang("en", map[string]string{
+		"devNotClosed":      "The game hasn't closed. Close it yourself and press Try it",
+		"devNoSDK":          "Install the .NET SDK to build mods, and try again",
+		"devNoProject":      "Link the mod's .csproj, not only its DLL, to build it from here",
+		"newModThere":       "There's already a folder called {0} there. Use another name",
+		"newModFolder":      "Choose a folder outside the game for the project",
+		"newModName":        "Write a name with letters from A to Z",
+		"newModMaking":      "Creating your mod",
 		"pubBadText":        "Thunderstore won't take this {0}. Save it as UTF-8, with 100,000 characters at most",
 		"pubOtherCase":      "It is already published as {0}. Write it with the same capital letters",
 		"pubLongVersion":    "The version can have 16 characters at most",
@@ -181,6 +188,13 @@ func init() {
 	})
 
 	registerLang("es", map[string]string{
+		"devNotClosed":      "El juego no se ha cerrado. Ciérralo tú y pulsa Probarlo",
+		"devNoSDK":          "Instala el SDK de .NET para compilar mods y vuelve a intentarlo",
+		"devNoProject":      "Para compilar desde aquí, enlaza el .csproj del mod y no solo su DLL",
+		"newModThere":       "Ahí ya hay una carpeta que se llama {0}. Usa otro nombre",
+		"newModFolder":      "Elige para el proyecto una carpeta fuera del juego",
+		"newModName":        "Escribe un nombre con letras de la A a la Z",
+		"newModMaking":      "Creando tu mod",
 		"pubBadText":        "Thunderstore no aceptará este {0}. Guárdalo en UTF-8 y con 100.000 caracteres como mucho",
 		"pubOtherCase":      "Ya está publicado como {0}. Escríbelo con las mismas mayúsculas",
 		"pubLongVersion":    "La versión puede tener como mucho 16 caracteres",
@@ -360,6 +374,13 @@ func init() {
 	})
 
 	registerLang("fr", map[string]string{
+		"devNotClosed":      "Le jeu ne s’est pas fermé. Ferme-le toi-même et lance l’essai",
+		"devNoSDK":          "Installe le SDK .NET pour compiler des mods, puis réessaie",
+		"devNoProject":      "Pour compiler d’ici, lie le .csproj du mod et pas seulement sa DLL",
+		"newModThere":       "Il y a déjà un dossier nommé {0} à cet endroit. Utilise un autre nom",
+		"newModFolder":      "Choisis pour le projet un dossier en dehors du jeu",
+		"newModName":        "Écris un nom avec des lettres de A à Z",
+		"newModMaking":      "Création de ton mod",
 		"pubBadText":        "Thunderstore refusera ce {0}. Enregistre-le en UTF-8, avec 100 000 caractères au maximum",
 		"pubOtherCase":      "Il est déjà publié sous le nom {0}. Écris-le avec les mêmes majuscules",
 		"pubLongVersion":    "La version ne peut pas dépasser 16 caractères",
@@ -539,6 +560,13 @@ func init() {
 	})
 
 	registerLang("de", map[string]string{
+		"devNotClosed":      "Das Spiel hat sich nicht geschlossen. Schließe es selbst und starte den Test",
+		"devNoSDK":          "Installiere das .NET SDK, um Mods zu bauen, und versuche es noch einmal",
+		"devNoProject":      "Verknüpfe die .csproj des Mods und nicht nur seine DLL, um ihn von hier zu bauen",
+		"newModThere":       "Dort gibt es schon einen Ordner namens {0}. Nimm einen anderen Namen",
+		"newModFolder":      "Wähle für das Projekt einen Ordner außerhalb des Spiels",
+		"newModName":        "Schreibe einen Namen mit Buchstaben von A bis Z",
+		"newModMaking":      "Dein Mod wird erstellt",
 		"pubBadText":        "Thunderstore nimmt diese {0} nicht an. Speichere sie als UTF-8 mit höchstens 100.000 Zeichen",
 		"pubOtherCase":      "Er ist schon als {0} veröffentlicht. Schreibe ihn mit denselben Großbuchstaben",
 		"pubLongVersion":    "Die Version darf höchstens 16 Zeichen haben",
@@ -718,6 +746,13 @@ func init() {
 	})
 
 	registerLang("it", map[string]string{
+		"devNotClosed":      "Il gioco non si è chiuso. Chiudilo tu e avvia la prova",
+		"devNoSDK":          "Installa l’SDK di .NET per compilare le mod e riprova",
+		"devNoProject":      "Per compilare da qui, collega il .csproj della mod e non solo la sua DLL",
+		"newModThere":       "Lì c’è già una cartella chiamata {0}. Usa un altro nome",
+		"newModFolder":      "Scegli per il progetto una cartella fuori dal gioco",
+		"newModName":        "Scrivi un nome con lettere dalla A alla Z",
+		"newModMaking":      "Creazione della tua mod",
 		"pubBadText":        "Thunderstore non accetterà questo {0}. Salvalo in UTF-8, con al massimo 100.000 caratteri",
 		"pubOtherCase":      "È già pubblicato come {0}. Scrivilo con le stesse maiuscole",
 		"pubLongVersion":    "La versione può avere al massimo 16 caratteri",
@@ -897,6 +932,13 @@ func init() {
 	})
 
 	registerLang("pt-BR", map[string]string{
+		"devNotClosed":      "O jogo não fechou. Feche você mesmo e inicie o teste",
+		"devNoSDK":          "Instale o SDK do .NET para compilar mods e tente de novo",
+		"devNoProject":      "Para compilar daqui, vincule o .csproj do mod e não só a DLL",
+		"newModThere":       "Já existe uma pasta chamada {0} aí. Use outro nome",
+		"newModFolder":      "Escolha para o projeto uma pasta fora do jogo",
+		"newModName":        "Escreva um nome com letras de A a Z",
+		"newModMaking":      "Criando seu mod",
 		"pubBadText":        "O Thunderstore não vai aceitar este {0}. Salve em UTF-8, com no máximo 100.000 caracteres",
 		"pubOtherCase":      "Já está publicado como {0}. Escreva com as mesmas maiúsculas",
 		"pubLongVersion":    "A versão pode ter no máximo 16 caracteres",
@@ -1076,6 +1118,13 @@ func init() {
 	})
 
 	registerLang("ru", map[string]string{
+		"devNotClosed":      "Игра не закрылась. Закройте её сами и запустите проверку",
+		"devNoSDK":          "Установите .NET SDK, чтобы собирать моды, и попробуйте снова",
+		"devNoProject":      "Чтобы собирать отсюда, привяжите .csproj мода, а не только DLL",
+		"newModThere":       "Там уже есть папка {0}. Возьмите другое имя",
+		"newModFolder":      "Выберите для проекта папку вне игры",
+		"newModName":        "Введите имя латинскими буквами",
+		"newModMaking":      "Создание мода",
 		"pubBadText":        "Thunderstore не примет этот {0}. Сохраните его в UTF-8, не больше 100 000 символов",
 		"pubOtherCase":      "Он уже опубликован как {0}. Напишите с теми же заглавными буквами",
 		"pubLongVersion":    "В версии может быть не больше 16 символов",
@@ -1255,6 +1304,13 @@ func init() {
 	})
 
 	registerLang("ja", map[string]string{
+		"devNotClosed":      "ゲームが閉じませんでした。自分で閉じてから試してください",
+		"devNoSDK":          "Modをビルドするには .NET SDK をインストールして、もう一度試してください",
+		"devNoProject":      "ここからビルドするには、DLLだけでなくModの.csprojをリンクしてください",
+		"newModThere":       "そこには {0} というフォルダーがすでにあります。別の名前にしてください",
+		"newModFolder":      "プロジェクトにはゲームの外のフォルダーを選んでください",
+		"newModName":        "A〜Z の文字を使った名前を入力してください",
+		"newModMaking":      "Modを作成しています",
 		"pubBadText":        "この {0} は Thunderstore で受け付けられません。UTF-8、100,000 文字以内で保存してください",
 		"pubOtherCase":      "すでに {0} として公開されています。大文字と小文字を同じにしてください",
 		"pubLongVersion":    "バージョンは 16 文字までです",
@@ -1434,6 +1490,13 @@ func init() {
 	})
 
 	registerLang("ko", map[string]string{
+		"devNotClosed":      "게임이 닫히지 않았습니다. 직접 닫고 다시 시험하세요",
+		"devNoSDK":          "모드를 빌드하려면 .NET SDK를 설치하고 다시 시도하세요",
+		"devNoProject":      "여기서 빌드하려면 DLL만이 아니라 모드의 .csproj를 연결하세요",
+		"newModThere":       "그곳에 이미 {0} 폴더가 있습니다. 다른 이름을 쓰세요",
+		"newModFolder":      "프로젝트는 게임 밖의 폴더를 고르세요",
+		"newModName":        "A~Z 문자로 이름을 쓰세요",
+		"newModMaking":      "모드를 만드는 중",
 		"pubBadText":        "Thunderstore가 이 {0}을(를) 받지 않습니다. UTF-8로, 최대 100,000자로 저장하세요",
 		"pubOtherCase":      "이미 {0}(으)로 게시되어 있습니다. 대소문자를 똑같이 쓰세요",
 		"pubLongVersion":    "버전은 최대 16자까지 가능합니다",
@@ -1613,6 +1676,13 @@ func init() {
 	})
 
 	registerLang("zh-CN", map[string]string{
+		"devNotClosed":      "游戏没有关闭。请自行关闭后再试",
+		"devNoSDK":          "请安装 .NET SDK 以构建模组，然后重试",
+		"devNoProject":      "要在这里构建，请链接模组的 .csproj，而不只是 DLL",
+		"newModThere":       "那里已有名为 {0} 的文件夹。请换一个名称",
+		"newModFolder":      "请为项目选择游戏以外的文件夹",
+		"newModName":        "请使用 A 到 Z 的字母填写名称",
+		"newModMaking":      "正在创建你的模组",
 		"pubBadText":        "Thunderstore 不会接受这个 {0}。请以 UTF-8 保存，且不超过 100,000 个字符",
 		"pubOtherCase":      "它已以 {0} 发布。请使用相同的大小写",
 		"pubLongVersion":    "版本最多 16 个字符",

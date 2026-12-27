@@ -9,7 +9,9 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"strconv"
 	"strings"
+	"syscall"
 )
 
 // Non-Windows builds exist for development and Linux/macOS releases (the UI opens in a browser).
@@ -188,6 +190,10 @@ func gameRunning(gameID, gameDir string) bool {
 	if runtime.GOOS == "darwin" {
 		return exec.Command("pgrep", "-f", regexp.QuoteMeta(name+".app/Contents/MacOS")).Run() == nil
 	}
+	return len(gamePIDs(name)) > 0
+}
+
+func gamePIDs(name string) (out []int) {
 	procs, _ := filepath.Glob("/proc/[0-9]*/cmdline")
 	for _, p := range procs {
 		b, err := os.ReadFile(p)
@@ -198,11 +204,36 @@ func gameRunning(gameID, gameDir string) bool {
 		for i, a := range strings.SplitN(string(b), "\x00", 4) {
 			a = strings.ReplaceAll(a, `\`, "/")
 			if strings.EqualFold(a[strings.LastIndex(a, "/")+1:], name) && (i == 0 || strings.HasSuffix(strings.ToLower(name), ".exe")) {
-				return true
+				if pid, err := strconv.Atoi(filepath.Base(filepath.Dir(p))); err == nil {
+					out = append(out, pid)
+				}
+				break
 			}
 		}
 	}
-	return false
+	return
+}
+
+// quitGame asks the game to end.
+func quitGame(gameID, gameDir string) error {
+	exe := FindGameExeFor(gameID, gameDir)
+	if exe == "" {
+		return os.ErrNotExist
+	}
+	name := strings.TrimSuffix(filepath.Base(exe), ".app")
+	if runtime.GOOS == "darwin" {
+		return exec.Command("osascript", "-e", `tell application "`+strings.ReplaceAll(name, `"`, "")+`" to quit`).Run()
+	}
+	asked := false
+	for _, pid := range gamePIDs(name) {
+		if syscall.Kill(pid, syscall.SIGTERM) == nil {
+			asked = true
+		}
+	}
+	if !asked {
+		return os.ErrNotExist
+	}
+	return nil
 }
 
 // createShortcut leaves a launcher on the desktop that opens Loomfly and starts this game and profile.
@@ -310,3 +341,5 @@ func LaunchGameFor(gameID, gameDir, mode string, args []string) error {
 }
 
 func steamLibrariesForBrowse() []string { return steamLibrariesUnix() }
+
+func hidden(cmd *exec.Cmd) *exec.Cmd { return cmd } // only Windows opens a console for them

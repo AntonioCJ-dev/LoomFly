@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <AssemblyName>__ID__</AssemblyName>
+    <RootNamespace>__ID__</RootNamespace>
+    <Version>0.1.0</Version>
+    <AssemblyVersion>0.1.0.0</AssemblyVersion>
+    <Authors>__AUTHOR__</Authors>
+    <Description>__TEXT__</Description>
+    <LangVersion>latest</LangVersion>
+    <DebugType>portable</DebugType>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+  </PropertyGroup>
+
+  <Import Project="Game.props" Condition="Exists('Game.props')" />
+  <Target Name="NeedsTheGame" BeforeTargets="ResolveAssemblyReferences" Condition="!Exists('$(ManagedPath)/Assembly-CSharp.dll')">
+    <Error Text="The game isn't there. Write where it is in Game.props (README.md says how)." />
+  </Target>
+
+  <!-- The game's code (with the Modding API in it) and Unity's. Private="false": they aren't copied next to the mod. -->
+  <ItemGroup>
+    <Reference Include="$(ManagedPath)/Assembly-CSharp.dll" Private="false" />
+    <Reference Include="$(ManagedPath)/MMHOOK_Assembly-CSharp.dll" Private="false" Condition="Exists('$(ManagedPath)/MMHOOK_Assembly-CSharp.dll')" />
+    <Reference Include="$(ManagedPath)/PlayMaker.dll" Private="false" />
+    <Reference Include="$(ManagedPath)/UnityEngine*.dll" Private="false" />
+  </ItemGroup>
+</Project>

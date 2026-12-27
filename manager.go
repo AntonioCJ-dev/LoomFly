@@ -109,8 +109,10 @@ type TaskInfo struct {
 }
 
 type Manager struct {
-	trying   bool       // a trial is being set: what there is stays as it is (trial.go)
-	op       sync.Mutex // serialises all mutating operations
+	compile  func(ctx context.Context, dir string) (string, error) // instead of the real one, in tests
+	quit     func() error                                          // the same
+	trying   bool                                                  // a trial is being set: what there is stays as it is (trial.go)
+	op       sync.Mutex                                            // serialises all mutating operations
 	mu       sync.RWMutex
 	dataDir  string
 	settings Settings

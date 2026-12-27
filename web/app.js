@@ -1634,26 +1634,26 @@ async function pickGameFolder(gid) {
   await refreshState();
   return {ok: true};
 }
-function browseFolder(gid, dev) { // with dev, a mod's project or DLL is chosen instead of a game's folder
+function browseFolder(gid, dev, from = '') { // with dev, a mod's project or DLL is chosen instead of a game's folder; with 'dir', any folder
   return new Promise(resolve => {
     const game = (S.st?.games || []).find(g => g.id === gid)?.name || gameInfo().name;
     const el = document.createElement('div');
     el.className = 'fp-overlay';
     el.innerHTML = `<div class="fp" role="dialog" aria-modal="true" aria-labelledby="fpTitle">
-      <h2 id="fpTitle">${esc(dev === 'icon' ? t('pub.icon') : dev ? t('dev.emptyTitle') : t('picker.title', {game}))}</h2><p class="muted small">${esc(dev === 'icon' ? 'PNG, JPG' : t(dev ? 'dev.emptyText' : 'picker.hint'))}</p>
+      <h2 id="fpTitle">${esc(dev === 'icon' ? t('pub.icon') : dev === 'dir' ? t('newmod.folder') : dev ? t('dev.emptyTitle') : t('picker.title', {game}))}</h2><p class="muted small">${esc(dev === 'icon' ? 'PNG, JPG' : dev === 'dir' ? t('newmod.folderHint') : t(dev ? 'dev.emptyText' : 'picker.hint'))}</p>
       <div class="fp-bar"><button class="btn btn-secondary btn-sm" data-fp="up">${ic('chevronUp')} ${esc(t('picker.up'))}</button>
         <input class="fp-path" aria-label="${esc(t('picker.path'))}" spellcheck="false"></div>
       <div class="fp-places"></div><div class="fp-list" role="listbox"></div>
       <div class="fp-foot"><span class="fp-state small"></span><span class="grow"></span>
         <button class="btn btn-secondary" data-fp="cancel">${esc(t('common.cancel'))}</button>
-        <button class="btn btn-primary${dev ? ' hidden' : ''}" data-fp="use">${esc(t('picker.use'))}</button></div></div>`;
+        <button class="btn btn-primary${dev && dev !== 'dir' ? ' hidden' : ''}" data-fp="use">${esc(t('picker.use'))}</button></div></div>`;
     document.body.append(el);
     let cur = null;
     const done = v => { el.remove(); document.removeEventListener('keydown', onKey, true); resolve(v); };
     const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); done(null); } };
     document.addEventListener('keydown', onKey, true);
     const go = async path => {
-      const d = await api.get('/api/fs?game=' + encodeURIComponent(gid) + (dev ? '&dev=' + (dev === 'icon' ? 'icon' : '1') : '') + '&path=' + encodeURIComponent(path || '')).catch(() => null);
+      const d = await api.get('/api/fs?game=' + encodeURIComponent(gid) + (dev ? '&dev=' + (dev === 'icon' || dev === 'dir' ? dev : '1') : '') + '&path=' + encodeURIComponent(path || '')).catch(() => null);
       if (!d) return;
       cur = d;
       $('.fp-path', el).value = d.path;
@@ -1662,7 +1662,7 @@ function browseFolder(gid, dev) { // with dev, a mod's project or DLL is chosen 
       $('.fp-list', el).innerHTML = d.dirs.length || d.files ? (d.files || []).map(x => `<button class="fp-item is-game" role="option" data-file="${esc(x.path)}" data-path="${esc(x.path)}">${ic('fileCode')}<span>${esc(x.name)}</span></button>`).join('') + d.dirs.map(x => `<button class="fp-item${x.game ? ' is-game' : ''}" role="option" data-path="${esc(x.path)}">${ic('folder')}<span>${esc(x.name)}</span>${x.game ? `<span class="pill">${esc(t('picker.gameTag'))}</span>` : ''}</button>`).join('')
         : `<p class="muted small">${esc(t('picker.empty'))}</p>`;
       $('.fp-state', el).textContent = d.isGame || dev ? '' : t('picker.notGame');
-      $('[data-fp=use]', el).disabled = !d.isGame;
+      $('[data-fp=use]', el).disabled = !d.isGame && dev !== 'dir';
     };
     el.addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) { if (e.target === el) done(null); return; }
@@ -1670,10 +1670,10 @@ function browseFolder(gid, dev) { // with dev, a mod's project or DLL is chosen 
       if (b.dataset.path) return go(b.dataset.path);
       if (b.dataset.fp === 'up' && cur?.parent) return go(cur.parent);
       if (b.dataset.fp === 'cancel') return done(null);
-      if (b.dataset.fp === 'use' && cur?.isGame) return done(cur.path);
+      if (b.dataset.fp === 'use' && (cur?.isGame || dev === 'dir')) return done(cur.path);
     });
     $('.fp-path', el).addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') go(e.target.value.trim()); }); // keys stay out of a dialog underneath
-    go('').then(() => $('.fp-list button', el)?.focus());
+    go(from).then(() => $('.fp-list button', el)?.focus());
   });
 }
 async function pickGame() {

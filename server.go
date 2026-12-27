@@ -646,6 +646,12 @@ func (s *Server) routes(mux *http.ServeMux) {
 			target = p
 		case "publish":
 			target = m.pubDir()
+		case "project":
+			if l, ok := m.devLink(q.Name); ok {
+				if target = projectDir(l); target == "" {
+					target = filepath.Dir(l.Path)
+				}
+			}
 		case "steamgame":
 			reply(w, nil, OpenURL("steam://gameproperties/"+GetGameConfig(gid).SteamAppID))
 			return
@@ -859,6 +865,20 @@ func (s *Server) routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/dev/log", func(w http.ResponseWriter, r *http.Request) {
 		writeJSONResp(w, m.DevLog(r.URL.Query().Get("id")))
 	})
+	mux.HandleFunc("GET /api/dev/new", func(w http.ResponseWriter, r *http.Request) {
+		writeJSONResp(w, map[string]any{"kinds": m.ModKinds(), "folder": modsFolder(), "sdk": dotnetPath() != ""})
+	})
+	mux.HandleFunc("POST /api/dev/new", func(w http.ResponseWriter, r *http.Request) {
+		var n newMod
+		_ = json.NewDecoder(io.LimitReader(r.Body, 1<<16)).Decode(&n)
+		p, err := m.NewMod(n)
+		reply(w, map[string]string{"path": p}, err)
+	})
+	mux.HandleFunc("POST /api/dev/build", func(w http.ResponseWriter, r *http.Request) {
+		res, err := m.DevBuild(decode(r).Name)
+		reply(w, res, err)
+	})
+	mux.HandleFunc("POST /api/dev/quit", func(w http.ResponseWriter, r *http.Request) { reply(w, nil, m.DevQuit(25*time.Second)) })
 	mux.HandleFunc("GET /api/dev/changes", func(w http.ResponseWriter, r *http.Request) {
 		l, err := m.DevChanges(r.URL.Query().Get("id"))
 		reply(w, l, err)

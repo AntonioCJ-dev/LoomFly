@@ -1,0 +1,7 @@
+<Project>
+  <!-- Where the game is on this computer. It isn't for sharing: git leaves it out. -->
+  <PropertyGroup>
+    <GamePath>__GAME__</GamePath>
+    <ManagedPath>__MANAGED__</ManagedPath>
+  </PropertyGroup>
+</Project>

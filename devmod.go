@@ -29,10 +29,11 @@ type devLink struct {
 }
 
 type devTools struct {
-	mu   sync.Mutex
-	seen map[string]string // the build seen in the last look, by game and link
-	bad  map[string]string // the last one that couldn't be read
-	guid map[string]string // plugin ids of the DLLs in the game, by path and signature
+	mu       sync.Mutex
+	seen     map[string]string // the build seen in the last look, by game and link
+	bad      map[string]string // the last one that couldn't be read
+	building sync.Mutex
+	guid     map[string]string // plugin ids of the DLLs in the game, by path and signature
 }
 
 // DevMod is what the page shows of a linked mod.
@@ -49,6 +50,8 @@ type DevMod struct {
 	Waiting   bool      `json:"waiting,omitempty"` // for the game to be closed
 	Bad       bool      `json:"bad,omitempty"`     // the last build isn't a .NET assembly
 	Loads     bool      `json:"loads"`             // it has something that the loader starts
+	Project   bool      `json:"project"`           // there are sources, and they can be built from here
+	Open      bool      `json:"open"`              // the game is
 	Installed bool      `json:"installed"`
 	Enabled   bool      `json:"enabled"`
 	Clash     string    `json:"clash,omitempty"` // another copy of the same mod
@@ -283,6 +286,15 @@ func findBuild(p string) (string, error) {
 	return best, nil
 }
 
+// hasProject says if there is a .csproj to be built.
+func hasProject(l devLink) bool {
+	if strings.EqualFold(filepath.Ext(l.Path), ".csproj") {
+		return fileExists(l.Path)
+	}
+	f, _ := filepath.Glob(filepath.Join(l.Path, "*.csproj"))
+	return len(f) == 1
+}
+
 func isModDLL(f string) bool {
 	b, err := os.ReadFile(f)
 	return err == nil && (aboutDLL(b, false).Loads || aboutDLL(b, true).Loads)
@@ -459,8 +471,10 @@ func (m *Manager) DevUnlink(id string) error {
 		if m.gameOpen() {
 			return m.Lerr(nil, "closeGameFirst")
 		}
-		if err := m.uninstall(m.devName(l.ID), false); err != nil {
-			return err
+		if m.state.Mods[m.devName(l.ID)] != nil { // it may have never been built
+			if err := m.uninstall(m.devName(l.ID), false); err != nil {
+				return err
+			}
 		}
 		all, g := m.devLinks(), m.activeGameID()
 		all[g] = slices.DeleteFunc(all[g], func(x devLink) bool { return x.ID == l.ID })
@@ -468,9 +482,19 @@ func (m *Manager) DevUnlink(id string) error {
 	})
 }
 
+// lockOp waits for its turn: what follows a build or the game's closing comes at the same time as the watcher.
+func (m *Manager) lockOp(wait time.Duration) bool {
+	for end := time.Now().Add(wait); !m.op.TryLock(); time.Sleep(40 * time.Millisecond) {
+		if time.Now().After(end) {
+			return false
+		}
+	}
+	return true
+}
+
 // DevSync copies the last build now, and turns the mod on, for the game to be started right after.
 func (m *Manager) DevSync(id string) error {
-	if !m.op.TryLock() {
+	if !m.lockOp(15 * time.Second) {
 		return m.Lerr(nil, "busy")
 	}
 	defer m.op.Unlock()
@@ -633,7 +657,7 @@ func (m *Manager) DevMods() []DevMod {
 	open, broken := m.gameOpen(), m.brokenMods()
 	guids := m.pluginIDs()
 	for _, l := range links {
-		d := DevMod{ID: l.ID, Name: l.ID, FullName: m.devName(l.ID), Path: l.Path, Copied: l.Copied}
+		d := DevMod{ID: l.ID, Name: l.ID, FullName: m.devName(l.ID), Path: l.Path, Copied: l.Copied, Project: hasProject(l), Open: open}
 		r := m.state.Mods[d.FullName]
 		var b []byte
 		if dll, err := findBuild(l.Path); err == nil {
