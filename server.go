@@ -4,6 +4,7 @@ import (
 	"embed"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"io/fs"
 	"net"
@@ -42,6 +43,7 @@ type Server struct {
 	onLook atomic.Value // func(theme, style string)
 	// Linux/macOS: the page pings while it is open and says goodbye when closed, so Loomfly can quit
 	// with its window (unix nanoseconds; 0 = never).
+	window   chan struct{} // closed when the browser with the window ends
 	lastPing atomic.Int64
 	byeAt    atomic.Int64
 }
@@ -197,6 +199,7 @@ func (s *Server) state() map[string]any {
 		"modDates":        dates,
 		"ownSaves":        valid && m.ownSavesPossible(),
 		"platform":        platformName(),
+		"deck":            map[string]any{"deck": deck.Deck, "gameMode": deck.GameMode, "canPrepare": runtime.GOOS == "linux" && !deck.GameMode && steamProgram() != "", "ready": runtime.GOOS == "linux" && m.GameModeReady(), "canSetLine": m.CanSetSteamLine()},
 		"run": map[string]any{ // how this install runs: decides the setup hints shown on Linux/macOS
 			"host":         runtime.GOOS,
 			"build":        gameBuild(activeID, g),
@@ -344,6 +347,45 @@ func (s *Server) routes(mux *http.ServeMux) {
 		s.byeAt.Store(time.Now().UnixNano())
 		reply(w, nil, nil)
 	})
+	mux.HandleFunc("GET /api/pad", func(w http.ResponseWriter, r *http.Request) { // the controller, as it changes
+		f, ok := w.(http.Flusher)
+		if !ok || runtime.GOOS != "linux" {
+			http.Error(w, "no", 404)
+			return
+		}
+		w.Header().Set("Content-Type", "text/event-stream")
+		w.Header().Set("Cache-Control", "no-store")
+		ch, stop := pads.listen()
+		defer stop()
+		fmt.Fprint(w, ": \n\n")
+		f.Flush()
+		for {
+			select {
+			case <-r.Context().Done():
+				return
+			case v := <-ch:
+				fmt.Fprintf(w, "data: %s\n\n", v)
+				f.Flush()
+			}
+		}
+	})
+	mux.HandleFunc("POST /api/pad/seen", func(w http.ResponseWriter, r *http.Request) { // for the report
+		windowLog("page: %s", tail(strings.ReplaceAll(decode(r).Content, "\n", " "), 400))
+		reply(w, nil, nil)
+	})
+	mux.HandleFunc("POST /api/keyboard", func(w http.ResponseWriter, r *http.Request) { // Steam's own, on the screen
+		reply(w, nil, OpenURL("steam://open/keyboard"))
+	})
+	mux.HandleFunc("POST /api/deck/prepare", func(w http.ResponseWriter, r *http.Request) { reply(w, nil, m.PrepareGameMode()) })
+	mux.HandleFunc("POST /api/steam-line", func(w http.ResponseWriter, r *http.Request) { reply(w, nil, m.SetSteamLine()) })
+	mux.HandleFunc("POST /api/quit", func(w http.ResponseWriter, r *http.Request) {
+		reply(w, nil, nil)
+		time.AfterFunc(200*time.Millisecond, func() {
+			if s.onClose != nil {
+				s.onClose()
+			}
+		})
+	})
 	mux.HandleFunc("GET /api/task", func(w http.ResponseWriter, r *http.Request) {
 		writeJSONResp(w, struct {
 			TaskInfo
@@ -480,7 +522,7 @@ func (s *Server) routes(mux *http.ServeMux) {
 		if !ValidGameID(gid) {
 			gid = m.activeGameID()
 		}
-		writeJSONResp(w, browseDir(gid, r.URL.Query().Get("path")))
+		writeJSONResp(w, browseDir(gid, r.URL.Query().Get("path"), r.URL.Query().Get("dev") != ""))
 	})
 	mux.HandleFunc("GET /api/game/detect", func(w http.ResponseWriter, r *http.Request) {
 		gid := r.URL.Query().Get("game")
@@ -793,6 +835,20 @@ func (s *Server) routes(mux *http.ServeMux) {
 		c, p := m.ReadLog(r.URL.Query().Get("kind"), 3000)
 		writeJSONResp(w, map[string]string{"content": c, "path": p})
 	})
+	mux.HandleFunc("GET /api/dev", func(w http.ResponseWriter, r *http.Request) { writeJSONResp(w, m.DevMods()) })
+	mux.HandleFunc("GET /api/dev/log", func(w http.ResponseWriter, r *http.Request) {
+		writeJSONResp(w, m.DevLog(r.URL.Query().Get("id")))
+	})
+	mux.HandleFunc("POST /api/dev/pick", func(w http.ResponseWriter, r *http.Request) {
+		if !hasNativePicker() {
+			reply(w, map[string]bool{"browse": true}, nil)
+			return
+		}
+		reply(w, map[string]string{"path": PickModProject(m.L("pickDevTitle"))}, nil)
+	})
+	mux.HandleFunc("POST /api/dev/link", func(w http.ResponseWriter, r *http.Request) { reply(w, nil, m.DevLink(decode(r).Path)) })
+	mux.HandleFunc("POST /api/dev/unlink", func(w http.ResponseWriter, r *http.Request) { reply(w, nil, m.DevUnlink(decode(r).Name)) })
+	mux.HandleFunc("POST /api/dev/sync", func(w http.ResponseWriter, r *http.Request) { reply(w, nil, m.DevSync(decode(r).Name)) })
 	mux.HandleFunc("POST /api/clear-cache", func(w http.ResponseWriter, r *http.Request) {
 		reply(w, nil, os.RemoveAll(filepath.Join(m.dataDir, "cache")))
 	})

@@ -55,6 +55,7 @@ try {
       <button data-view="profiles"><i data-ic="layers"></i><span data-i18n="nav.profiles"></span></button>
       <div class="nav-sep"></div>
       <button data-view="config"><i data-ic="sliders"></i><span data-i18n="nav.config"></span></button>
+      <button data-view="dev" id="navDev" class="hidden"><i data-ic="fileCode"></i><span data-i18n="nav.dev"></span></button>
       <button data-view="logs"><i data-ic="terminal"></i><span data-i18n="nav.logs"></span></button>
       <button data-view="themes"><i data-ic="palette"></i><span data-i18n="nav.themes"></span></button>
       <button data-view="settings"><i data-ic="settings"></i><span data-i18n="nav.settings"></span></button>
@@ -117,6 +118,7 @@ try {
         <button class="btn btn-ghost btn-icon hero-refresh" id="refreshCatalog" data-i18n-title="explore.refresh"><i data-ic="refresh"></i></button>
       </section>
       <div id="onboarding"></div>
+      <div id="deckNote" class="callout subtle hidden"></div>
       <div class="callout subtle hidden platform-note"></div>
       <section id="featured" class="featured"></section>
       <section id="news" class="news"></section>
@@ -251,6 +253,24 @@ try {
       <pre id="logView" class="console"></pre>
     </section>
 
+    <!-- The mod being made -->
+    <section id="view-dev" class="view view-fill">
+      <header class="page-head">
+        <div class="titles"><h1 data-i18n="nav.dev"></h1><p class="muted" data-i18n="dev.text"></p></div>
+        <div class="actions"><button class="btn btn-secondary" data-act="devLink"><i data-ic="link"></i><span data-i18n="dev.link"></span></button></div>
+      </header>
+      <div class="toolbar hidden" id="devTabs"><div class="seg" role="group"></div></div>
+      <section id="devMod" class="dev-mod"></section>
+      <div class="toolbar" id="devBar">
+        <h2 data-i18n="dev.log"></h2>
+        <div class="seg" role="group"><button data-devlevel="all" class="on" data-i18n="logs.all"></button><button data-devlevel="warn" data-i18n="logs.warnings"></button><button data-devlevel="error" data-i18n="logs.errors"></button></div>
+        <span class="muted small" id="devOld"></span>
+        <span class="live"><span class="pulse"></span><span data-i18n="logs.live"></span></span>
+        <button class="btn btn-ghost btn-icon" id="devCopy" data-i18n-title="common.copy"><i data-ic="copy"></i></button>
+      </div>
+      <pre id="devView" class="console"></pre>
+    </section>
+
     <!-- Themes -->
     <section id="view-themes" class="view">
       <header class="page-head"><div class="titles"><h1 data-i18n="nav.themes"></h1><p class="muted" data-i18n="theme.text"></p></div></header>
@@ -314,11 +334,23 @@ try {
             </div>
           </div>
         </section>
+        <section class="panel hidden" id="deckPanel">
+          <h2 data-i18n="deck.title"></h2>
+          <div class="field">
+            <div class="field-text"><strong data-i18n="deck.prepare"></strong><span class="muted" id="deckHint"></span></div>
+            <div class="field-ctl"><button class="btn btn-secondary" id="deckPrepare" data-i18n="deck.do"></button></div>
+          </div>
+          <div class="field hidden" id="deckQuit">
+            <div class="field-text"><strong data-i18n="pad.quit"></strong></div>
+            <div class="field-ctl"><button class="btn btn-secondary" data-i18n="pad.quit"></button></div>
+          </div>
+        </section>
         <section class="panel">
           <h2 data-i18n="settings.mods"></h2>
           <label class="field"><div class="field-text"><strong data-i18n="settings.removeCfg"></strong><span class="muted" data-i18n="settings.removeCfgHint"></span></div><input type="checkbox" class="switch" id="setRemoveCfg"></label>
           <label class="field"><div class="field-text"><strong data-i18n="settings.autoRefresh"></strong><span class="muted" data-i18n="settings.autoRefreshHint"></span></div><input type="checkbox" class="switch" id="setAutoRefresh"></label>
           <label class="field"><div class="field-text"><strong data-i18n="settings.protocol"></strong><span class="muted" data-i18n="settings.protocolHint"></span></div><input type="checkbox" class="switch" id="setProtocol"></label>
+          <label class="field"><div class="field-text"><strong data-i18n="settings.devTools"></strong><span class="muted" data-i18n="settings.devToolsHint"></span></div><input type="checkbox" class="switch" id="setDev"></label>
         </section>
         <section class="panel">
           <h2 data-i18n="settings.data"></h2>
@@ -383,5 +415,7 @@ try {
 <script src="app.js"></script>
 <script src="features.js"></script>
 <script src="tools.js"></script>
+<script src="dev.js"></script>
+<script src="pad.js"></script>
 </body>
 </html>

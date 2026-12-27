@@ -53,6 +53,7 @@ type Settings struct {
 	CheckBeforePlay      bool                `json:"checkBeforePlay"` // look for missing dependencies first
 	IgnoredNeeds         map[string][]string `json:"ignoredNeeds,omitempty"`
 	ShowNews             bool                `json:"showNews"` // what changed in the catalog since the last visit
+	DevTools             bool                `json:"devTools"` // for those who make mods (devmod.go)
 }
 
 type ModRecord struct {
@@ -133,6 +134,7 @@ type Manager struct {
 	dates        gameDates
 	links        modDates
 	play         playTracker
+	dev          devTools
 	running      func() bool // replaced by tests
 	// Only in the helper process that looks after a profile's game (ownplay.go): that it is one, and whose saves
 	// have to be in place right now.

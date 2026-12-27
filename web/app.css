@@ -1453,7 +1453,7 @@ input[type=search]::-webkit-search-cancel-button:hover{background:var(--text)}
 .age .ic{box-sizing:border-box;flex:none;width:22px;height:22px;padding:4.5px;border-radius:50%;stroke-width:2.4;background:color-mix(in srgb,currentColor 16%,transparent);transition:background .15s}
 .age:hover .ic{background:color-mix(in srgb,currentColor 28%,transparent)}
 .age.new .ic{color:color-mix(in srgb,var(--green) 80%,var(--text))}.age.mid .ic,.age.fine .ic{color:var(--text-2)}.age.old:not(.fine) .ic{color:color-mix(in srgb,var(--amber) 80%,var(--text))}
-.cell-ver{white-space:nowrap}
+.cell-ver{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cell-ver .age{vertical-align:middle;margin-right:8px}
 .pill.sea{border-color:transparent;background:color-mix(in srgb,var(--text) 9%,transparent);color:var(--text-2)}
 .pill.sea .ic{color:var(--green)}
@@ -1523,3 +1523,35 @@ input[type=search]::-webkit-search-cancel-button:hover{background:var(--text)}
 #view-themes .style-pick{padding-bottom:10px}
 @media (max-width:820px){.sidebar .brand{flex-direction:column;gap:10px}.light-btn{margin:0 auto}}
 @media (max-width:640px){.light-pick{grid-template-columns:1fr}}
+
+/* with a controller */
+#padRing{position:fixed;left:0;top:0;z-index:90;pointer-events:none;opacity:0;border:3px solid var(--hornet-hi);box-shadow:0 0 0 2px color-mix(in srgb,var(--bg) 70%,transparent),0 0 18px color-mix(in srgb,var(--hornet-hi) 45%,transparent);transition:transform .11s ease-out,width .11s ease-out,height .11s ease-out,opacity .15s}
+#padRing.on{opacity:1}
+#padBar{display:none}
+html.pad{--pad-h:38px}
+html.pad #app{height:calc(100vh - var(--pad-h))}
+html.pad #padBar{position:fixed;left:0;right:0;bottom:0;height:var(--pad-h);z-index:89;display:flex;align-items:center;justify-content:flex-end;gap:20px;padding:0 18px;background:var(--surface-solid);border-top:1px solid var(--line-2);color:var(--text-2);font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden}
+#padBar span{display:flex;align-items:center;gap:6px}
+#padBar .pb{display:grid;place-items:center;min-width:22px;height:22px;border-radius:50%;background:var(--text);color:var(--bg);font:700 12px/1 var(--font)}
+#padBar .pb.wide{padding:0 7px;border-radius:7px 7px 4px 4px;font-size:11px}
+#padBar .pb .ic{width:13px;height:13px;stroke-width:3}
+html.pad .drawer{bottom:calc(var(--pad-h) + 10px)}
+html.pad :is(.task,.toasts){margin-bottom:var(--pad-h)}
+html.pad .modal{bottom:var(--pad-h)}
+html.pad :focus-visible{outline-color:transparent}
+html.pad kbd{display:none}
+@media (max-width:760px){html.pad #padBar{gap:12px;padding:0 10px;font-size:12px;justify-content:center}}
+#deckNote{display:flex;align-items:center;gap:12px}#deckNote.hidden{display:none}#deckNote>span{flex:1}
+@media (prefers-reduced-motion:reduce){#padRing{transition:none!important}}
+@media (max-width:1100px) and (min-width:1001px){.table:not(.updates):not(.wait) :is(.thead,.tr){grid-template-columns:minmax(0,1fr) 148px 186px}.table:not(.updates):not(.wait) :is(.thead>:nth-child(3),.tr>.cell-src){display:none}}
+
+/* the mod being made */
+.dev-mod{flex:none;margin-bottom:16px}.dev-card{padding:14px 18px}
+.dev-top{display:flex;gap:16px;align-items:flex-start}.dev-top .grow{min-width:0;flex:1}.dev-top strong{font-size:15px;font-weight:650}
+.dev-top p{margin:3px 0 0}.dev-path{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dev-do{display:flex;gap:8px;flex:none}
+.dev-notes{list-style:none;margin:12px 0 0;padding:10px 0 0;border-top:1px solid var(--line);display:grid;gap:8px;font-size:13px}
+.dev-notes li{display:flex;align-items:center;gap:9px}.dev-notes li>span{min-width:0;flex:1;overflow-wrap:anywhere}
+.dev-notes .ic{width:16px;height:16px;flex:none;color:color-mix(in srgb,var(--amber) 80%,var(--text))}.dev-notes .ok .ic{color:color-mix(in srgb,var(--green) 80%,var(--text))}.dev-notes .wait .ic{color:var(--text-2)}
+#devBar h2{font-size:14.5px;font-weight:650;margin:0}#devView{min-height:140px}.dev-times{color:var(--text-3);font-weight:600}
+@media (max-width:760px){.dev-top{flex-direction:column}.dev-do{align-self:stretch}}

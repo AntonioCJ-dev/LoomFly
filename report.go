@@ -8,6 +8,7 @@ import (
 	"runtime"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -181,7 +182,34 @@ func (m *Manager) Report() string {
 	if len(loose) > 0 {
 		line("Installed outside Loomfly: %s", strings.Join(loose, ", "))
 	}
+	if runtime.GOOS == "linux" {
+		b.WriteString(m.deckReport())
+	}
 	return scrub(b.String())
+}
+
+// deckReport says how Loomfly itself is doing on Linux: its window and the controller are the parts that depend on
+// each computer.
+func (m *Manager) deckReport() string {
+	var b strings.Builder
+	mode := "desktop"
+	if deck.GameMode {
+		mode = "Game Mode"
+	}
+	fmt.Fprintf(&b, "\n**Loomfly on Linux**\n- %s, %s, Steam Deck: %v\n", deck.OS, mode, deck.Deck)
+	br, _ := appBrowser(m.dataDir)
+	fmt.Fprintf(&b, "- Browser: %s · in Steam's library: %v · launch options: %v\n", filepath.Base(br), m.GameModeReady(), m.steamLineSet())
+	if n := pads.names(); len(n) > 0 {
+		fmt.Fprintf(&b, "- Controllers: %s\n", strings.Join(n, "; "))
+	} else {
+		b.WriteString("- Controllers: none that Loomfly can read\n")
+	}
+	winLog.Lock()
+	log, _ := os.ReadFile(winLog.path)
+	before, _ := os.ReadFile(winLog.path + ".1") // the one before: on the Deck, the one that failed
+	winLog.Unlock()
+	fmt.Fprintf(&b, "```\n%s\n--- before\n%s\n```\n", tail(strings.TrimSpace(string(log)), 2500), tail(strings.TrimSpace(string(before)), 2500))
+	return b.String()
 }
 
 // Milestone is a change of the game big enough to leave older mods in doubt.
@@ -213,4 +241,32 @@ func (m *Manager) BeforeMilestone() []string {
 	}
 	sort.Strings(out)
 	return out
+}
+
+// ---------------------------------------------------------------- what happened with the window
+
+// windowLog keeps the start of Loomfly itself: which browser, which controller, what went wrong. It is short, starts
+// again every time and only leaves the computer in a report that the user copies.
+var winLog struct {
+	sync.Mutex
+	path string
+}
+
+func startWindowLog(dataDir string) {
+	winLog.Lock()
+	defer winLog.Unlock()
+	winLog.path = filepath.Join(dataDir, "loomfly.log")
+	_ = os.Rename(winLog.path, winLog.path+".1")
+}
+
+func windowLog(f string, a ...any) {
+	winLog.Lock()
+	defer winLog.Unlock()
+	if winLog.path == "" {
+		return
+	}
+	if o, err := os.OpenFile(winLog.path, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644); err == nil {
+		fmt.Fprintf(o, time.Now().Format("15:04:05 ")+f+"\n", a...)
+		o.Close()
+	}
 }

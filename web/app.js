@@ -9,6 +9,8 @@ const debounce = (fn, ms) => { let tm; return (...a) => { clearTimeout(tm); tm =
 
 /* ---------------------------------------------------------------- icons (Lucide, ISC) */
 const ICONS = {
+  gamepad: '<path d="M6 11h4M8 9v4M15 12h.01M18 10h.01"/><path d="M17.3 5H6.7a4 4 0 0 0-4 3.6C2.6 9.4 2 14.5 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.4-1.4A2 2 0 0 1 9.8 16h4.4a2 2 0 0 1 1.4.6L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.5-.6-6.6-.7-7.3A4 4 0 0 0 17.3 5z"/>',
+  menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
   pin: '<path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',
   moon: '<path d="M20.5 14.3A8.7 8.7 0 1 1 9.7 3.5a6.9 6.9 0 0 0 10.8 10.8z"/>',
@@ -780,6 +782,7 @@ function renderChrome() {
     b.classList.toggle('on', on);
     b.setAttribute('aria-checked', on ? 'true' : 'false');
   });
+  if (typeof paintDevNav === 'function') paintDevNav();
   $('#cntInstalled').textContent = st.installed.length || '';
   const nUp = st.updates.length + (st.loaderUpdate ? 1 : 0);
   $('#cntUpdates').textContent = nUp || '';
@@ -803,6 +806,7 @@ function renderChrome() {
   // badge shows the running version (major.minor); development builds keep the default
   const mv = /^v?(\d+\.\d+)/.exec(st.version || ''); if (mv) $('#brandVer').textContent = mv[1];
   renderPlatformNotes();
+  renderDeck();
 }
 
 // Linux/macOS: what the user still has to set outside Loomfly for BepInEx mods to load.
@@ -816,14 +820,15 @@ function renderPlatformNotes() {
   else if (bep && run.native && run.store === 'steam' && !run.viaSteam) { text = t('platform.native'); code = './run_bepinex.sh %command%'; }
   $$('.platform-note').forEach(el => {
     el.classList.toggle('hidden', !text);
-    if (text) el.innerHTML = `<span>${ic('alert')} ${esc(text)}</span><code class="pn-code">${esc(code)}</code><button class="btn btn-secondary btn-sm" data-act="copyText" data-text="${esc(code)}">${esc(t('common.copy'))}</button>`;
+    if (text) el.innerHTML = `<span>${ic('alert')} ${esc(text)}</span><code class="pn-code">${esc(code)}</code><button class="btn btn-secondary btn-sm" data-act="copyText" data-text="${esc(code)}">${esc(t('common.copy'))}</button>${code === run.steamLine && S.st.deck?.canSetLine ? `<button class="btn btn-primary btn-sm" data-act="steamline">${esc(t('deck.lineDo'))}</button>` : ''}`;
   });
 }
 /* ---------------------------------------------------------------- views */
-const VIEWS = ['explore', 'installed', 'updates', 'profiles', 'config', 'logs', 'themes', 'settings'];
+const VIEWS = ['explore', 'installed', 'updates', 'profiles', 'config', 'dev', 'logs', 'themes', 'settings'];
+const discardConfig = () => confirmBox(t('config.discardTitle'), t('config.discardConfirm'), t('config.discard'), true);
 function setView(v) {
-  if (!VIEWS.includes(v)) v = 'explore';
-  if (S.view === 'config' && v !== 'config' && S.cfgDirty && !confirm(t('config.discardConfirm'))) return;
+  if (!VIEWS.includes(v) || v === 'dev' && !S.st?.settings.devTools) v = 'explore';
+  if (S.view === 'config' && v !== 'config' && S.cfgDirty) { discardConfig().then(ok => { if (ok) { S.cfgDirty = false; setView(v); } }); return; }
   S.view = v;
   document.documentElement.dataset.page = v;
   CSelect.close();
@@ -836,7 +841,7 @@ function setView(v) {
 function renderView() {
   if (!S.st || S.booting) return; // while starting, the page is drawn once, when everything has arrived
   ({explore: renderExplore, installed: renderInstalled, updates: renderUpdates, profiles: renderProfiles,
-    config: renderConfigList, logs: loadLog, themes: renderThemes, settings: renderSettings})[S.view]?.();
+    config: renderConfigList, logs: loadLog, dev: renderDev, themes: renderThemes, settings: renderSettings})[S.view]?.();
 }
 function emptyState(icon, title, text, btn = '') {
   return `<div class="empty"><div class="empty-ic">${ic(icon)}</div><strong>${esc(title)}</strong><p>${esc(text)}</p>${btn}</div>`;
@@ -1216,7 +1221,7 @@ function parseCfg(text) {
   return {lines, eol: text.includes('\r\n') ? '\r\n' : '\n', sections: sections.filter(x => x.entries.length)};
 }
 async function openConfig(path) {
-  if (S.cfgDirty && path !== S.cfgPath && !confirm(t('config.discardConfirm'))) return;
+  if (S.cfgDirty && path !== S.cfgPath && !await discardConfig()) return;
   try { S.cfgText = (await api.get('/api/config?path=' + encodeURIComponent(path))).content; }
   catch (e) { toast(e.message, 'err'); return; }
   S.cfgPath = path; S.cfgDirty = S.keysOpen = false; delete $('#configEditor').dataset.keys;
@@ -1388,6 +1393,7 @@ function renderSettings() {
   $('#setBackup').closest('.field').querySelector('.muted').textContent = t(xbox ? 'settings.savesXbox' : 'settings.backupSavesHint');
   $('#setCheckPlay').checked = s.checkBeforePlay;
   $('#setNews').checked = s.showNews;
+  $('#setDev').checked = s.devTools;
   $('#setCheckUpdates').checked = s.checkUpdates;
   $('#setProtocol').checked = s.protocolHandler && st.protocolIsUs;
   $('#setProtocol').closest('.field').classList.toggle('hidden', st.platform !== 'windows'); // only Windows can register them
@@ -1607,38 +1613,39 @@ async function pickGameFolder(gid) {
   await refreshState();
   return {ok: true};
 }
-function browseFolder(gid) {
+function browseFolder(gid, dev) { // with dev, a mod's project or DLL is chosen instead of a game's folder
   return new Promise(resolve => {
     const game = (S.st?.games || []).find(g => g.id === gid)?.name || gameInfo().name;
     const el = document.createElement('div');
     el.className = 'fp-overlay';
     el.innerHTML = `<div class="fp" role="dialog" aria-modal="true" aria-labelledby="fpTitle">
-      <h2 id="fpTitle">${esc(t('picker.title', {game}))}</h2><p class="muted small">${esc(t('picker.hint'))}</p>
+      <h2 id="fpTitle">${esc(dev ? t('dev.emptyTitle') : t('picker.title', {game}))}</h2><p class="muted small">${esc(t(dev ? 'dev.emptyText' : 'picker.hint'))}</p>
       <div class="fp-bar"><button class="btn btn-secondary btn-sm" data-fp="up">${ic('chevronUp')} ${esc(t('picker.up'))}</button>
         <input class="fp-path" aria-label="${esc(t('picker.path'))}" spellcheck="false"></div>
       <div class="fp-places"></div><div class="fp-list" role="listbox"></div>
       <div class="fp-foot"><span class="fp-state small"></span><span class="grow"></span>
         <button class="btn btn-secondary" data-fp="cancel">${esc(t('common.cancel'))}</button>
-        <button class="btn btn-primary" data-fp="use">${esc(t('picker.use'))}</button></div></div>`;
+        <button class="btn btn-primary${dev ? ' hidden' : ''}" data-fp="use">${esc(t('picker.use'))}</button></div></div>`;
     document.body.append(el);
     let cur = null;
     const done = v => { el.remove(); document.removeEventListener('keydown', onKey, true); resolve(v); };
     const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); done(null); } };
     document.addEventListener('keydown', onKey, true);
     const go = async path => {
-      const d = await api.get('/api/fs?game=' + encodeURIComponent(gid) + '&path=' + encodeURIComponent(path || '')).catch(() => null);
+      const d = await api.get('/api/fs?game=' + encodeURIComponent(gid) + (dev ? '&dev=1' : '') + '&path=' + encodeURIComponent(path || '')).catch(() => null);
       if (!d) return;
       cur = d;
       $('.fp-path', el).value = d.path;
       $('[data-fp=up]', el).disabled = !d.parent;
       $('.fp-places', el).innerHTML = (d.places || []).map(p => `<button class="pill" data-path="${esc(p.path)}" title="${esc(p.path)}">${esc(p.name)}</button>`).join('');
-      $('.fp-list', el).innerHTML = d.dirs.length ? d.dirs.map(x => `<button class="fp-item${x.game ? ' is-game' : ''}" role="option" data-path="${esc(x.path)}">${ic('folder')}<span>${esc(x.name)}</span>${x.game ? `<span class="pill">${esc(t('picker.gameTag'))}</span>` : ''}</button>`).join('')
+      $('.fp-list', el).innerHTML = d.dirs.length || d.files ? (d.files || []).map(x => `<button class="fp-item is-game" role="option" data-file="${esc(x.path)}" data-path="${esc(x.path)}">${ic('fileCode')}<span>${esc(x.name)}</span></button>`).join('') + d.dirs.map(x => `<button class="fp-item${x.game ? ' is-game' : ''}" role="option" data-path="${esc(x.path)}">${ic('folder')}<span>${esc(x.name)}</span>${x.game ? `<span class="pill">${esc(t('picker.gameTag'))}</span>` : ''}</button>`).join('')
         : `<p class="muted small">${esc(t('picker.empty'))}</p>`;
-      $('.fp-state', el).textContent = d.isGame ? '' : t('picker.notGame');
+      $('.fp-state', el).textContent = d.isGame || dev ? '' : t('picker.notGame');
       $('[data-fp=use]', el).disabled = !d.isGame;
     };
     el.addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) { if (e.target === el) done(null); return; }
+      if (b.dataset.file) return done(b.dataset.file);
       if (b.dataset.path) return go(b.dataset.path);
       if (b.dataset.fp === 'up' && cur?.parent) return go(cur.parent);
       if (b.dataset.fp === 'cancel') return done(null);
@@ -1726,6 +1733,8 @@ document.addEventListener('click', async e => {
       case 'detect': return detectGame('#welcomeDetect');
       case 'pick': return pickGame();
       case 'switchGame': return switchGame(tg.dataset.game);
+      case 'steamline': return putSteamLine();
+      case 'deckprepare': return prepareDeck();
       case 'copyText': return navigator.clipboard.writeText(tg.dataset.text).then(() => toast(t('platform.copied')), () => {});
       case 'pickGameFor': {
         const r = await act(() => pickGameFolder(tg.dataset.game)).catch(() => null);
@@ -1987,6 +1996,7 @@ setTimeout(() => { if (S.booting) { S.booting = false; setView('explore'); } hid
   setView('explore');
   await settled();
   hideSplash();
+  Pad.start();
   warmPreviews();
   AppUpdate.greet();
   AppUpdate.check();

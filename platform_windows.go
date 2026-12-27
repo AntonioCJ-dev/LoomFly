@@ -159,15 +159,21 @@ func DetectGamePathsFor(gameID string) []string {
 func PickGameExe(title, allFiles string) string { return PickGameExeFor(GameSilksong, title, allFiles) }
 
 func PickGameExeFor(gameID, title, allFiles string) string {
-	cfg := GetGameConfig(gameID)
+	return pickFile(title, GetGameConfig(gameID).Name+"|*.exe|"+allFiles+"|*.*")
+}
+
+// PickModProject asks for a mod's project or DLL.
+func PickModProject(title string) string { return pickFile(title, ".csproj, .dll|*.csproj;*.dll") }
+
+func pickFile(title, filter string) string {
 	script := `Add-Type -AssemblyName System.Windows.Forms
 $f = New-Object System.Windows.Forms.OpenFileDialog
 $f.Title = $env:LOOMFLY_DLG_TITLE
-$f.Filter = $env:LOOMFLY_DLG_NAME + '|*.exe|' + $env:LOOMFLY_DLG_ALL + '|*.*'
+$f.Filter = $env:LOOMFLY_DLG_FILTER
 $owner = New-Object System.Windows.Forms.Form -Property @{TopMost=$true; ShowInTaskbar=$false}
 if ($f.ShowDialog($owner) -eq 'OK') { [Console]::OutputEncoding=[Text.Encoding]::UTF8; Write-Output $f.FileName }`
 	cmd := hidden(exec.Command("powershell", "-NoProfile", "-STA", "-NonInteractive", "-Command", script))
-	cmd.Env = append(os.Environ(), "LOOMFLY_DLG_TITLE="+title, "LOOMFLY_DLG_NAME="+cfg.Name, "LOOMFLY_DLG_ALL="+allFiles)
+	cmd.Env = append(os.Environ(), "LOOMFLY_DLG_TITLE="+title, "LOOMFLY_DLG_FILTER="+filter)
 	out, err := cmd.Output()
 	if err != nil {
 		return ""
@@ -332,3 +338,9 @@ func steamLibrariesForBrowse() []string {
 	}
 	return out
 }
+
+func detach(*exec.Cmd) {}
+
+func appBrowser(string) (exe, profile string) { return "", "" }
+
+func findFirefox() string { return "" }

@@ -38,6 +38,8 @@
 - **Vanilla mode**: launch the original game without uninstalling anything.
 - **Mod settings editor** for `.cfg` and `.json` settings, with switches, dropdowns and sliders (or plain text). A backup is written before saving.
 - **Logs**: live loader and Unity logs with warning/error filters.
+- **With a controller, and on the Steam Deck**: every page can be used with a controller, and Loomfly can prepare itself for Steam's Game Mode ([how](#steam-deck)).
+- **Tools for mod makers**: link your project, and each build goes into the game. One button starts it, and you see only your mod's part of the log, with its exceptions and anything it is missing. Turn them on in Settings.
 - **Collections to start from**: boss practice, randomizer, debug and multiplayer, for both games. Choose the mods you want from each and Loomfly makes a profile with them.
 - **The same mods as a friend**: paste their code, see what is different, and match it or make a separate profile.
 - **Mods waiting for an update**: when a mod that may fail gets a new version, Loomfly looks inside and tells you whether it is made for your game.
@@ -118,6 +120,13 @@ Download `Loomfly-macos-arm64.zip` (Apple Silicon) or `Loomfly-macos-amd64.zip` 
 - **Linux with Steam:** Loomfly shows you one line for the game's launch options (`"…/Loomfly/steam-launch.sh" %command%`). With it, mods load whether the game is native or runs through Proton, your cloud saves are downloaded first, it works from Steam's library too, and profiles can have their own saves. It isn't available when Steam is a Flatpak or a Snap.
 - **Silksong, native macOS build:** Loomfly starts the game through BepInEx's `run_bepinex.sh`. To start it from Steam with mods too, set the launch options to `./run_bepinex.sh %command%`.
 - **Silksong through Wine, or with Steam as a Flatpak or Snap:** add `WINEDLLOVERRIDES="winhttp=n,b"` to the launch options or the game's environment (Loomfly shows this too). Hollow Knight needs nothing extra.
+
+### Steam Deck
+
+1. In **Desktop Mode**, download the Linux version, extract it and run `Loomfly`.
+2. In **Settings → Steam Deck and controller**, press **Get it ready**. It installs Loomfly in your home folder, adds it to your Steam library and, if needed, installs Chromium for its window.
+3. When Loomfly mentions the game's launch options, press **Do it for me**.
+4. In **Game Mode**, Loomfly is in your library, under Non-Steam.
 
 ### Where Loomfly keeps things
 

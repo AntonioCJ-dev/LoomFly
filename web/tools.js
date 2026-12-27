@@ -99,7 +99,7 @@ function keysRow(open) {
   return `<button class="file keys-row ${open ? 'on' : ''}" data-act="keys">${ic('keyboard')}<div class="t"><span>${esc(t('keys.title'))}</span><small>${esc(t('keys.sub'))}</small></div></button>`;
 }
 async function openKeys() {
-  if (S.cfgDirty && !confirm(t('config.discardConfirm'))) return;
+  if (S.cfgDirty && !await discardConfig()) return;
   S.cfgPath = ''; S.cfgDirty = false; S.keysOpen = true;
   $$('.file').forEach(b => b.classList.toggle('on', b.dataset.act === 'keys'));
   await drawKeys();
@@ -137,8 +137,9 @@ async function saveKey(k, keys) {
 function captureKey(btn) {
   if (stopCapture) stopCapture();
   const k = keyBinds[+btn.dataset.i], held = [];
-  btn.classList.add('waiting'); btn.textContent = t('keys.press');
+  S.capturing = true; btn.classList.add('waiting'); btn.textContent = t('keys.press');
   const end = keys => {
+    S.capturing = false;
     document.removeEventListener('keydown', down, true); document.removeEventListener('keyup', up, true); document.removeEventListener('mousedown', out, true); window.removeEventListener('blur', cancel);
     stopCapture = null;
     if (keys) saveKey(k, keys); else drawKeys();
@@ -310,16 +311,41 @@ async function steamStep() {
     set = true; S.closeModal('set');
   }, 1500);
   const wait = modal({title: t('own.stepTitle'), body: `<p>${esc(t('own.stepText'))}</p><code class="pn-code step-code">${esc(line)}</code><p class="muted small">${esc(t('own.stepWait'))}</p>`,
-    actions: [{label: t('own.stepLater'), value: null}, {label: t('own.stepOpen'), value: 'open', primary: true}]});
-  $('#modalCard .btn-primary').onclick = async () => { // it stays open: the line is there to be seen while pasting
+    actions: [{label: t('own.stepLater'), value: null}, {label: t('own.stepOpen'), value: 'open', primary: !S.st.deck?.canSetLine},
+      ...(S.st.deck?.canSetLine ? [{label: t('deck.lineDo'), value: 'do', primary: true}] : [])]});
+  [...$$('#modalCard .modal-actions button')][1].onclick = async () => { // it stays open: the line is there to be seen while pasting
     await navigator.clipboard.writeText(line).catch(() => {});
     api.post('/api/open', {what: 'steamgame'}).catch(e => toast(e.message, 'err'));
   };
-  await wait;
+  const v = await wait;
   clearInterval(timer);
+  if (v === 'do' && !set) return putSteamLine();
   if (set) { toast(t('own.stepDone')); refreshState().catch(() => {}); }
   return set;
 }
+
+/* ---------------------------------------------------------------- Steam Deck and Steam's Game Mode */
+async function putSteamLine() {
+  if (!await confirmBox(t('deck.lineTitle'), t('deck.lineText', {game: gameInfo().shortName}), t('deck.lineDo'))) return false;
+  try { await act(() => api.post('/api/steam-line'), t('own.stepDone')); return true; } catch { return false; }
+}
+function renderDeck() {
+  const d = S.st.deck || {}, note = $('#deckNote');
+  $('#deckPanel').classList.toggle('hidden', !d.canPrepare && !d.gameMode);
+  $('#deckPrepare').closest('.field').classList.toggle('hidden', !d.canPrepare);
+  $('#deckQuit').classList.toggle('hidden', !d.gameMode);
+  $('#deckHint').textContent = t(d.ready ? 'deck.ready' : 'deck.hint');
+  $('#deckPrepare').textContent = t(d.ready ? 'deck.again' : 'deck.do');
+  const show = d.deck && d.canPrepare && !d.ready;
+  note.classList.toggle('hidden', !show);
+  if (show) note.innerHTML = `<span>${ic('gamepad')} ${esc(t('deck.note'))}</span><button class="btn btn-primary btn-sm" data-act="deckprepare">${esc(t('deck.do'))}</button>`;
+}
+async function prepareDeck() {
+  try { await act(() => api.post('/api/deck/prepare')); } catch { return; }
+  await modal({title: t('deck.doneTitle'), body: `<p>${esc(t('deck.doneText'))}</p>`, actions: [{label: t('common.done'), value: true, primary: true}]});
+}
+$('#deckPrepare').onclick = prepareDeck;
+$('#deckQuit button').onclick = () => api.post('/api/quit').catch(() => {});
 
 /* ---------------------------------------------------------------- a game installed with Loomfly open */
 let looked = 0;

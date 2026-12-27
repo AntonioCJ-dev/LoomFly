@@ -235,6 +235,7 @@ func createShortcut(name, exe, play string) (string, error) {
 
 func PickGameExe(title, allFiles string) string            { return "" }
 func PickGameExeFor(gameID, title, allFiles string) string { return "" }
+func PickModProject(title string) string                   { return "" }
 
 func openNative(target string) error {
 	if runtime.GOOS == "darwin" {

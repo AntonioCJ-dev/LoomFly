@@ -78,6 +78,8 @@ func main() {
 	if a := os.Args; len(a) > 2 && a[1] == argSteam {
 		os.Exit(runUnderSteam(appDataDir(), a[2:]))
 	}
+	cleanSteamEnv()
+	deck = lookDeck()
 	exe, _ := ownExe() // before an update renames the file
 	dataDir := appDataDir()
 	_ = os.MkdirAll(dataDir, 0o755)
@@ -91,6 +93,7 @@ func main() {
 	if forwardToRunning(dataDir, ext, play) {
 		return
 	}
+	startWindowLog(dataDir)
 	recoverSaves(dataDir)
 	m := NewManager(dataDir)
 	if runtime.GOOS == "linux" {
@@ -114,6 +117,7 @@ func main() {
 	}
 	stop := make(chan struct{})
 	go m.trackPlay(stop)
+	go m.watchDev(stop)
 	if ext != "" {
 		go func() { time.Sleep(1500 * time.Millisecond); s.handleExternalURL(ext) }()
 	}

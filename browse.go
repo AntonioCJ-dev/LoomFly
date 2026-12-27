@@ -19,6 +19,7 @@ type fsListing struct {
 	Parent  string    `json:"parent"`
 	IsGame  bool      `json:"isGame"`
 	Dirs    []fsEntry `json:"dirs"`
+	Files   []fsEntry `json:"files,omitempty"` // projects and DLLs, when choosing a mod
 	Places  []fsEntry `json:"places"`
 	Missing bool      `json:"missing,omitempty"`
 }
@@ -26,8 +27,9 @@ type fsListing struct {
 func hasNativePicker() bool { return runtime.GOOS == "windows" }
 
 // browseDir lists the folders in p (the home folder if empty) for the in-app folder browser.
+// With files, it lists what a mod can be linked by too.
 // Hidden folders are skipped except the ones games live under (.steam, .local, .var…).
-func browseDir(gameID, p string) fsListing {
+func browseDir(gameID, p string, files bool) fsListing {
 	home, _ := os.UserHomeDir()
 	if p == "" {
 		p = home
@@ -51,6 +53,9 @@ func browseDir(gameID, p string) fsListing {
 		isDir := e.IsDir()
 		if !isDir && e.Type()&os.ModeSymlink != 0 {
 			isDir = dirExists(full)
+		}
+		if ext := strings.ToLower(filepath.Ext(name)); files && !isDir && (ext == ".dll" || ext == ".csproj") {
+			out.Files = append(out.Files, fsEntry{Name: name, Path: full})
 		}
 		if !isDir || (strings.HasPrefix(name, ".") && !keepHidden[name]) {
 			continue

@@ -53,6 +53,9 @@ README_LINUX = """Loomfly {v} for Linux
 Run ./Loomfly. It opens in its own window when Chrome, Chromium, Edge, Brave or Vivaldi is
 installed, otherwise in your default browser; closing the window quits Loomfly.
 
+Steam Deck: do this in Desktop Mode. Run Loomfly, press "Get it ready" and, if a note about Steam's
+launch options appears, "Do it for me". Then you can use it from Game Mode with the controller.
+
 To add it to your applications menu, run ./install.sh (copies it to ~/.local/bin and adds a menu entry).
 """
 

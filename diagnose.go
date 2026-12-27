@@ -43,6 +43,7 @@ var (
 	bepLoadErr   = regexp.MustCompile(`Error loading \[(.+?)(?: \d[\w.\-+]*)?\]\s*:?\s*(.*)`)
 	hkLine       = regexp.MustCompile(`^(?:\[[\d:.\s/APMapm-]+\]:?)?\[(ERROR|WARN|INFO|DEBUG|FINE)\]:?\s?(?:\[([^\]]+)\])?\s*-?\s?(.*)$`)
 	hkLoadErr    = regexp.MustCompile(`(?i)\b(?:fail|error|couldn.t|unable|cannot)\w*\b.*?\b(?:load|initiali[sz]|instantiat|construct)\w*\s*(.*)$`)
+	hkException  = regexp.MustCompile(`^[\w.]+Exception\b`)
 	exceptionRe  = regexp.MustCompile(`\b([A-Z]\w*Exception)\b`)
 	stackLine    = regexp.MustCompile(`^\s*(?:at )?(?:\(wrapper [^)]*\)\s*)?([A-Za-z_][\w.+<>` + "`" + `/]*)[.:]([\w.<>|]+)\s*\(`)
 	missingAsmRe = regexp.MustCompile(`Could not load file or assembly '([^,']+)`)
@@ -168,26 +169,13 @@ func (m *Manager) Diagnose() Diagnosis {
 			}
 		}
 	}
-	parseBep := func(l string) (string, string, string, bool) {
-		if mm := bepLine.FindStringSubmatch(l); mm != nil {
-			return mm[1], strings.TrimSpace(mm[2]), mm[3], true
-		}
-		return "", "", "", false
-	}
-	parseHK := func(l string) (string, string, string, bool) {
-		if mm := hkLine.FindStringSubmatch(l); mm != nil {
-			lv := map[string]string{"ERROR": "Error", "WARN": "Warning"}[mm[1]]
-			return lv, mm[2], mm[3], true
-		}
-		return "", "", "", false
-	}
 	if m.isHK() {
-		scan(main, parseHK)
-		scan(player, parseHK)
+		scan(joinHK(main), parseHKLine)
+		scan(player, parseHKLine)
 	} else {
-		scan(main, parseBep)
+		scan(main, parseBepLine)
 		if len(found) == 0 { // BepInEx copies Unity's errors only when told to
-			scan(player, parseBep)
+			scan(player, parseBepLine)
 		}
 	}
 	rank := map[string]int{issueMissing: 0, issueLoad: 1, issueException: 2, issueError: 3}
@@ -202,6 +190,38 @@ func (m *Manager) Diagnose() Diagnosis {
 		return a.Count > b.Count
 	})
 	return d
+}
+
+func parseBepLine(l string) (level, src, msg string, ok bool) {
+	if mm := bepLine.FindStringSubmatch(l); mm != nil {
+		return mm[1], strings.TrimSpace(mm[2]), mm[3], true
+	}
+	return "", "", "", false
+}
+
+func parseHKLine(l string) (level, src, msg string, ok bool) {
+	if mm := hkLine.FindStringSubmatch(l); mm != nil {
+		return map[string]string{"ERROR": "Error", "WARN": "Warning", "INFO": "Info", "DEBUG": "Debug", "FINE": "Debug"}[mm[1]], mm[2], mm[3], true
+	}
+	return "", "", "", false
+}
+
+// joinHK puts back together what the Modding API splits: it marks every line of an exception as an entry of its own.
+func joinHK(text string) string {
+	lines := strings.Split(text, "\n")
+	level, src := "", ""
+	for i, l := range lines {
+		lv, sr, msg, ok := parseHKLine(l)
+		if !ok {
+			continue
+		}
+		if lv == "Error" && level == lv && src == sr && (strings.HasPrefix(strings.TrimSpace(msg), "at ") && stackLine.MatchString(msg) || hkException.MatchString(msg)) {
+			lines[i] = msg
+			continue
+		}
+		level, src = lv, sr
+	}
+	return strings.Join(lines, "\n")
 }
 
 func cleanNeeds(s string) string {

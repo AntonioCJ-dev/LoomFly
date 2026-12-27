@@ -31,7 +31,7 @@ const AppUpdate = {
   },
   page() { api.post('/api/open', {what: 'url', url: this.info.url}).catch(e => toast(e.message, 'err')); },
   async install() {
-    if (S.cfgDirty && !confirm(t('config.discardConfirm'))) return;
+    if (S.cfgDirty && !await discardConfig()) return;
     S.ownAction = true; // the poll shows the download's progress, but not its result
     try {
       await api.post('/api/app-update/install');
@@ -164,7 +164,7 @@ async function toggleOwn(name, what) {
   const p = S.st.profiles.find(x => x.name === name);
   if (!p) return;
   const saves = what === 'saves', on = !(saves ? p.ownSaves : p.ownConfig), k = saves ? 'saves' : 'config';
-  if (S.cfgDirty && !saves && !confirm(t('config.discardConfirm'))) return;
+  if (S.cfgDirty && !saves && !await discardConfig()) return;
   let empty = false;
   if (on && saves) {
     const v = await modal({title: t('own.savesTitle', {name}), body: `<p>${esc(t('own.savesText'))}</p><p class="muted small">${esc(t('own.steam'))}${S.st.run?.steamLine && S.st.run.wine ? ' ' + esc(t('own.proton')) : ''}</p>`,
