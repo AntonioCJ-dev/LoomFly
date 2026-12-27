@@ -165,6 +165,9 @@ func PickGameExeFor(gameID, title, allFiles string) string {
 // PickModProject asks for a mod's project or DLL.
 func PickModProject(title string) string { return pickFile(title, ".csproj, .dll|*.csproj;*.dll") }
 
+// PickPicture asks for a picture for an icon.
+func PickPicture(title string) string { return pickFile(title, "PNG, JPG|*.png;*.jpg;*.jpeg") }
+
 func pickFile(title, filter string) string {
 	script := `Add-Type -AssemblyName System.Windows.Forms
 $f = New-Object System.Windows.Forms.OpenFileDialog

@@ -19,6 +19,7 @@ type gameType struct {
 	base, baseAsm string
 	fields        map[string]string
 	methods       map[string][]string
+	hidden        map[string]string // how they are kept from mods, by name and signature
 }
 
 type gameTypes struct {
@@ -37,18 +38,25 @@ func (g *gameTypes) add(c *clr) {
 	}
 	for i := 1; i <= c.rows[tTypeDef]; i++ {
 		r := c.row(tTypeDef, i)
-		t := &gameType{fields: map[string]string{}, methods: map[string][]string{}}
+		t := &gameType{fields: map[string]string{}, methods: map[string][]string{}, hidden: map[string]string{}}
+		access := [8]string{"private", "private", "internal", "internal", "protected", "protected"}
 		if r[3]>>2 != 0 {
 			t.baseAsm, t.base = c.typeOf(r[3])
 		}
 		for f, end := r[4], next(tTypeDef, i, 4, tField); f < end; f++ {
 			x := c.row(tField, f)
-			t.fields[c.str(x[1])] = c.sig(x[2])
+			n, sig := c.str(x[1]), c.sig(x[2])
+			if t.fields[n] = sig; access[x[0]&7] != "" {
+				t.hidden[n+sig] = access[x[0]&7]
+			}
 		}
 		for f, end := r[5], next(tTypeDef, i, 5, tMethod); f < end; f++ {
 			x := c.row(tMethod, f)
 			n := c.str(x[3])
-			t.methods[n] = append(t.methods[n], c.sig(x[4]))
+			sig := c.sig(x[4])
+			if t.methods[n] = append(t.methods[n], sig); access[x[2]&7] != "" {
+				t.hidden[n+sig] = access[x[2]&7]
+			}
 		}
 		if n := c.typeNames[i]; g.types[n] == nil {
 			g.types[n] = t

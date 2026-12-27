@@ -34,6 +34,7 @@ const ICONS = {
   refresh: '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
   play: '<path d="M6 3.9v16.2a1 1 0 0 0 1.5.86l13.5-8.1a1 1 0 0 0 0-1.72L7.5 3.04A1 1 0 0 0 6 3.9z"/>',
   more: '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
+  image: '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="1.8"/><path d="m21 15-4.5-4.5L6 21"/>',
   check: '<path d="M20 6 9 17l-5-5"/>',
   checkCheck: '<path d="M18 6 7 17l-5-5"/><path d="m22 10-7.5 7.5L13 16"/>',
   checkCircle: '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
@@ -847,7 +848,7 @@ function renderPlatformNotes() {
 const VIEWS = ['explore', 'installed', 'updates', 'profiles', 'config', 'dev', 'logs', 'themes', 'settings'];
 const discardConfig = () => confirmBox(t('config.discardTitle'), t('config.discardConfirm'), t('config.discard'), true);
 function setView(v) {
-  if (!VIEWS.includes(v) || v === 'dev' && !S.st?.settings.devTools) v = 'explore';
+  if (!VIEWS.includes(v) || v === 'dev' && !(S.st?.settings.devTools || S.st?.trial)) v = 'explore';
   if (S.view === 'config' && v !== 'config' && S.cfgDirty) { discardConfig().then(ok => { if (ok) { S.cfgDirty = false; setView(v); } }); return; }
   S.view = v;
   document.documentElement.dataset.page = v;
@@ -1639,7 +1640,7 @@ function browseFolder(gid, dev) { // with dev, a mod's project or DLL is chosen 
     const el = document.createElement('div');
     el.className = 'fp-overlay';
     el.innerHTML = `<div class="fp" role="dialog" aria-modal="true" aria-labelledby="fpTitle">
-      <h2 id="fpTitle">${esc(dev ? t('dev.emptyTitle') : t('picker.title', {game}))}</h2><p class="muted small">${esc(t(dev ? 'dev.emptyText' : 'picker.hint'))}</p>
+      <h2 id="fpTitle">${esc(dev === 'icon' ? t('pub.icon') : dev ? t('dev.emptyTitle') : t('picker.title', {game}))}</h2><p class="muted small">${esc(dev === 'icon' ? 'PNG, JPG' : t(dev ? 'dev.emptyText' : 'picker.hint'))}</p>
       <div class="fp-bar"><button class="btn btn-secondary btn-sm" data-fp="up">${ic('chevronUp')} ${esc(t('picker.up'))}</button>
         <input class="fp-path" aria-label="${esc(t('picker.path'))}" spellcheck="false"></div>
       <div class="fp-places"></div><div class="fp-list" role="listbox"></div>
@@ -1652,7 +1653,7 @@ function browseFolder(gid, dev) { // with dev, a mod's project or DLL is chosen 
     const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); done(null); } };
     document.addEventListener('keydown', onKey, true);
     const go = async path => {
-      const d = await api.get('/api/fs?game=' + encodeURIComponent(gid) + (dev ? '&dev=1' : '') + '&path=' + encodeURIComponent(path || '')).catch(() => null);
+      const d = await api.get('/api/fs?game=' + encodeURIComponent(gid) + (dev ? '&dev=' + (dev === 'icon' ? 'icon' : '1') : '') + '&path=' + encodeURIComponent(path || '')).catch(() => null);
       if (!d) return;
       cur = d;
       $('.fp-path', el).value = d.path;

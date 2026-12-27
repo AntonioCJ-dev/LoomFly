@@ -328,7 +328,7 @@ async function renderDoctor(force) {
       : `<button class="btn btn-primary btn-sm" data-act="install" data-name="${esc(i.needsMod)}">${esc(t('doctor.install', {name: modName(i.needsMod)}))}</button>`;
     return `<div class="issue ${i.kind}"><div class="list-row">${thumb(r?.icon || c?.icon, i.name, 'thumb-sm')}<div class="grow">${esc(text(i))}</div>
       <button class="btn btn-ghost btn-sm" data-act="issueMore">${esc(t('doctor.details'))}</button>
-      ${fix}${r?.enabled ? `<button class="btn btn-secondary btn-sm" data-act="toggleBtn" data-on="0" data-name="${esc(r.fullName)}">${esc(t('common.disable'))}</button>` : r ? `<span class="pill">${esc(t('badge.disabled'))}</span>` : ''}</div>
+      ${r && c && !r.local && i.kind !== 'missing' ? `<button class="btn btn-ghost btn-sm" data-act="tellAuthor" data-name="${esc(r.fullName)}">${esc(t('author.button'))}</button>` : ''}${fix}${r?.enabled ? `<button class="btn btn-secondary btn-sm" data-act="toggleBtn" data-on="0" data-name="${esc(r.fullName)}">${esc(t('common.disable'))}</button>` : r ? `<span class="pill">${esc(t('badge.disabled'))}</span>` : ''}</div>
       <pre class="issue-log hidden">${esc(i.sample)}</pre></div>`;
   }).join('')}</div>`;
   const on = S.st.installed.filter(r => r.enabled).length;

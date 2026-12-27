@@ -192,6 +192,7 @@ func (s *Server) state() map[string]any {
 		"catalogCount":    len(m.cat.All()),
 		"protocolIsUs":    ProtocolHandlerIsUs(),
 		"unmanaged":       m.Unmanaged(),
+		"trial":           m.TrialNow(),
 		"previous":        previous,
 		"playtime":        played,
 		"playing":         playing,
@@ -286,6 +287,7 @@ type req struct {
 	Play    string   `json:"play"`
 	Fails   bool     `json:"fails"`
 	Section string   `json:"section"`
+	Pub     *pubInfo `json:"pub"`
 }
 
 func (s *Server) Start() (string, error) {
@@ -533,7 +535,7 @@ func (s *Server) routes(mux *http.ServeMux) {
 		if !ValidGameID(gid) {
 			gid = m.activeGameID()
 		}
-		writeJSONResp(w, browseDir(gid, r.URL.Query().Get("path"), r.URL.Query().Get("dev") != ""))
+		writeJSONResp(w, browseDir(gid, r.URL.Query().Get("path"), map[string][]string{"1": {".dll", ".csproj"}, "icon": {".png", ".jpg", ".jpeg"}}[r.URL.Query().Get("dev")]...))
 	})
 	mux.HandleFunc("GET /api/game/detect", func(w http.ResponseWriter, r *http.Request) {
 		gid := r.URL.Query().Get("game")
@@ -642,6 +644,8 @@ func (s *Server) routes(mux *http.ServeMux) {
 				return
 			}
 			target = p
+		case "publish":
+			target = m.pubDir()
 		case "steamgame":
 			reply(w, nil, OpenURL("steam://gameproperties/"+GetGameConfig(gid).SteamAppID))
 			return
@@ -736,6 +740,11 @@ func (s *Server) routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/keys", func(w http.ResponseWriter, r *http.Request) {
 		q := decode(r)
 		reply(w, nil, m.SetKey(q.Path, q.Section, q.Name, q.Content))
+	})
+	mux.HandleFunc("POST /api/report/author", func(w http.ResponseWriter, r *http.Request) {
+		q := decode(r)
+		a, err := m.AuthorReport(q.Name, q.Content)
+		reply(w, a, err)
 	})
 	mux.HandleFunc("GET /api/report", func(w http.ResponseWriter, r *http.Request) { writeJSONResp(w, map[string]string{"text": m.Report()}) })
 	mux.HandleFunc("POST /api/profile/own", func(w http.ResponseWriter, r *http.Request) {
@@ -850,15 +859,45 @@ func (s *Server) routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/dev/log", func(w http.ResponseWriter, r *http.Request) {
 		writeJSONResp(w, m.DevLog(r.URL.Query().Get("id")))
 	})
+	mux.HandleFunc("GET /api/dev/changes", func(w http.ResponseWriter, r *http.Request) {
+		l, err := m.DevChanges(r.URL.Query().Get("id"))
+		reply(w, l, err)
+	})
 	mux.HandleFunc("POST /api/dev/pick", func(w http.ResponseWriter, r *http.Request) {
 		if !hasNativePicker() {
 			reply(w, map[string]bool{"browse": true}, nil)
+			return
+		}
+		if decode(r).What == "icon" {
+			reply(w, map[string]string{"path": PickPicture(m.L("pickIcon"))}, nil)
 			return
 		}
 		reply(w, map[string]string{"path": PickModProject(m.L("pickDevTitle"))}, nil)
 	})
 	mux.HandleFunc("POST /api/dev/link", func(w http.ResponseWriter, r *http.Request) { reply(w, nil, m.DevLink(decode(r).Path)) })
 	mux.HandleFunc("POST /api/dev/unlink", func(w http.ResponseWriter, r *http.Request) { reply(w, nil, m.DevUnlink(decode(r).Name)) })
+	mux.HandleFunc("POST /api/dev/pub", func(w http.ResponseWriter, r *http.Request) {
+		q := decode(r)
+		d, err := m.PubDraft(q.Name, q.Pub)
+		reply(w, d, err)
+	})
+	mux.HandleFunc("POST /api/dev/pub/zip", func(w http.ResponseWriter, r *http.Request) {
+		q := decode(r)
+		z, err := m.PubZip(q.Name, q.Pub)
+		reply(w, z, err)
+	})
+	mux.HandleFunc("POST /api/dev/trial", func(w http.ResponseWriter, r *http.Request) {
+		q := decode(r)
+		if q.On {
+			reply(w, nil, m.TrialStart(q.Name, q.Names))
+			return
+		}
+		reply(w, nil, m.TrialEnd())
+	})
+	mux.HandleFunc("POST /api/dev/pub/link", func(w http.ResponseWriter, r *http.Request) {
+		q := decode(r)
+		reply(w, nil, m.PubLink(q.URL, q.Code))
+	})
 	mux.HandleFunc("POST /api/dev/sync", func(w http.ResponseWriter, r *http.Request) { reply(w, nil, m.DevSync(decode(r).Name)) })
 	mux.HandleFunc("POST /api/clear-cache", func(w http.ResponseWriter, r *http.Request) {
 		reply(w, nil, os.RemoveAll(filepath.Join(m.dataDir, "cache")))

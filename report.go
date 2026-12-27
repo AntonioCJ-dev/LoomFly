@@ -16,13 +16,13 @@ import (
 // language of the interface, and without anything that says who wrote it.
 
 var (
-	userDirRe  = regexp.MustCompile(`(?i)([\\/])(users|home|documents and settings)([\\/]+)[^\\/\r\n"'<>|:]+`)
-	steamIDRe  = regexp.MustCompile(`\b7656119\d{10}\b`)
-	savesIDRe  = regexp.MustCompile(`(?i)(Silksong[\\/]+)\d{5,}`)
-	gameVerRe  = regexp.MustCompile(`\b[12]\.\d{1,2}\.\d{4,6}(?:\.\d{1,5})?\b`)
-	codeVerRe  = regexp.MustCompile(`1\x00\.\x00\d\x00\.\x00(?:\d\x00){1,3}\.\x00(?:\d\x00){4,6}`)
-	bepVerRe   = regexp.MustCompile(`BepInEx\] BepInEx (\d[\d.]+) - `)
-	reportMods = 200
+	userDirRe     = regexp.MustCompile(`(?i)([\\/])(users|home|documents and settings)([\\/]+)[^\\/\r\n"'<>|:]+`)
+	steamIDRe     = regexp.MustCompile(`\b7656119\d{10}\b`)
+	savesIDRe     = regexp.MustCompile(`(?i)(Silksong[\\/]+)\d{5,}`)
+	gameVerRe     = regexp.MustCompile(`\b[12]\.\d{1,2}\.\d{4,6}(?:\.\d{1,5})?\b`)
+	codeVerRe     = regexp.MustCompile(`1\x00\.\x00\d\x00\.\x00(?:\d\x00){1,3}\.\x00(?:\d\x00){4,6}`)
+	bepVerRe      = regexp.MustCompile(`BepInEx\] BepInEx (\d[\d.]+) - `)
+	maxReportMods = 200
 )
 
 func scrub(s string) string {
@@ -55,17 +55,8 @@ func gameVersion(gameID, dir string) string {
 	return ""
 }
 
-// Report is the text; mods counts the ones in it.
-func (m *Manager) Report() string {
-	d := m.Diagnose()
-	old := map[string]bool{}
-	for _, n := range m.BeforeMilestone() {
-		old[n] = true
-	}
-	loose := m.Unmanaged()
-	on := m.ModsActive()
-	m.mu.RLock()
-	defer m.mu.RUnlock()
+// reportHead says where the game runs. Called with the lock.
+func (m *Manager) reportHead() string {
 	g, dir := m.activeGame(), m.settings.GamePath
 	var b strings.Builder
 	line := func(f string, a ...any) { fmt.Fprintf(&b, f+"\n", a...) }
@@ -104,6 +95,47 @@ func (m *Manager) Report() string {
 	}
 	line("- %s: %s", g.LoaderName, loader)
 	line("- Loomfly: %s", appVersion)
+	return b.String()
+}
+
+// reportMods lists the mods that are on, with their versions, and those that are off. Called with the lock.
+func (m *Manager) reportMods(old map[string]bool) (active, off []string) {
+	for k, r := range m.state.Mods {
+		if !r.Enabled {
+			off = append(off, k)
+			continue
+		}
+		t := k + " " + r.Version
+		if r.Local {
+			t = r.Name + " " + r.Version + " (from a file)"
+		}
+		if old[k] {
+			t += " *"
+		}
+		active = append(active, strings.TrimSpace(t))
+	}
+	sort.Slice(active, func(i, j int) bool { return strings.ToLower(active[i]) < strings.ToLower(active[j]) })
+	if len(active) > maxReportMods {
+		active = append(active[:maxReportMods], "…")
+	}
+	return
+}
+
+// Report is the text; mods counts the ones in it.
+func (m *Manager) Report() string {
+	d := m.Diagnose()
+	old := map[string]bool{}
+	for _, n := range m.BeforeMilestone() {
+		old[n] = true
+	}
+	loose := m.Unmanaged()
+	on := m.ModsActive()
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	g := m.activeGame()
+	var b strings.Builder
+	line := func(f string, a ...any) { fmt.Fprintf(&b, f+"\n", a...) }
+	b.WriteString(m.reportHead())
 	if !on {
 		line("- Mods are switched off (Vanilla)")
 	}
@@ -150,26 +182,8 @@ func (m *Manager) Report() string {
 		line("- %s: %s", who, what)
 		line("```\n%s\n```", strings.ReplaceAll(strings.TrimSpace(is.Sample), "```", "'''"))
 	}
-	var active, off []string
-	for k, r := range m.state.Mods {
-		if !r.Enabled {
-			off = append(off, k)
-			continue
-		}
-		t := k + " " + r.Version
-		if r.Local {
-			t = r.Name + " " + r.Version + " (from a file)"
-		}
-		if old[k] {
-			t += " *"
-		}
-		active = append(active, strings.TrimSpace(t))
-	}
-	sort.Slice(active, func(i, j int) bool { return strings.ToLower(active[i]) < strings.ToLower(active[j]) })
+	active, off := m.reportMods(old)
 	line("\n**Enabled mods (%d)**", len(active))
-	if len(active) > reportMods {
-		active = append(active[:reportMods], "…")
-	}
 	if len(active) > 0 {
 		line("```\n%s\n```", strings.Join(active, "\n"))
 	}

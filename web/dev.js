@@ -2,7 +2,7 @@
 /* For those who make mods: the project that Loomfly follows, what is wrong with its last build and its part of the
    log. The page is only there when it is turned on in Settings. */
 const Dev = {mods: [], id: '', level: 'all', timer: 0, html: '', log: ''};
-const devOn = () => !!S.st?.settings.devTools;
+const devOn = () => !!(S.st?.settings.devTools || S.st?.trial); // a trial has to be ended somewhere
 const paintDevNav = () => $('#navDev').classList.toggle('hidden', !devOn());
 
 function devProblems(m) {
@@ -17,25 +17,42 @@ function devProblems(m) {
     const have = n.mod && S.byName.get(n.mod.toLowerCase());
     note(t('dev.missing', {id: n.id}), have ? button('devGet', t('common.install'), have.fullName) : '');
   }
-  if (m.lacks?.length) note(t('dev.lacks', {list: m.lacks.slice(0, 6).join(', ') + (m.lacks.length > 6 ? '…' : '')}).replace(/…[.。]/, '…'));
+  if (m.lacks?.length) note(t('dev.lacks', {list: m.lacks.slice(0, 6).join(', ') + (m.lacks.length > 6 ? '…' : '')}).replace(/…[.。]/, '…'), button('devChanges', t('dev.changes'), m.id));
   if (m.clash) note(t('dev.clash', {name: modName(m.clash)}), button('devOff', t('common.disable'), m.clash));
   if (!out.length) note(t('dev.inGame'), '', 'ok');
   return out.join('');
 }
 function paintDev() {
   const m = Dev.mods.find(x => x.id === Dev.id) || Dev.mods[0];
-  Dev.id = m?.id || '';
+  Dev.id = S.st.trial?.id || m?.id || '';
   $('#devTabs').classList.toggle('hidden', Dev.mods.length < 2);
   $('#devTabs .seg').innerHTML = Dev.mods.map(x => `<button data-devmod="${esc(x.id)}" class="${x.id === Dev.id ? 'on' : ''}">${esc(x.name || x.id)}</button>`).join('');
   $('#view-dev .page-head .btn').classList.toggle('hidden', !m); // the empty page has its own
   $('#devBar').classList.toggle('hidden', !m); $('#devView').classList.toggle('hidden', !m);
-  const html = !m ? emptyState('fileCode', t('dev.emptyTitle'), t('dev.emptyText'), `<button class="btn btn-primary" data-act="devLink">${ic('link')} ${esc(t('dev.link'))}</button>`)
+  const tr = S.st.trial;
+  if (tr) { $('#view-dev .page-head .btn').classList.add('hidden'); $('#devTabs').classList.add('hidden'); }
+  const html = tr ? `<div class="panel dev-card"><div class="dev-top"><div class="grow"><strong>${esc(tr.name)}</strong><p class="muted">${esc(t('trial.now', {name: tr.name}))}</p></div>
+      <div class="dev-do"><button class="btn btn-secondary" data-act="trialEnd">${esc(t('trial.end'))}</button><button class="btn btn-primary" data-act="trialPlay">${ic('play')} ${esc(t('play'))}</button></div></div>
+      ${tr.loose?.length ? `<ul class="dev-notes"><li class="warn">${ic('alert')}<span>${esc(t('trial.loose', {list: tr.loose.slice(0, 6).map(x => x.split('/').pop()).join(', ')}))}</span></li></ul>` : ''}</div>`
+    : !m ? emptyState('fileCode', t('dev.emptyTitle'), t('dev.emptyText'), `<button class="btn btn-primary" data-act="devLink">${ic('link')} ${esc(t('dev.link'))}</button>`)
     : `<div class="panel dev-card"><div class="dev-top"><div class="grow"><strong>${esc(m.name || m.id)}</strong> <span class="muted">${esc(m.version || '')}</span>
       <p class="muted small">${m.guid ? `<span class="mono-path">${esc(m.guid)}</span> · ` : ''}${m.dll ? esc(t('dev.built', {when: I18N.ago(m.built)})) : ''}</p>
       <p class="muted small mono-path dev-path" title="${esc(m.dll || m.path)}">${esc(m.dll || m.path)}</p></div>
-      <div class="dev-do"><button class="btn btn-ghost" data-act="devUnlink" data-name="${esc(m.id)}">${esc(t('dev.unlink'))}</button><button class="btn btn-primary" data-act="devTry" data-name="${esc(m.id)}">${ic('play')} ${esc(t('dev.tryIt'))}</button></div></div>
+      <div class="dev-do"><button class="btn btn-ghost" data-act="devUnlink" data-name="${esc(m.id)}">${esc(t('dev.unlink'))}</button><button class="btn btn-secondary" data-act="devPublish" data-name="${esc(m.id)}">${ic('upload')} ${esc(t('pub.button'))}</button><button class="btn btn-primary" data-act="devTry" data-name="${esc(m.id)}">${ic('play')} ${esc(t('dev.tryIt'))}</button></div></div>
       <ul class="dev-notes">${devProblems(m)}</ul></div>`;
   if (html !== Dev.html) $('#devMod').innerHTML = Dev.html = html;
+}
+async function devChanges(id) {
+  let list;
+  try { list = await api.get('/api/dev/changes?id=' + encodeURIComponent(id)); } catch (e) { toast(e.message, 'err'); return; }
+  if (!list.length) { toast(t('dev.changesNone'), 'ok'); return; }
+  const says = c => t(c.kind === 'shape' ? 'dev.changesShape' : c.kind === 'name' ? 'dev.changesName' : 'dev.changesGone');
+  const v = await modal({title: t('dev.changesTitle'), wide: true,
+    body: `<p>${esc(t('dev.changesText'))}</p><div class="scroll-list dev-changes">${list.map(c => `<div class="dev-change"><strong>${esc(c.name)}</strong>${c.was ? `<code class="was">${esc(c.was)}</code>` : ''}<span class="muted">${esc(says(c))}</span>${(c.now || []).map(n => `<code>${esc(n)}</code>`).join('')}</div>`).join('')}</div>`,
+    actions: [{label: t('help.copy'), value: 'copy'}, {label: t('common.close'), value: null, primary: true}]});
+  if (v !== 'copy') return;
+  const text = list.map(c => `${c.name}\n${c.was ? `  - ${c.was}\n` : ''}${(c.now || []).map(n => `  + ${n}`).join('\n') || '  ' + says(c)}`).join('\n\n');
+  await navigator.clipboard.writeText(text).then(() => toast(t('profiles.codeCopied'), 'ok'), () => toast(t('logs.copyFailed'), 'err'));
 }
 async function paintDevLog() {
   const id = Dev.id, view = $('#devView');
@@ -73,12 +90,15 @@ async function linkDev() {
   renderDev();
 }
 Object.assign(featureActs, {
+  trialPlay: () => launch(),
+  trialEnd: async () => { try { await act(() => api.post('/api/dev/trial', {on: false}), t('trial.ended')); } catch { return; } await refreshState(); renderDev(); },
   devLink: linkDev,
   devTry: async el => {
     try { await api.post('/api/dev/sync', {name: el.dataset.name}); } catch (e) { toast(e.message, 'err', 6000); return; }
     if (!S.st.modsActive) { try { await act(() => api.post('/api/mods-active', {active: true})); } catch { return; } }
     await refreshState(); renderDev(); launch();
   },
+  devChanges: el => devChanges(el.dataset.name),
   devUnlink: async el => {
     if (!await confirmBox(t('dev.unlink'), t('dev.unlinkText'), t('dev.unlink'), true)) return;
     try { await act(() => api.post('/api/dev/unlink', {name: el.dataset.name})); } catch { return; }

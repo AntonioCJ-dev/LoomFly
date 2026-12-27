@@ -250,14 +250,14 @@ func TestFolderBrowser(t *testing.T) {
 	game := filepath.Join(home, "Games", "Hollow Knight")
 	hkLinux(t, game)
 	mkdirs(t, filepath.Join(home, "Games", "Other"), filepath.Join(home, ".cache"), filepath.Join(home, ".steam"))
-	l := browseDir(GameHollowKnight, filepath.Join(home, "Games"), false)
+	l := browseDir(GameHollowKnight, filepath.Join(home, "Games"))
 	if len(l.Dirs) != 2 || !l.Dirs[0].Game || l.Dirs[0].Name != "Hollow Knight" || l.IsGame {
 		t.Errorf("listing: %+v", l)
 	}
-	if !browseDir(GameHollowKnight, game, false).IsGame {
+	if !browseDir(GameHollowKnight, game).IsGame {
 		t.Error("game folder not marked")
 	}
-	root := browseDir(GameHollowKnight, "", false)
+	root := browseDir(GameHollowKnight, "")
 	names := []string{}
 	for _, d := range root.Dirs {
 		names = append(names, d.Name)

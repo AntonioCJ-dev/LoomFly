@@ -109,6 +109,7 @@ type TaskInfo struct {
 }
 
 type Manager struct {
+	trying   bool       // a trial is being set: what there is stays as it is (trial.go)
 	op       sync.Mutex // serialises all mutating operations
 	mu       sync.RWMutex
 	dataDir  string
@@ -1067,7 +1068,7 @@ func (m *Manager) resolve(fullName, version string, asDep bool, plan *[]installS
 		if IsLoaderPackage(dn) {
 			continue
 		}
-		if rec := m.findInstalled(dn); rec != nil && (dv == "" || CompareVersions(rec.Version, dv) >= 0) {
+		if rec := m.findInstalled(dn); rec != nil && (m.trying || dv == "" || CompareVersions(rec.Version, dv) >= 0) {
 			seen[rec.FullName] = true
 			if !rec.Enabled {
 				*plan = append(*plan, installStep{pkg: m.cat.Find(dn), ver: nil, dependency: true}) // nil ver => just enable
@@ -1154,6 +1155,9 @@ func (m *Manager) installIf(fullName, version string, asDep bool, ok func([]inst
 		there := ""
 		if m.state.Mods[st.pkg.FullName] == nil {
 			there = m.looseEntry(st.pkg.FullName)
+		}
+		if there != "" && m.trying {
+			continue // it is always on, and it isn't ours
 		}
 		if err := m.installVersion(st.pkg, st.ver, st.dependency && there == ""); err != nil {
 			return err

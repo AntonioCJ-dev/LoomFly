@@ -24,6 +24,8 @@ type devLink struct {
 	Path   string    `json:"path"` // what was chosen: a DLL, a .csproj or a folder
 	Sig    string    `json:"sig"`  // of the build that is in the game
 	Copied time.Time `json:"copied"`
+	Pub    *pubInfo  `json:"pub,omitempty"` // what was written to publish it (publish.go)
+	Zip    string    `json:"zip,omitempty"` // the last one made
 }
 
 type devTools struct {
@@ -447,6 +449,9 @@ func (m *Manager) DevLink(p string) error {
 // DevUnlink stops following it and takes its copy out of the game.
 func (m *Manager) DevUnlink(id string) error {
 	return m.run(m.L("taskUninstall", id), func() error {
+		if m.Trial() != nil {
+			return m.Lerr(nil, "trialAlready")
+		}
 		l, ok := m.devLink(id)
 		if !ok {
 			return nil
@@ -474,6 +479,9 @@ func (m *Manager) DevSync(id string) error {
 	l, ok := m.devLink(id)
 	if !ok {
 		return nil
+	}
+	if m.Trial() != nil {
+		return m.Lerr(nil, "trialAlready")
 	}
 	if m.gameOpen() {
 		return m.Lerr(nil, "closeGameFirst")

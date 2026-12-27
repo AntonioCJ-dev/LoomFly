@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -29,7 +30,7 @@ func hasNativePicker() bool { return runtime.GOOS == "windows" }
 // browseDir lists the folders in p (the home folder if empty) for the in-app folder browser.
 // With files, it lists what a mod can be linked by too.
 // Hidden folders are skipped except the ones games live under (.steam, .local, .var…).
-func browseDir(gameID, p string, files bool) fsListing {
+func browseDir(gameID, p string, files ...string) fsListing {
 	home, _ := os.UserHomeDir()
 	if p == "" {
 		p = home
@@ -54,7 +55,7 @@ func browseDir(gameID, p string, files bool) fsListing {
 		if !isDir && e.Type()&os.ModeSymlink != 0 {
 			isDir = dirExists(full)
 		}
-		if ext := strings.ToLower(filepath.Ext(name)); files && !isDir && (ext == ".dll" || ext == ".csproj") {
+		if ext := strings.ToLower(filepath.Ext(name)); !isDir && slices.Contains(files, ext) {
 			out.Files = append(out.Files, fsEntry{Name: name, Path: full})
 		}
 		if !isDir || (strings.HasPrefix(name, ".") && !keepHidden[name]) {

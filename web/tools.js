@@ -77,6 +77,31 @@ async function helpDialog() {
 }
 $('#askHelp').onclick = helpDialog;
 
+/* ---------------------------------------------------------------- telling a mod's author */
+async function tellAuthor(name) {
+  let a, doing = '', seq = 0;
+  const ask = async () => { const n = ++seq, r = await api.post('/api/report/author', {name, content: doing}); if (n === seq) a = r; };
+  try { await ask(); } catch (e) { toast(e.message, 'err'); return; }
+  const note = x => `<li class="warn">${ic('alert')}<span>${esc(x)}</span></li>`;
+  const notes = (a.latest ? note(t('author.newer', {version: a.latest})) : '') + (a.stale ? note(t('author.stale')) : '');
+  const actions = [{label: t('common.close'), value: null}, ...(a.url && a.where === 'github' ? [{label: t('help.copy'), value: 'copy'}] : []),
+    {label: t(!a.url ? 'help.copy' : a.where === 'github' ? 'author.github' : 'author.page'), value: a.url ? 'go' : 'copy', primary: true}];
+  const shown = modal({title: t('author.title', {name: modName(name)}), wide: true, actions,
+    body: `${notes ? `<ul class="dev-notes author-notes">${notes}</ul>` : ''}<label class="pub-f"><span>${esc(t('author.doing'))}</span><textarea id="authorDoing" class="raw" rows="3"></textarea><small>${esc(t('author.doingHint'))}</small></label>
+      <p class="author-sent">${esc(t('author.sent'))}</p><textarea id="authorText" class="raw help-text" readonly spellcheck="false">${esc(a.text)}</textarea>`});
+  const box = $('#authorDoing'); box.focus();
+  const later = debounce(async () => { await ask().catch(() => {}); const e = $('#authorText'); if (e) e.value = a.text; }, 300);
+  box.oninput = () => { doing = box.value; later(); };
+  const v = await shown;
+  if (!v) return;
+  await ask().catch(() => {}); // with the last letters
+  const copied = v === 'copy' || a.paste ? await navigator.clipboard.writeText(a.text).then(() => true, () => false) : true;
+  if (!copied) { toast(t('logs.copyFailed'), 'err'); return; }
+  toast(v === 'copy' ? t('help.copied') : a.paste ? t('author.copied') : t('author.filled'), 'ok', 7000);
+  if (v === 'go') api.post('/api/open', {what: 'url', url: a.url}).catch(e => toast(e.message, 'err'));
+}
+featureActs.tellAuthor = el => tellAuthor(el.dataset.name);
+
 /* ---------------------------------------------------------------- the mods' keys */
 const KEY_TEXT = {LeftControl: 'Ctrl', RightControl: 'Ctrl R', LeftShift: 'Shift', RightShift: 'Shift R', LeftAlt: 'Alt', RightAlt: 'Alt R', AltGr: 'AltGr', LeftCommand: 'Cmd', RightCommand: 'Cmd R', LeftMeta: 'Cmd', RightMeta: 'Cmd R', LeftApple: 'Cmd', RightApple: 'Cmd R', LeftWindows: 'Win', RightWindows: 'Win R',
   UpArrow: '↑', DownArrow: '↓', LeftArrow: '←', RightArrow: '→', Return: 'Enter', Escape: 'Esc', PageUp: 'Page Up', PageDown: 'Page Down', CapsLock: 'Caps Lock', Numlock: 'Num Lock', ScrollLock: 'Scroll Lock',

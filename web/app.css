@@ -1561,3 +1561,24 @@ html.pad kbd{display:none}
 .dev-notes .ic{width:16px;height:16px;flex:none;color:color-mix(in srgb,var(--amber) 80%,var(--text))}.dev-notes .ok .ic{color:color-mix(in srgb,var(--green) 80%,var(--text))}.dev-notes .wait .ic{color:var(--text-2)}
 #devBar h2{font-size:14.5px;font-weight:650;margin:0}#devView{min-height:140px}.dev-times{color:var(--text-3);font-weight:600}
 @media (max-width:760px){.dev-top{flex-direction:column}.dev-do{align-self:stretch}}
+
+/* getting a mod ready to be published */
+.pub-form{display:grid;gap:12px;max-height:min(680px,72vh);overflow:auto;margin:4px -8px 0;padding:2px 8px}
+.pub-two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pub-f{display:grid;gap:4px;font-size:13px;min-width:0}.pub-f>span{font-weight:600;color:var(--text-2)}.pub-f em{font-style:normal;font-weight:400;margin-left:6px}
+.modal-card .pub-f input{margin:0}.pub-f small{font-size:12px;color:var(--text-3)}
+#pubIcon{width:64px;height:64px;border-radius:12px;border:1px dashed var(--line-2);background:var(--bg-2);padding:0;display:grid;place-items:center;cursor:pointer;color:var(--text-3);overflow:hidden}
+#pubIcon img{width:100%;height:100%;object-fit:cover}#pubIcon:hover{border-color:var(--hornet)}
+#pubDeps{display:flex;flex-wrap:wrap;gap:7px}.pub-dep{display:inline-flex;align-items:center;gap:4px;font:500 12px/1 var(--mono,monospace);border:1px solid var(--line-2);border-radius:99px;padding:3px 4px 3px 11px}
+.pub-dep button{border:0;background:none;color:var(--text-3);width:22px;height:22px;display:grid;place-items:center;cursor:pointer;border-radius:50%}.pub-dep button:hover{color:var(--text);background:var(--bg-2)}.pub-dep .ic{width:12px;height:12px}
+.arg-chips .chip[aria-pressed=true]{background:var(--hornet);border-color:var(--hornet);color:var(--t-btn-fg,#fff)}
+.modal-card .dev-notes{background:none;border:0;border-top:1px solid var(--line);border-radius:0;max-height:none;padding:12px 0 0;margin:2px 0 0;overflow:visible}
+.dev-change{display:grid;gap:4px;padding:11px 14px;font-size:13px}.dev-change+.dev-change{border-top:1px solid var(--line)}.dev-change strong{font-weight:650;overflow-wrap:anywhere}
+.dev-change code{font-size:12.5px;overflow-wrap:anywhere;user-select:text}.dev-change .was{color:var(--text-3);text-decoration:line-through;text-decoration-color:color-mix(in srgb,currentColor 55%,transparent)}
+.dev-notes li.err .ic{color:var(--hornet-hi)}.btn.is-off{opacity:.5}
+.pub-steps{list-style:decimal;margin:0 0 10px;padding-left:20px;display:grid;grid-template-columns:minmax(0,1fr);gap:16px;font-size:13.5px}
+.modal-card .pub-steps p{margin:6px 0 0}.pub-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:9px}
+.pub-link{font-size:12px;overflow-wrap:anywhere;color:var(--text-2)}.pub-xml{margin:8px 0 0;padding:10px 12px;max-height:180px;overflow:auto;background:var(--bg-2);border:1px solid var(--line);border-radius:var(--r);font-size:11.5px;line-height:1.5;user-select:text;tab-size:2}
+.pub-steps .good{color:color-mix(in srgb,var(--green) 75%,var(--text))}.pub-steps .bad{color:var(--hornet-hi)}
+@media (max-width:640px){.pub-two{grid-template-columns:1fr}}
+.modal-card .author-notes{border:0;padding:0;margin:0 0 12px}.modal-card .author-sent{margin:14px 0 6px}#authorDoing{min-height:64px;height:64px;resize:vertical;width:100%}#authorText{height:min(230px,28vh);min-height:120px}

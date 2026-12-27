@@ -155,7 +155,7 @@ const Pad = (() => {
         if (sc.id === 'detail') { const t = $$('[data-tab]', sc), i = t.findIndex(x => x.classList.contains('on')); const n = t[i + d]; if (n) { n.click(); focus(n); } return; }
         if (!page) return;
         const side = cur?.closest('.sidebar');
-        const views = ORDER.filter(v => v !== 'dev' || S.st?.settings.devTools);
+        const views = ORDER.filter(v => v !== 'dev' || S.st?.settings.devTools || S.st?.trial);
         setView(views[(views.indexOf(S.view) + d + views.length) % views.length]);
         curKey = ''; curRect = null; cur = null;
         setTimeout(() => side ? focus($('.nav [data-view].on')) : first(), 60); return;

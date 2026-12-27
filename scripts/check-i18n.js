@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Validates the interface translations in web/locales:
-//  - every key used in web/app.js, web/features.js, web/tools.js and web/index.html exists in English
+//  - every key used in the scripts of web and in web/index.html exists in English
 //  - every language has exactly the English keys
 //  - {placeholders} match the English text
 //  - plural entries provide the CLDR categories each language needs
@@ -24,10 +24,13 @@ const flat = (o, p = '') => Object.entries(o).flatMap(([k, v]) => {
 });
 const ph = v => [...new Set(((isPlural(v) ? Object.values(v).join(' ') : String(v)).match(/\{\w+\}/g) || []))].sort().join(',');
 
-const js = read('app.js') + read('features.js') + read('tools.js'), html = read('index.html');
+const js = fs.readdirSync(web).filter(f => f.endsWith('.js')).map(read).join('\n'), html = read('index.html');
+const isSection = s => dicts.en?.[s] && typeof dicts.en[s] === 'object' && !isPlural(dicts.en[s]);
 const used = new Set([
   ...[...js.matchAll(/\bt\('([\w.]+)'/g)].map(m => m[1]),
   ...[...html.matchAll(/data-i18n(?:-html|-title|-placeholder|-aria)?="([\w.]+)"/g)].map(m => m[1]),
+  // t(some ? 'a.b' : 'c.d'), and keys kept in a variable
+  ...[...js.matchAll(/'([a-z]\w*)\.(\w+)'/gi)].filter(m => isSection(m[1])).map(m => m[1] + '.' + m[2]),
   'time.justNow',
 ]);
 

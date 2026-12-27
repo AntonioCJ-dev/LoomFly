@@ -39,7 +39,8 @@
 - **Mod settings editor** for `.cfg` and `.json` settings, with switches, dropdowns and sliders (or plain text). A backup is written before saving.
 - **Logs**: live loader and Unity logs with warning/error filters.
 - **With a controller, and on the Steam Deck**: every page can be used with a controller, and Loomfly can prepare itself for Steam's Game Mode ([how](#steam-deck)).
-- **Tools for mod makers**: link your project, and each build goes into the game. One button starts it, and you see only your mod's part of the log, with its exceptions and anything it is missing. Turn them on in Settings.
+- **Tools for mod makers**: link your project, and each build goes into the game. One button starts it, and you see only your mod's part of the log, with its exceptions and anything it is missing. When it's ready, Loomfly makes the zip that Thunderstore wants (or the entry that ModLinks wants), lets you try it as a new user would have it and, after an update of the game, says what your mod uses that is gone and what may be there instead. Turn them on in Settings.
+- **Tell the author**: when a mod fails, a report with the error and the versions is written for you. You only say what you were doing.
 - **Collections to start from**: boss practice, randomizer, debug and multiplayer, for both games. Choose the mods you want from each and Loomfly makes a profile with them.
 - **The same mods as a friend**: paste their code, see what is different, and match it or make a separate profile.
 - **Mods waiting for an update**: when a mod that may fail gets a new version, Loomfly looks inside and tells you whether it is made for your game.
