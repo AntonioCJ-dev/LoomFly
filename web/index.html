@@ -22,6 +22,7 @@ try {
 #splash img{width:72px;height:72px;grid-area:1/1}
 #splash i{grid-area:1/1;width:72px;height:2px;margin-top:118px;border-radius:2px;background:color-mix(in srgb,var(--text) 10%,transparent);overflow:hidden}
 #splash i::after{content:"";display:block;width:40%;height:100%;border-radius:2px;background:var(--hornet,#cf2440);animation:splashRun 1s ease-in-out infinite}
+#splash p{grid-area:1/1;margin:190px 24px 0;font-size:13.5px;color:var(--text-2);text-align:center;max-width:44ch}
 #splash.gone{opacity:0;pointer-events:none}
 @keyframes splashRun{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
 @media (prefers-reduced-motion:reduce){#splash i::after{animation:none;width:100%}}

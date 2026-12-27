@@ -94,6 +94,7 @@ func main() {
 		return
 	}
 	startWindowLog(dataDir)
+	windowLog("Loomfly %s, %s", appVersion, strings.Join(os.Args[1:], " "))
 	recoverSaves(dataDir)
 	m := NewManager(dataDir)
 	if runtime.GOOS == "linux" {
@@ -101,7 +102,7 @@ func main() {
 	}
 	tb := make([]byte, 24)
 	_, _ = rand.Read(tb)
-	s := &Server{m: m, token: hex.EncodeToString(tb), updated: updated}
+	s := &Server{m: m, token: hex.EncodeToString(tb), updated: updated, rescued: parseRescued(os.Args[1:])}
 	if updated == "ok" {
 		s.onReady = func() { updateDone(exe, dataDir) }
 	}
@@ -122,6 +123,7 @@ func main() {
 		go func() { time.Sleep(1500 * time.Millisecond); s.handleExternalURL(ext) }()
 	}
 	runWindow(url, s)
+	windowLog("closed")
 	close(stop)
 	_ = os.Remove(inst)
 	if s.restart.Load() {

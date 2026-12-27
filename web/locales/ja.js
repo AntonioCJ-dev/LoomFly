@@ -1,5 +1,6 @@
 I18N.add('ja', {
   common: {
+    slowStart: '通常より時間がかかっています。ディスクが使用中の可能性があります。',
     cancel: 'キャンセル', change: '切り替える', close: '閉じる', copy: 'コピー', create: '作成', delete: '削除',
     disable: '無効にする', done: '完了', enable: '有効にする', filter: '絞り込み', install: 'インストール',
     moreActions: 'その他の操作', onlyThis: 'これだけ', open: '開く', openFolder: 'フォルダーを開く',

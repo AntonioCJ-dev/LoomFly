@@ -1,5 +1,6 @@
 I18N.add('es', {
   common: {
+    slowStart: 'Está tardando más de lo normal. Puede que el disco esté ocupado.',
     cancel: 'Cancelar', change: 'Cambiar', close: 'Cerrar', copy: 'Copiar', create: 'Crear', delete: 'Eliminar',
     disable: 'Desactivar', done: 'Listo', enable: 'Activar', filter: 'Filtrar', install: 'Instalar',
     moreActions: 'Más acciones', onlyThis: 'Solo este', open: 'Abrir', openFolder: 'Abrir carpeta',

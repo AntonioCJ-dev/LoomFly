@@ -1,5 +1,6 @@
 I18N.add('zh-CN', {
   common: {
+    slowStart: '加载时间比平时长，可能是磁盘正忙。',
     cancel: '取消', change: '切换', close: '关闭', copy: '复制', create: '创建', delete: '删除',
     disable: '禁用', done: '完成', enable: '启用', filter: '筛选', install: '安装',
     moreActions: '更多操作', onlyThis: '仅此项', open: '打开', openFolder: '打开文件夹',

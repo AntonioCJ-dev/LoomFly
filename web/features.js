@@ -358,7 +358,7 @@ const sysTheme = () => sysDark.matches ? 'void' : 'silk';
 async function followSystem(animate = true) {
   if (!S.st?.settings.themeAuto || document.documentElement.dataset.theme === sysTheme()) return;
   const next = sysTheme();
-  api.post('/api/settings', {theme: next}).catch(() => {});
+  saveLook({theme: next});
   S.st.settings.theme = next;
   if (animate) await reveal(() => applyTheme(next), $('#lightBtn'), next); else applyTheme(next);
 }
@@ -368,12 +368,12 @@ async function saveStyle(style) {
   const s = S.st.settings, patch = {style};
   if (s.stylePerGame) patch.styles = {...(s.styles || {}), [S.st.activeGame]: style};
   Object.assign(s, patch);
-  await api.post('/api/settings', patch).catch(() => {});
+  await saveLook(patch);
 }
 async function applyGameStyle(origin) {
   const next = styleFor(S.st.activeGame);
   if (!Deco.STYLES.includes(next) || next === Deco.current()) return;
-  if (S.st.settings.style !== next) { S.st.settings.style = next; api.post('/api/settings', {style: next}).catch(() => {}); }
+  if (S.st.settings.style !== next) { S.st.settings.style = next; saveLook({style: next}); }
   await reveal(() => applyStyle(next), origin, document.documentElement.dataset.theme);
 }
 

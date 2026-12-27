@@ -1,6 +1,7 @@
 // French typography: narrow no-break space (\u202f) before ? ! : and no-break space (\u00a0) inside « ».
 I18N.add('fr', {
   common: {
+    slowStart: 'C’est plus long que d’habitude. Le disque est peut-être occupé.',
     cancel: 'Annuler', change: 'Changer', close: 'Fermer', copy: 'Copier', create: 'Créer', delete: 'Supprimer',
     disable: 'Désactiver', done: 'Terminé', enable: 'Activer', filter: 'Filtrer', install: 'Installer',
     moreActions: 'Plus d’actions', onlyThis: 'Celui-ci seulement', open: 'Ouvrir', openFolder: 'Ouvrir le dossier',

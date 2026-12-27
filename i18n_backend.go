@@ -2,6 +2,8 @@ package main
 
 func init() {
 	registerLang("en", map[string]string{
+		"windowBroken":      "Loomfly's window can't be shown. Restarting the computer usually fixes it.\n\nIf it goes on, open an issue on GitHub with this file:",
+		"windowSlow":        "opening…",
 		"pickDevTitle":      "Choose your mod's project or DLL",
 		"devBad":            "{0} is not a .NET DLL, or it's damaged",
 		"devCantRead":       "Can't read {0}. It may still be being built",
@@ -145,6 +147,8 @@ func init() {
 	})
 
 	registerLang("es", map[string]string{
+		"windowBroken":      "No se puede mostrar la ventana de Loomfly. Reiniciar el ordenador suele arreglarlo.\n\nSi sigue pasando, abre un aviso en GitHub con este archivo:",
+		"windowSlow":        "abriendo…",
 		"pickDevTitle":      "Elige el proyecto o la DLL de tu mod",
 		"devBad":            "{0} no es una DLL de .NET, o está dañada",
 		"devCantRead":       "No puedo leer {0}. Puede que aún se esté compilando",
@@ -288,6 +292,8 @@ func init() {
 	})
 
 	registerLang("fr", map[string]string{
+		"windowBroken":      "Impossible d’afficher la fenêtre de Loomfly. Redémarrer l’ordinateur suffit généralement.\n\nSi cela continue, ouvrez un ticket sur GitHub avec ce fichier :",
+		"windowSlow":        "ouverture…",
 		"pickDevTitle":      "Choisissez le projet ou la DLL de votre mod",
 		"devBad":            "{0} n’est pas une DLL .NET, ou elle est endommagée",
 		"devCantRead":       "Impossible de lire {0}. La compilation est peut-être en cours",
@@ -431,6 +437,8 @@ func init() {
 	})
 
 	registerLang("de", map[string]string{
+		"windowBroken":      "Das Fenster von Loomfly kann nicht angezeigt werden. Ein Neustart des Computers hilft meistens.\n\nWenn es weiter auftritt, öffne ein Issue auf GitHub mit dieser Datei:",
+		"windowSlow":        "wird geöffnet…",
 		"pickDevTitle":      "Wähle das Projekt oder die DLL deines Mods",
 		"devBad":            "{0} ist keine .NET-DLL oder beschädigt",
 		"devCantRead":       "{0} ist nicht lesbar. Vielleicht wird noch kompiliert",
@@ -574,6 +582,8 @@ func init() {
 	})
 
 	registerLang("it", map[string]string{
+		"windowBroken":      "Impossibile mostrare la finestra di Loomfly. Di solito basta riavviare il computer.\n\nSe continua, apri una segnalazione su GitHub con questo file:",
+		"windowSlow":        "apertura…",
 		"pickDevTitle":      "Scegli il progetto o la DLL della tua mod",
 		"devBad":            "{0} non è una DLL .NET, o è danneggiata",
 		"devCantRead":       "Impossibile leggere {0}. Forse è ancora in compilazione",
@@ -717,6 +727,8 @@ func init() {
 	})
 
 	registerLang("pt-BR", map[string]string{
+		"windowBroken":      "Não é possível mostrar a janela do Loomfly. Reiniciar o computador costuma resolver.\n\nSe continuar, abra uma issue no GitHub com este arquivo:",
+		"windowSlow":        "abrindo…",
 		"pickDevTitle":      "Escolha o projeto ou a DLL do seu mod",
 		"devBad":            "{0} não é uma DLL .NET, ou está danificada",
 		"devCantRead":       "Não consigo ler {0}. Talvez ainda esteja sendo compilado",
@@ -860,6 +872,8 @@ func init() {
 	})
 
 	registerLang("ru", map[string]string{
+		"windowBroken":      "Не удаётся показать окно Loomfly. Обычно помогает перезагрузка компьютера.\n\nЕсли это повторяется, создайте обращение на GitHub и приложите этот файл:",
+		"windowSlow":        "открывается…",
 		"pickDevTitle":      "Выберите проект или DLL вашего мода",
 		"devBad":            "{0} — не DLL для .NET, или файл повреждён",
 		"devCantRead":       "Не удаётся прочитать {0}. Возможно, сборка ещё идёт",
@@ -1003,6 +1017,8 @@ func init() {
 	})
 
 	registerLang("ja", map[string]string{
+		"windowBroken":      "Loomflyのウィンドウを表示できません。通常はパソコンを再起動すると直ります。\n\n続く場合は、このファイルを添えてGitHubで報告してください：",
+		"windowSlow":        "起動中…",
 		"pickDevTitle":      "ModのプロジェクトまたはDLLを選択",
 		"devBad":            "{0}は.NETのDLLではないか、壊れています",
 		"devCantRead":       "{0}を読み込めません。まだビルド中かもしれません",
@@ -1146,6 +1162,8 @@ func init() {
 	})
 
 	registerLang("ko", map[string]string{
+		"windowBroken":      "Loomfly 창을 표시할 수 없습니다. 보통 컴퓨터를 다시 시작하면 해결됩니다.\n\n계속되면 이 파일과 함께 GitHub에 이슈를 등록해 주세요:",
+		"windowSlow":        "여는 중…",
 		"pickDevTitle":      "모드의 프로젝트나 DLL 선택",
 		"devBad":            "{0}은(는) .NET DLL이 아니거나 손상되었습니다",
 		"devCantRead":       "{0}을(를) 읽을 수 없습니다. 아직 빌드 중일 수 있습니다",
@@ -1289,6 +1307,8 @@ func init() {
 	})
 
 	registerLang("zh-CN", map[string]string{
+		"windowBroken":      "无法显示 Loomfly 窗口。重启电脑通常可以解决。\n\n如果问题依旧，请在 GitHub 提交 issue 并附上此文件：",
+		"windowSlow":        "正在打开…",
 		"pickDevTitle":      "选择你的 Mod 项目或 DLL",
 		"devBad":            "{0} 不是 .NET DLL，或已损坏",
 		"devCantRead":       "无法读取 {0}。可能还在构建",

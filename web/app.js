@@ -335,7 +335,10 @@ function startFx(next, x, y, Rmax) {
   const total = FX_DUR + 260;
   const t0 = performance.now();
   return new Promise(resolve => {
+    let stopped = false;
+    FX.stop = () => { if (!stopped) { stopped = true; ctx.clearRect(0, 0, W, H); resolve(); } };
     function draw(now) {
+      if (stopped) return;
       const el = now - t0, k = Math.min(1, el / FX_DUR);
       ctx.clearRect(0, 0, W, H);
       const R = easeReveal(k) * Rmax;
@@ -382,35 +385,48 @@ function startFx(next, x, y, Rmax) {
         ctx.fill();
       }
       if (el < total) requestAnimationFrame(draw);
-      else { ctx.clearRect(0, 0, W, H); resolve(); }
+      else FX.stop();
     }
     requestAnimationFrame(draw);
   });
 }
 
+// The first errors of the page go to loomfly.log, to understand what happened on someone else's computer.
+let pageErrors = 0;
+function pageError(text) { if (pageErrors++ < 10) api.post('/api/page/error', {content: String(text)}).catch(() => {}); }
+addEventListener('error', e => e.message && pageError(`${e.message} ${e.filename?.split('/').pop() || ''}:${e.lineno}`));
+addEventListener('unhandledrejection', e => pageError('promise: ' + (e.reason?.stack || e.reason)));
 let themeBusy = false;
+// One after another: sent at the same time, the last choice might not be the last one saved.
+let lookSaves = Promise.resolve();
+const saveLook = body => { lookSaves = lookSaves.then(() => api.post('/api/settings', body)).catch(() => {}); return lookSaves; };
 async function switchTheme(next, origin) {
-  if (themeBusy) return;
   if (document.documentElement.dataset.theme === next) { // already so, but perhaps only because the system is
-    if (S.st?.settings.themeAuto) { S.st.settings.themeAuto = false; api.post('/api/settings', {theme: next, themeAuto: false}).catch(() => {}); renderLight(); }
+    if (S.st?.settings.themeAuto) { S.st.settings.themeAuto = false; saveLook({theme: next, themeAuto: false}); renderLight(); }
     return;
   }
   const auto = S.st?.settings.themeAuto; // choosing by hand ends following the system
   if (S.st) Object.assign(S.st.settings, {theme: next, themeAuto: false});
-  api.post('/api/settings', auto ? {theme: next, themeAuto: false} : {theme: next}).catch(() => {});
+  saveLook(auto ? {theme: next, themeAuto: false} : {theme: next});
   renderLight();
   await reveal(() => applyTheme(next), origin, next);
 }
 async function switchStyle(next, origin) {
-  if (Deco.current() === next || themeBusy) return;
+  if (Deco.current() === next) return;
   saveStyle(next);
   await reveal(() => applyStyle(next), origin, document.documentElement.dataset.theme);
 }
 // Circular reveal of the new look from the control that was clicked (View Transitions + fx canvas).
+// Clicking faster than the reveals can be drawn doesn't pile them up: the one on screen is dropped and the last
+// choice is applied at once.
+let themeVT = null, themeAt = -1e9;
 async function reveal(apply, origin, fxTheme) {
+  const hurried = themeBusy || performance.now() - themeAt < 500;
+  themeAt = performance.now();
+  if (themeBusy && themeVT) { themeVT.now(); FX.stop?.(); try { themeVT.vt.skipTransition(); } catch { /* it had just ended */ } }
   const root = document.documentElement;
   // Capturing the page while the window is still changing size can bring the renderer down: switch at once then.
-  if (!document.startViewTransition || reducedMotion() || root.classList.contains('resizing')) { apply(); return; }
+  if (!document.startViewTransition || reducedMotion() || root.classList.contains('resizing') || hurried) { apply(); return; }
   themeBusy = true;
   const r = origin?.getBoundingClientRect();
   const x = r ? r.left + r.width / 2 : innerWidth / 2, y = r ? r.top + r.height / 2 : 0;
@@ -423,9 +439,12 @@ async function reveal(apply, origin, fxTheme) {
   // The ambient canvas keeps running: the new view is live, so it animates inside the circle.
   // The ship stays inside #decoBg/root so the circular reveal wipes it in/out cleanly behind the UI.
   Deco.keepSea(false);
-  const vt = document.startViewTransition(() => {
-    apply();
-  });
+  let done = false;
+  const now = () => { if (!done) { done = true; apply(); } }; // once, and before any newer choice
+  const vt = document.startViewTransition(now);
+  themeVT = {vt, now};
+  // A capture that never comes would leave the page frozen under its picture.
+  const late = setTimeout(() => { pageError('theme reveal stuck'); now(); FX.stop?.(); vt.skipTransition(); }, 4000);
   try {
     await vt.ready;
     await startFx(fxTheme, x, y, Rmax);
@@ -433,7 +452,8 @@ async function reveal(apply, origin, fxTheme) {
   } catch { /* the transition was skipped: the new state is already applied */ }
   finally {
     root.classList.remove('theming', 'sea-out');
-    themeBusy = false;
+    clearTimeout(late); themeAt = performance.now();
+    themeBusy = false; themeVT = null;
   }
 }
 // Will the current style+theme show the Corsair sea once the reveal is over?
@@ -1973,7 +1993,11 @@ function warmPreviews() {
   const step = () => { const st = todo.shift(); if (!st) { renderStylePick(); return; } buildStylePreviewImg(st); idle(step, {timeout: 1500}); };
   setTimeout(() => idle(step, {timeout: 1500}), 900);
 }
-setTimeout(() => { if (S.booting) { S.booting = false; setView('explore'); } hideSplash(); }, 5000); // slow disk or network: show what there is
+setTimeout(() => { // the disk may be busy: say it instead of an endless bar
+  const sp = $('#splash'); if (!sp || sp.classList.contains('gone')) return;
+  sp.insertAdjacentHTML('beforeend', `<p>${esc(t('common.slowStart'))}</p>`);
+}, 4000);
+setTimeout(function show() { if (!S.st) { setTimeout(show, 500); return; } if (S.booting) { S.booting = false; setView('explore'); } hideSplash(); }, 5000); // slow disk or network: show what there is
 (async function boot() {
   I18N.setLang(I18N.match(document.documentElement.lang));
   $('#setLang').innerHTML = I18N.LANGS.map(l => `<option value="${l.code}">${esc(l.name)}</option>`).join('');

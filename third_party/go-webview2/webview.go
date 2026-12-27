@@ -99,6 +99,9 @@ type WebViewOptions struct {
 	// WindowOptions customizes the window that is created to embed the
 	// WebView2 widget.
 	WindowOptions WindowOptions
+
+	// Loomfly: called on the UI thread when one of the browser's processes fails.
+	ProcessFailed func(kind int)
 }
 
 // New creates a new webview in a new window.
@@ -120,6 +123,7 @@ func NewWithOptions(options WebViewOptions) WebView {
 	chromium := edge.NewChromium()
 	chromium.MessageCallback = w.msgcb
 	chromium.DataPath = options.DataPath
+	chromium.ProcessFailedCallback = options.ProcessFailed
 	chromium.SetPermission(edge.CoreWebView2PermissionKindClipboardRead, edge.CoreWebView2PermissionStateAllow)
 
 	if bg := options.WindowOptions.Background; bg != 0 || options.WindowOptions.HasPlacement {
@@ -577,6 +581,13 @@ type paintStruct struct {
 	fRestore    int32
 	fIncUpdate  int32
 	rgbReserved [32]byte
+}
+
+// Reload is Loomfly's. Call it on the UI thread (Dispatch).
+func (w *webview) Reload() {
+	if c, ok := w.browser.(*edge.Chromium); ok {
+		c.Reload()
+	}
 }
 
 // SetBackground changes the native window colour and WebView2's default background (0xRRGGBB).

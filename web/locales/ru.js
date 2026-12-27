@@ -1,5 +1,6 @@
 I18N.add('ru', {
   common: {
+    slowStart: 'Это занимает больше времени, чем обычно. Возможно, диск занят.',
     cancel: 'Отмена', change: 'Переключить', close: 'Закрыть', copy: 'Копировать', create: 'Создать', delete: 'Удалить',
     disable: 'Отключить', done: 'Готово', enable: 'Включить', filter: 'Фильтр', install: 'Установить',
     moreActions: 'Другие действия', onlyThis: 'Только этот', open: 'Открыть', openFolder: 'Открыть папку',

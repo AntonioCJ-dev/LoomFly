@@ -35,8 +35,10 @@ type Server struct {
 	// onClose closes the window (and with it Loomfly); with restart set, main starts the updated program.
 	onClose func()
 	restart atomic.Bool
-	updated string // "ok" or "failed" right after an update, for the page to say so once
-	onReady func() // called when the page asks for its first state
+	updated string       // "ok" or "failed" right after an update, for the page to say so once
+	onReady func()       // called when the page asks for its first state
+	pageUp  atomic.Int64 // how many times the page has asked for the state
+	rescued int          // restarts in a row that the window has needed (rescue.go)
 	ready   sync.Once
 	// onLook is called with the saved theme and style when they change (the native window repaints its
 	// background to match, so resizing never shows a strip of the old colour).
@@ -330,6 +332,7 @@ func (s *Server) routes(mux *http.ServeMux) {
 	m := s.m
 	mux.HandleFunc("GET /api/state", func(w http.ResponseWriter, r *http.Request) {
 		st := s.state()
+		s.pageUp.Add(1)
 		s.ready.Do(func() {
 			st["updated"] = s.updated
 			if s.onReady != nil {
@@ -371,6 +374,14 @@ func (s *Server) routes(mux *http.ServeMux) {
 	})
 	mux.HandleFunc("POST /api/pad/seen", func(w http.ResponseWriter, r *http.Request) { // for the report
 		windowLog("page: %s", tail(strings.ReplaceAll(decode(r).Content, "\n", " "), 400))
+		reply(w, nil, nil)
+	})
+	mux.HandleFunc("GET /api/page/alive", func(w http.ResponseWriter, r *http.Request) {
+		s.pageUp.Add(1)
+		writeJSONResp(w, true)
+	})
+	mux.HandleFunc("POST /api/page/error", func(w http.ResponseWriter, r *http.Request) { // the page sends a few at most
+		windowLog("page error: %s", tail(strings.ReplaceAll(decode(r).Content, "\n", " | "), 600))
 		reply(w, nil, nil)
 	})
 	mux.HandleFunc("POST /api/keyboard", func(w http.ResponseWriter, r *http.Request) { // Steam's own, on the screen

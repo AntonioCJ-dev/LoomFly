@@ -1,5 +1,6 @@
 I18N.add('de', {
   common: {
+    slowStart: 'Das dauert länger als sonst. Vielleicht ist die Festplatte ausgelastet.',
     cancel: 'Abbrechen', change: 'Wechseln', close: 'Schließen', copy: 'Kopieren', create: 'Erstellen', delete: 'Löschen',
     disable: 'Deaktivieren', done: 'Fertig', enable: 'Aktivieren', filter: 'Filtern', install: 'Installieren',
     moreActions: 'Weitere Aktionen', onlyThis: 'Nur diese', open: 'Öffnen', openFolder: 'Ordner öffnen',

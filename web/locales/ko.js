@@ -1,5 +1,6 @@
 I18N.add('ko', {
   common: {
+    slowStart: '평소보다 오래 걸리고 있습니다. 디스크가 사용 중일 수 있습니다.',
     cancel: '취소', change: '전환', close: '닫기', copy: '복사', create: '만들기', delete: '삭제',
     disable: '비활성화', done: '완료', enable: '활성화', filter: '필터', install: '설치',
     moreActions: '더 보기', onlyThis: '이것만', open: '열기', openFolder: '폴더 열기',

@@ -4,7 +4,11 @@ package main
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
+	"strconv"
+	"sync"
+	"sync/atomic"
 	"syscall"
 	"time"
 	"unsafe"
@@ -134,11 +138,20 @@ func runWindow(url string, s *Server) {
 		opts.Maximized = saved.Maximized
 	}
 
+	// Watched from before the window exists: creating it may be what hangs. wv is only used on the UI thread
+	// and by Dispatch, once it is there.
+	var win atomic.Pointer[webview2.WebView]
+	watch := &rescuer{r: rescue{level: s.rescued}, s: s, win: &win, url: url}
+	stopWatch := make(chan struct{})
+	defer close(stopWatch)
+	go watch.run(stopWatch)
+
 	wv := webview2.NewWithOptions(webview2.WebViewOptions{
 		Debug:         os.Getenv("LOOMFLY_DEBUG") != "",
 		AutoFocus:     true,
-		DataPath:      filepath.Join(s.m.dataDir, "webview"),
+		DataPath:      webviewFolder(s.m.dataDir, s.rescued, 6*time.Second),
 		WindowOptions: opts,
+		ProcessFailed: func(kind int) { go watch.failed(kind) },
 	})
 	if wv == nil {
 		// WebView2 runtime missing: fall back to the default browser.
@@ -218,8 +231,103 @@ func runWindow(url string, s *Server) {
 		procSetWindowPos.Call(hwnd, ^uintptr(1), 0, 0, 0, 0, noMoveNoSize) // HWND_NOTOPMOST
 		procSetForeground.Call(hwnd)
 	}
+	win.Store(&wv)
 	wv.Navigate(url)
 	wv.Run()
+}
+
+// rescuer does what rescue decides (rescue.go).
+type rescuer struct {
+	mu   sync.Mutex
+	r    rescue
+	s    *Server
+	win  *atomic.Pointer[webview2.WebView]
+	url  string
+	slow bool
+}
+
+func (x *rescuer) run(stop <-chan struct{}) {
+	tk := time.NewTicker(time.Second)
+	defer tk.Stop()
+	var seen int64
+	for {
+		select {
+		case <-stop:
+			return
+		case <-tk.C:
+		}
+		x.mu.Lock()
+		if n := x.s.pageUp.Load(); n != seen {
+			seen = n
+			x.r.pageUp()
+		}
+		why := "the page doesn't load"
+		if x.r.asking() {
+			why = "the page doesn't answer"
+		}
+		do := x.r.tick()
+		if x.r.asking() {
+			x.ui(func(w webview2.WebView) { w.Eval("api.get('/api/page/alive')") })
+		}
+		if slow := x.r.slow(); slow != x.slow {
+			x.slow = slow
+			title := appTitle
+			if slow {
+				title = "Loomfly · " + x.s.m.L("windowSlow")
+				windowLog("the page is taking long")
+			}
+			x.ui(func(w webview2.WebView) { w.SetTitle(title) })
+		}
+		x.mu.Unlock()
+		x.do(do, why)
+	}
+}
+
+func (x *rescuer) failed(kind int) {
+	x.mu.Lock()
+	do := x.r.failed(kind)
+	x.mu.Unlock()
+	why := map[int]string{failBrowser: "the browser has ended", failRenderer: "the page has crashed", failHung: "the page doesn't answer"}[kind]
+	if why == "" {
+		why = "a helper of the browser has failed"
+	}
+	windowLog("%s (%d)", why, kind)
+	x.do(do, why)
+}
+
+func (x *rescuer) ui(f func(webview2.WebView)) {
+	if w := x.win.Load(); w != nil {
+		(*w).Dispatch(func() { f(*w) })
+	}
+}
+
+func (x *rescuer) do(what int, why string) {
+	switch what {
+	case rescueReload:
+		windowLog("reloading: %s", why)
+		x.ui(func(w webview2.WebView) {
+			if r, ok := w.(interface{ Reload() }); ok {
+				r.Reload()
+			}
+		})
+	case rescueRestart, rescueGiveUp:
+		x.s.m.op.Lock() // what is being installed ends first; it isn't released, as this process ends
+		if what == rescueGiveUp {
+			windowLog("giving up: %s", why)
+			_ = os.Remove(filepath.Join(x.s.m.dataDir, "instance.json"))
+			fatal(x.s.m.L("windowBroken") + "\n\n" + filepath.Join(x.s.m.dataDir, "loomfly.log"))
+		}
+		windowLog("starting again: %s", why)
+		_ = os.Remove(filepath.Join(x.s.m.dataDir, "instance.json")) // or the new one would only call this one
+		exe, err := ownExe()
+		if err == nil {
+			err = exec.Command(exe, argRescued+strconv.Itoa(x.r.level+1)).Start()
+		}
+		if err != nil {
+			fatal(err.Error())
+		}
+		os.Exit(0)
+	}
 }
 
 // paintTitleBar gives the title bar the page's colour, with text and buttons that read on it. Windows 11

@@ -1,5 +1,6 @@
 I18N.add('en', {
   common: {
+    slowStart: 'This is taking longer than usual. The disk may be busy.',
     cancel: 'Cancel', change: 'Switch', close: 'Close', copy: 'Copy', create: 'Create', delete: 'Delete',
     disable: 'Disable', done: 'Done', enable: 'Enable', filter: 'Filter', install: 'Install',
     moreActions: 'More actions', onlyThis: 'Just this one', open: 'Open', openFolder: 'Open folder',
