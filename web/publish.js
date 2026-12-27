@@ -31,7 +31,7 @@ async function openPublish(id) {
 }
 function pubFormModal() {
   const hk = isHK(), p = Pub.draft.info;
-  const tags = hk ? `<div class="pub-f"><span>${esc(t('pub.tags'))}</span><div class="arg-chips">${['Boss', 'Cosmetic', 'Expansion', 'Gameplay', 'Library', 'Utility'].map(x => `<button type="button" class="chip" data-pubtag="${x}" aria-pressed="${(p.tags || []).includes(x)}">${esc(catName(x))}</button>`).join('')}</div></div>` : '';
+  const tags = hk ? `<div class="pub-f"><span>${esc(t('pub.tags'))}</span><div class="arg-chips">${['Accessibility', 'Boss', 'Charm', 'Cosmetic', 'Expansion', 'Gameplay', 'Joke', 'Library', 'LLM-Assisted', 'Optimization', 'Utility'].map(x => `<button type="button" class="chip" data-pubtag="${x}" aria-pressed="${(p.tags || []).includes(x)}">${esc(catName(x))}</button>`).join('')}</div></div>` : '';
   const body = `<div class="pub-form">
     <div class="pub-two">${pubField('author', t(hk ? 'pub.authors' : 'pub.team'), '', t(hk ? 'pub.authorsHint' : 'pub.teamHint'))}${pubField('name', t('pub.name'), '', t('pub.nameHint'))}</div>
     <div class="pub-two">${pubField('version', t('pub.version'), ' <em id="pubLatest" class="muted"></em>')}${pubField('website', t(hk ? 'pub.repo' : 'pub.web'))}</div>
@@ -64,7 +64,7 @@ const pubGo = {
     await refreshState(); renderDev(); launch();
   },
   zip: () => api.post('/api/open', {what: 'publish'}).catch(e => toast(e.message, 'err')),
-  ts: () => api.post('/api/open', {what: 'url', url: 'https://thunderstore.io/c/hollow-knight-silksong/create/'}).catch(() => {}),
+  ts: () => api.post('/api/open', {what: 'url', url: 'https://thunderstore.io/package/create/'}).catch(() => {}),
   links: () => api.post('/api/open', {what: 'url', url: 'https://github.com/hk-modding/modlinks/edit/main/ModLinks.xml'}).catch(() => {}),
   copy: async () => { try { await navigator.clipboard.writeText(Pub.made.xml); toast(t('pub.copied')); } catch { toast(t('logs.copyFailed'), 'err'); } },
   check: async b => {

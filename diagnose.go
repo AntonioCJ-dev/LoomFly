@@ -174,8 +174,14 @@ func (m *Manager) Diagnose() Diagnosis {
 		scan(player, parseHKLine)
 	} else {
 		scan(main, parseBepLine)
-		if len(found) == 0 { // BepInEx copies Unity's errors only when told to
+		switch {
+		case len(found) == 0:
 			scan(player, parseBepLine)
+		case !unityInBep.MatchString(main): // BepInEx copies Unity's errors only when told to, and sometimes it can't
+			scan(player, func(l string) (string, string, string, bool) {
+				_, _, _, ok := parseBepLine(l) // what the loader wrote there has been read already
+				return "Info", "", "", ok
+			})
 		}
 	}
 	rank := map[string]int{issueMissing: 0, issueLoad: 1, issueException: 2, issueError: 3}
@@ -191,6 +197,8 @@ func (m *Manager) Diagnose() Diagnosis {
 	})
 	return d
 }
+
+var unityInBep = regexp.MustCompile(`(?m)^\[\w+\s*:\s*Unity Log\]`)
 
 func parseBepLine(l string) (level, src, msg string, ok bool) {
 	if mm := bepLine.FindStringSubmatch(l); mm != nil {

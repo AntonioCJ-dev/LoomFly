@@ -71,3 +71,20 @@ func TestAuthorReportWithoutARepository(t *testing.T) {
 		t.Error("a mod that isn't there")
 	}
 }
+
+func TestAuthorReportTitleSaysTheError(t *testing.T) {
+	for line, want := range map[string]string{
+		"[Error  :      Lamp] Cannot hook: failed to match IL instructions.": "Cannot hook: failed to match IL instructions. (1.0.0)",
+		"[Error  :      Lamp] No file in C:\\Users\\Jane Doe\\lamps":         "",
+		"[Error  :   BepInEx] Error loading [Lamp 1.0.0] : broken":           "Didn’t load (1.0.0)",
+	} {
+		m := brokenGame(t, "https://github.com/ann/Lamp")
+		put(t, filepath.Join(m.settings.GamePath, "BepInEx", "LogOutput.log"), line+"\n")
+		r, _ := m.AuthorReport("ann-Lamp", "")
+		u, _ := url.Parse(r.URL)
+		got := u.Query().Get("title")
+		if want != "" && got != want || strings.Contains(got, "Jane") {
+			t.Errorf("%q", got)
+		}
+	}
+}

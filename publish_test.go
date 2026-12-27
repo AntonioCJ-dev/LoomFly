@@ -100,7 +100,11 @@ func TestPublishChecks(t *testing.T) {
 		"warn:pubOtherNumber": func(p *pubInfo) { p.Version = "1.5.0" }, // the DLL says 1.4.0
 		"warn:pubNoIcon":      func(p *pubInfo) { p.Icon = "" },
 		"err:pubBadIcon":      func(p *pubInfo) { p.Icon = filepath.Join(t.TempDir(), "no.png") },
-		"warn:pubBadLink":     func(p *pubInfo) { p.Website = "github.com/me" },
+		"err:pubBadLink":      func(p *pubInfo) { p.Website = "github.com/me" }, // the site refuses it
+		"err:pubEdgeName":     func(p *pubInfo) { p.Name = "_Lantern" },
+		"err:pubPlainVersion": func(p *pubInfo) { p.Version = "1.05.0" },
+		"err:pubLongVersion":  func(p *pubInfo) { p.Version = "1.5.1234567890123" },
+		"err:pubOtherCase":    func(p *pubInfo) { p.Name = "lantern_tools" },
 	} {
 		p := good
 		change(&p)
@@ -190,7 +194,7 @@ func TestPublishForModLinks(t *testing.T) {
 	m := testManager(t, GameHollowKnight)
 	m.settings.DevTools = true
 	m.running = func() bool { return false }
-	pkgs, err := modLinksToPackages([]byte(`<ModLinks><Manifest><Name>MothKnight</Name><Description>Moths &amp; more</Description><Version>2.2.0.0</Version><Link SHA256="AA"><![CDATA[https://github.com/me/Moth/releases/download/v2.2.0.0/MothKnight.zip]]></Link><Dependencies><Dependency>Satchel</Dependency></Dependencies><Repository><![CDATA[https://github.com/me/Moth]]></Repository><Tags><Tag>Gameplay</Tag></Tags><Authors><Author>Me</Author></Authors></Manifest><Manifest><Name>Satchel</Name><Version>1.0.0.0</Version><Link SHA256="BB">https://x/y.zip</Link></Manifest></ModLinks>`))
+	pkgs, err := modLinksToPackages([]byte(`<ModLinks><Manifest><Name>MothKnight</Name><DisplayName>Moth Knight</DisplayName><Description>Moths &amp; more</Description><Version>2.2.0.0</Version><Link SHA256="AA"><![CDATA[https://github.com/me/Moth/releases/download/v2.2.0.0/MothKnight.zip]]></Link><Dependencies><Dependency>Satchel</Dependency></Dependencies><Repository><![CDATA[https://github.com/me/Moth]]></Repository><Issues><![CDATA[https://github.com/me/Moth/issues]]></Issues><Integrations><Integration>DebugMod</Integration></Integrations><Tags><Tag>Gameplay</Tag><Tag>Charm</Tag><Tag>LLM-Assisted</Tag></Tags><Authors><Author>Me</Author><Author>You</Author></Authors></Manifest><Manifest><Name>Satchel</Name><Version>1.0.0.0</Version><Link SHA256="BB">https://x/y.zip</Link></Manifest></ModLinks>`))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -203,7 +207,7 @@ func TestPublishForModLinks(t *testing.T) {
 	}
 	d, _ := m.PubDraft("MothKnight", nil)
 	p := d.Info
-	if !d.Known || p.Version != "2.3.0.0" || p.Description != "Moths & more" || p.Website != "https://github.com/me/Moth" || strings.Join(p.Tags, "") != "Gameplay" || p.Author != "Me" ||
+	if !d.Known || p.Version != "2.3.0.0" || p.Description != "Moths & more" || p.Website != "https://github.com/me/Moth" || strings.Join(p.Tags, " ") != "Gameplay Charm LLM-Assisted" || p.Author != "Me, You" ||
 		p.Link != "https://github.com/me/Moth/releases/download/v2.3.0.0/MothKnight.zip" || strings.Join(d.Deps, "") != "Satchel" {
 		t.Errorf("%+v %v", p, d.Deps)
 	}
@@ -215,13 +219,15 @@ func TestPublishForModLinks(t *testing.T) {
 		t.Error(len(z), r.Path)
 	}
 	var mf ModLinksManifest
-	if err := xml.Unmarshal([]byte(r.XML), &mf); err != nil || mf.Name != "MothKnight" || mf.Version != "2.3.0.0" || mf.Description != "Moths & more" || mf.Link.SHA256 != r.SHA256 || len(r.SHA256) != 64 || strings.TrimSpace(mf.Link.URL) != p.Link || mf.Dependencies[0] != "Satchel" || mf.Tags[0] != "Gameplay" || mf.Authors[0] != "Me" {
+	if err := xml.Unmarshal([]byte(r.XML), &mf); err != nil || mf.Name != "MothKnight" || mf.Version != "2.3.0.0" || mf.Description != "Moths & more" || mf.Link.SHA256 != r.SHA256 || len(r.SHA256) != 64 || strings.TrimSpace(mf.Link.URL) != p.Link || mf.Dependencies[0] != "Satchel" || strings.Join(mf.Tags, " ") != "Gameplay Charm LLM-Assisted" || strings.Join(mf.Authors, " ") != "Me You" ||
+		mf.DisplayName != "Moth Knight" || strings.TrimSpace(mf.Issues) != "https://github.com/me/Moth/issues" || strings.Join(mf.Integrations, "") != "DebugMod" || mf.ReadMe != "" {
 		t.Errorf("%v %s", err, r.XML)
 	}
 	for want, change := range map[string]func(*pubInfo){
 		"err:pubBadVersion4": func(p *pubInfo) { p.Version = "v2.3.0" },
 		"err:pubNoRepo":      func(p *pubInfo) { p.Website = "" },
 		"err:pubNoLink":      func(p *pubInfo) { p.Link = "ftp://x" },
+		"err:pubBadNameHK":   func(p *pubInfo) { p.Name = "2 Moths: more" },
 	} {
 		q := p
 		change(&q)
@@ -245,6 +251,40 @@ func TestPublishForModLinks(t *testing.T) {
 	for path, ok := range map[string]bool{"/ok": true, "/other": false, "/none": false} {
 		if err := m.PubLink(srv.URL+path, r.SHA256); (err == nil) != ok {
 			t.Error(path, err)
+		}
+	}
+}
+
+// Windows' editors write these three bytes at the start, and Thunderstore refuses the package.
+func TestPublishTextsAreCleaned(t *testing.T) {
+	m, dir := pubGame(t)
+	put(t, filepath.Join(dir, "README.md"), "\xef\xbb\xbf# Lantern")
+	put(t, filepath.Join(dir, "CHANGELOG.md"), "\xef\xbb\xbf## 1.5.0")
+	p := pubInfo{Author: "me", Name: "Lantern_Tools", Version: "1.5.0", Description: "x", Skip: []string{"org.other.lib"}}
+	r, err := m.PubZip("LanternTools", &p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if z := unzip(t, r.Path); z["README.md"] != "# Lantern" || z["CHANGELOG.md"] != "## 1.5.0" {
+		t.Errorf("%q %q", z["README.md"], z["CHANGELOG.md"])
+	}
+	for _, bad := range []string{"caf\xe9", strings.Repeat("x", 100001)} {
+		put(t, filepath.Join(dir, "README.md"), bad)
+		if d, _ := m.PubDraft("LanternTools", &p); !slices.Contains(keysOf(d.Checks), "err:pubBadText") {
+			t.Error(keysOf(d.Checks))
+		}
+	}
+}
+
+func TestPublishDoesNotNeedItself(t *testing.T) {
+	m, _ := pubGame(t)
+	put(t, filepath.Join(m.settings.GamePath, "BepInEx", "plugins", "me-Lantern_Tools", "Lib.dll"), strings.ReplaceAll(fixture(t, "dev/LanternTools.dll"), "org.example.lantern", "org.other.lib......"))
+	m.state.Mods["me-Lantern_Tools"] = &ModRecord{FullName: "me-Lantern_Tools", Files: []string{"BepInEx/plugins/me-Lantern_Tools/Lib.dll"}, Enabled: true}
+	b := pubInfo{Author: "me", Name: "Lantern_Tools", Version: "1.5.0", Description: "x"}
+	d, _ := m.PubDraft("LanternTools", &b)
+	for _, x := range d.Deps {
+		if strings.HasPrefix(x, "me-Lantern_Tools-") {
+			t.Error("a package can't depend on itself")
 		}
 	}
 }

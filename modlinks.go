@@ -32,9 +32,20 @@ type ModLinksManifest struct {
 	Links        *ModLinksOS   `xml:"Links"`
 	Dependencies []string      `xml:"Dependencies>Dependency"`
 	Repository   string        `xml:"Repository"`
+	ReadMe       string        `xml:"ReadMe"`
 	Issues       string        `xml:"Issues"`
+	Integrations []string      `xml:"Integrations>Integration"`
 	Tags         []string      `xml:"Tags>Tag"`
 	Authors      []string      `xml:"Authors>Author"`
+}
+
+// hkExtra is what ModLinks says of a mod that is only needed to write its entry again (publish.go).
+type hkExtra struct {
+	DisplayName  string   `json:"display,omitempty"`
+	ReadMe       string   `json:"readme,omitempty"`
+	Issues       string   `json:"issues,omitempty"`
+	Integrations []string `json:"integrations,omitempty"`
+	Authors      []string `json:"authors,omitempty"`
 }
 
 type ModLinksLink struct {
@@ -233,6 +244,7 @@ func modLinksToPackages(raw []byte) ([]*TSPackage, error) {
 			Categories: cats,
 			Versions:   []TSVersion{tsv},
 			InternalID: name,
+			HK:         &hkExtra{DisplayName: strings.TrimSpace(mf.DisplayName), ReadMe: strings.TrimSpace(mf.ReadMe), Issues: strings.TrimSpace(mf.Issues), Integrations: mf.Integrations, Authors: mf.Authors},
 		}
 		pkgs = append(pkgs, pkg)
 	}

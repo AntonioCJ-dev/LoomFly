@@ -2,6 +2,12 @@ package main
 
 func init() {
 	registerLang("en", map[string]string{
+		"pubBadText":        "Thunderstore won't take this {0}. Save it as UTF-8, with 100,000 characters at most",
+		"pubOtherCase":      "It is already published as {0}. Write it with the same capital letters",
+		"pubLongVersion":    "The version can have 16 characters at most",
+		"pubPlainVersion":   "Write the version as {0}, without zeros in front",
+		"pubBadNameHK":      "The name has to start with a letter without accents, and can't have any of \\ / : * ? < > \" |",
+		"pubEdgeName":       "The name can't start or end with _",
 		"devNoGameCode":     "The game's code can't be read, so there is nothing to compare with",
 		"authorNoMod":       "That mod is no longer installed",
 		"trialProfile":      "Trial of {0}",
@@ -175,6 +181,12 @@ func init() {
 	})
 
 	registerLang("es", map[string]string{
+		"pubBadText":        "Thunderstore no aceptará este {0}. Guárdalo en UTF-8 y con 100.000 caracteres como mucho",
+		"pubOtherCase":      "Ya está publicado como {0}. Escríbelo con las mismas mayúsculas",
+		"pubLongVersion":    "La versión puede tener como mucho 16 caracteres",
+		"pubPlainVersion":   "Escribe la versión como {0}, sin ceros delante",
+		"pubBadNameHK":      "El nombre tiene que empezar por una letra sin acento y no puede llevar \\ / : * ? < > \" |",
+		"pubEdgeName":       "El nombre no puede empezar ni acabar en _",
 		"devNoGameCode":     "No se puede leer el código del juego, así que no hay con qué comparar",
 		"authorNoMod":       "Ese mod ya no está instalado",
 		"trialProfile":      "Prueba de {0}",
@@ -348,6 +360,12 @@ func init() {
 	})
 
 	registerLang("fr", map[string]string{
+		"pubBadText":        "Thunderstore refusera ce {0}. Enregistre-le en UTF-8, avec 100 000 caractères au maximum",
+		"pubOtherCase":      "Il est déjà publié sous le nom {0}. Écris-le avec les mêmes majuscules",
+		"pubLongVersion":    "La version ne peut pas dépasser 16 caractères",
+		"pubPlainVersion":   "Écris la version {0}, sans zéros devant",
+		"pubBadNameHK":      "Le nom doit commencer par une lettre sans accent et ne peut pas contenir \\ / : * ? < > \" |",
+		"pubEdgeName":       "Le nom ne peut ni commencer ni finir par _",
 		"devNoGameCode":     "Le code du jeu est illisible, il n’y a donc rien à comparer",
 		"authorNoMod":       "Ce mod n’est plus installé",
 		"trialProfile":      "Essai de {0}",
@@ -521,6 +539,12 @@ func init() {
 	})
 
 	registerLang("de", map[string]string{
+		"pubBadText":        "Thunderstore nimmt diese {0} nicht an. Speichere sie als UTF-8 mit höchstens 100.000 Zeichen",
+		"pubOtherCase":      "Er ist schon als {0} veröffentlicht. Schreibe ihn mit denselben Großbuchstaben",
+		"pubLongVersion":    "Die Version darf höchstens 16 Zeichen haben",
+		"pubPlainVersion":   "Schreibe die Version als {0}, ohne führende Nullen",
+		"pubBadNameHK":      "Der Name muss mit einem Buchstaben von A bis Z beginnen und darf \\ / : * ? < > \" | nicht enthalten",
+		"pubEdgeName":       "Der Name darf nicht mit _ beginnen oder enden",
 		"devNoGameCode":     "Der Code des Spiels lässt sich nicht lesen, es gibt also nichts zu vergleichen",
 		"authorNoMod":       "Dieser Mod ist nicht mehr installiert",
 		"trialProfile":      "Test von {0}",
@@ -694,6 +718,12 @@ func init() {
 	})
 
 	registerLang("it", map[string]string{
+		"pubBadText":        "Thunderstore non accetterà questo {0}. Salvalo in UTF-8, con al massimo 100.000 caratteri",
+		"pubOtherCase":      "È già pubblicato come {0}. Scrivilo con le stesse maiuscole",
+		"pubLongVersion":    "La versione può avere al massimo 16 caratteri",
+		"pubPlainVersion":   "Scrivi la versione come {0}, senza zeri davanti",
+		"pubBadNameHK":      "Il nome deve iniziare con una lettera senza accento e non può contenere \\ / : * ? < > \" |",
+		"pubEdgeName":       "Il nome non può iniziare né finire con _",
 		"devNoGameCode":     "Non si può leggere il codice del gioco, quindi non c’è nulla con cui confrontare",
 		"authorNoMod":       "Quella mod non è più installata",
 		"trialProfile":      "Prova di {0}",
@@ -867,6 +897,12 @@ func init() {
 	})
 
 	registerLang("pt-BR", map[string]string{
+		"pubBadText":        "O Thunderstore não vai aceitar este {0}. Salve em UTF-8, com no máximo 100.000 caracteres",
+		"pubOtherCase":      "Já está publicado como {0}. Escreva com as mesmas maiúsculas",
+		"pubLongVersion":    "A versão pode ter no máximo 16 caracteres",
+		"pubPlainVersion":   "Escreva a versão como {0}, sem zeros na frente",
+		"pubBadNameHK":      "O nome precisa começar com uma letra sem acento e não pode ter \\ / : * ? < > \" |",
+		"pubEdgeName":       "O nome não pode começar nem terminar com _",
 		"devNoGameCode":     "Não dá para ler o código do jogo, então não há com o que comparar",
 		"authorNoMod":       "Esse mod não está mais instalado",
 		"trialProfile":      "Teste de {0}",
@@ -1040,6 +1076,12 @@ func init() {
 	})
 
 	registerLang("ru", map[string]string{
+		"pubBadText":        "Thunderstore не примет этот {0}. Сохраните его в UTF-8, не больше 100 000 символов",
+		"pubOtherCase":      "Он уже опубликован как {0}. Напишите с теми же заглавными буквами",
+		"pubLongVersion":    "В версии может быть не больше 16 символов",
+		"pubPlainVersion":   "Запишите версию как {0}, без нулей впереди",
+		"pubBadNameHK":      "Имя должно начинаться с латинской буквы и не может содержать \\ / : * ? < > \" |",
+		"pubEdgeName":       "Имя не может начинаться или заканчиваться на _",
 		"devNoGameCode":     "Не удаётся прочитать код игры, сравнивать не с чем",
 		"authorNoMod":       "Этот мод больше не установлен",
 		"trialProfile":      "Проверка {0}",
@@ -1213,6 +1255,12 @@ func init() {
 	})
 
 	registerLang("ja", map[string]string{
+		"pubBadText":        "この {0} は Thunderstore で受け付けられません。UTF-8、100,000 文字以内で保存してください",
+		"pubOtherCase":      "すでに {0} として公開されています。大文字と小文字を同じにしてください",
+		"pubLongVersion":    "バージョンは 16 文字までです",
+		"pubPlainVersion":   "バージョンは先頭の 0 を付けずに {0} と書いてください",
+		"pubBadNameHK":      "名前は英字で始める必要があり、\\ / : * ? < > \" | は使えません",
+		"pubEdgeName":       "名前の最初と最後に _ は使えません",
 		"devNoGameCode":     "ゲームのコードを読み取れないため、比較できません",
 		"authorNoMod":       "そのModはもうインストールされていません",
 		"trialProfile":      "{0}のテスト",
@@ -1386,6 +1434,12 @@ func init() {
 	})
 
 	registerLang("ko", map[string]string{
+		"pubBadText":        "Thunderstore가 이 {0}을(를) 받지 않습니다. UTF-8로, 최대 100,000자로 저장하세요",
+		"pubOtherCase":      "이미 {0}(으)로 게시되어 있습니다. 대소문자를 똑같이 쓰세요",
+		"pubLongVersion":    "버전은 최대 16자까지 가능합니다",
+		"pubPlainVersion":   "버전을 앞의 0 없이 {0}(으)로 쓰세요",
+		"pubBadNameHK":      "이름은 영문자로 시작해야 하며 \\ / : * ? < > \" |를 쓸 수 없습니다",
+		"pubEdgeName":       "이름은 _로 시작하거나 끝날 수 없습니다",
 		"devNoGameCode":     "게임 코드를 읽을 수 없어 비교할 대상이 없습니다",
 		"authorNoMod":       "그 모드는 더 이상 설치되어 있지 않습니다",
 		"trialProfile":      "{0} 테스트",
@@ -1559,6 +1613,12 @@ func init() {
 	})
 
 	registerLang("zh-CN", map[string]string{
+		"pubBadText":        "Thunderstore 不会接受这个 {0}。请以 UTF-8 保存，且不超过 100,000 个字符",
+		"pubOtherCase":      "它已以 {0} 发布。请使用相同的大小写",
+		"pubLongVersion":    "版本最多 16 个字符",
+		"pubPlainVersion":   "请把版本写成 {0}，前面不要加 0",
+		"pubBadNameHK":      "名称必须以英文字母开头，且不能包含 \\ / : * ? < > \" |",
+		"pubEdgeName":       "名称不能以 _ 开头或结尾",
 		"devNoGameCode":     "无法读取游戏代码，因此没有可比较的内容",
 		"authorNoMod":       "该 Mod 已不再安装",
 		"trialProfile":      "测试 {0}",

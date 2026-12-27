@@ -62,6 +62,7 @@ type TSPackage struct {
 	Categories     []string    `json:"categories"`
 	Versions       []TSVersion `json:"versions"`
 	InternalID     string      `json:"internal_id,omitempty"`
+	HK             *hkExtra    `json:"hk,omitempty"`
 }
 
 func (p *TSPackage) Latest() *TSVersion {

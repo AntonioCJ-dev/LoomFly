@@ -70,14 +70,16 @@ type pubResult struct {
 
 var (
 	tsName     = regexp.MustCompile(`^[A-Za-z0-9_]{1,128}$`)
+	hkName     = regexp.MustCompile(`^[a-zA-Z][^\\/:*?<>"|]+$`)
 	tsVersion  = regexp.MustCompile(`^\d+\.\d+\.\d+$`)
 	hkVersion  = regexp.MustCompile(`^\d+\.\d+\.\d+\.\d+$`)
-	hkTags     = []string{"Boss", "Cosmetic", "Expansion", "Gameplay", "Library", "Utility"}
+	hkTags     = []string{"Accessibility", "Boss", "Charm", "Cosmetic", "Expansion", "Gameplay", "Joke", "Library", "LLM-Assisted", "Optimization", "Utility"}
 	webAddress = regexp.MustCompile(`^https?://[^\s/]+\.[^\s]+$`)
 )
 
 const (
 	tsMaxText = 250
+	tsMaxPage = 100000
 	iconSize  = 256
 )
 
@@ -186,6 +188,9 @@ func (m *Manager) pubDefaults(l devLink, a aboutMod) (p pubInfo) {
 		if k := m.pubKnown(p); k != nil { // what is there now
 			v := k.Latest()
 			p.Description, p.Website, p.Author = v.Description, v.WebsiteURL, k.Owner
+			if k.HK != nil && len(k.HK.Authors) > 0 {
+				p.Author = strings.Join(k.HK.Authors, ", ")
+			}
 			if !slices.Equal(k.Categories, []string{"Mods"}) {
 				p.Tags = k.Categories
 			}
@@ -391,6 +396,10 @@ func (b *pubBuild) check(m *Manager, built string) {
 		say("err", "pubNoName")
 	case !m.isHK() && !tsName.MatchString(p.Name):
 		say("err", "pubBadName")
+	case !m.isHK() && strings.Trim(p.Name, "_") != p.Name:
+		say("err", "pubEdgeName")
+	case m.isHK() && !hkName.MatchString(p.Name):
+		say("err", "pubBadNameHK")
 	}
 	switch {
 	case p.Description == "":
@@ -405,18 +414,27 @@ func (b *pubBuild) check(m *Manager, built string) {
 	} else if !m.isHK() && !tsVersion.MatchString(p.Version) {
 		good = false
 		say("err", "pubBadVersion")
+	} else if plain := noZeros(p.Version); plain != p.Version {
+		good = false
+		say("err", "pubPlainVersion", plain)
+	} else if !m.isHK() && len(p.Version) > 16 {
+		good = false
+		say("err", "pubLongVersion")
 	}
 	if k := m.pubKnown(p); k != nil && k.Latest() != nil {
 		d.Known, d.Latest = true, k.Latest().VersionNumber
 		if good && CompareVersions(p.Version, d.Latest) <= 0 {
 			say("err", "pubOldVersion", d.Latest)
 		}
+		if !m.isHK() && k.Name != p.Name {
+			say("err", "pubOtherCase", k.Name)
+		}
 	}
 	if good && built != "" && CompareVersions(built, p.Version) != 0 {
 		say("warn", "pubOtherNumber", built)
 	}
 	if p.Website != "" && !webAddress.MatchString(p.Website) {
-		say("warn", "pubBadLink", p.Website)
+		say("err", "pubBadLink", p.Website)
 	}
 	dir := projectDir(b.link)
 	if m.isHK() {
@@ -439,6 +457,11 @@ func (b *pubBuild) check(m *Manager, built string) {
 		if d.Readme = projectFile(dir, "README.md") != ""; !d.Readme {
 			say("warn", "pubNoReadme")
 		}
+		for _, f := range []string{"README.md", "CHANGELOG.md"} {
+			if b, err := os.ReadFile(projectFile(dir, f)); err == nil && (!utf8.Valid(b) || utf8.RuneCount(b) > tsMaxPage) {
+				say("err", "pubBadText", f)
+			}
+		}
 	}
 	deps, unknown := m.pubDeps(b.link, b.about, b.files, p)
 	d.Deps = []string{}
@@ -446,6 +469,9 @@ func (b *pubBuild) check(m *Manager, built string) {
 		n := x
 		if !m.isHK() {
 			n, _ = ParseDep(x)
+		}
+		if !m.isHK() && strings.EqualFold(n, p.Author+"-"+p.Name) || m.isHK() && strings.EqualFold(n, p.Name) {
+			continue // it was installed as a user has it
 		}
 		if !slices.Contains(p.Skip, n) {
 			d.Deps = append(d.Deps, x)
@@ -579,14 +605,14 @@ func (m *Manager) PubZip(id string, p *pubInfo) (pubResult, error) {
 				return pubResult{}, m.Lerr(err, "pubBadIcon", filepath.Base(info.Icon))
 			}
 		}
-		readme, err := os.ReadFile(projectFile(dir, "README.md"))
+		readme, err := readText(projectFile(dir, "README.md"))
 		if err != nil {
 			readme = []byte("# " + strings.ReplaceAll(info.Name, "_", " ") + "\n\n" + info.Description + "\n")
 		}
 		_ = add("manifest.json", manifestJSON(info, b.draft.Deps))
 		_ = add("icon.png", icon)
 		_ = add("README.md", readme)
-		if log, err := os.ReadFile(projectFile(dir, "CHANGELOG.md")); err == nil {
+		if log, err := readText(projectFile(dir, "CHANGELOG.md")); err == nil {
 			_ = add("CHANGELOG.md", log)
 		}
 	}
@@ -612,13 +638,43 @@ func (m *Manager) PubZip(id string, p *pubInfo) (pubResult, error) {
 	b.link.Zip = to
 	m.saveDevLink(b.link)
 	if m.isHK() {
-		r.XML = modLinksEntry(info, b.draft.Deps, r.SHA256)
+		now := &hkExtra{}
+		if k := m.pubKnown(info); k != nil {
+			if k.HK == nil { // from a copy of the list that an older Loomfly kept
+				if err := m.cat.Refresh(); err != nil {
+					return pubResult{}, err
+				}
+				k = m.pubKnown(info)
+			}
+			if k != nil && k.HK != nil {
+				now = k.HK
+			}
+		}
+		r.XML = modLinksEntry(info, b.draft.Deps, r.SHA256, now)
 	}
 	return r, nil
 }
 
-// modLinksEntry writes the entry as the others in ModLinks.xml are.
-func modLinksEntry(p pubInfo, deps []string, sha string) string {
+// readText is without the mark that some editors put at the start: Thunderstore refuses it.
+func readText(p string) ([]byte, error) {
+	b, err := os.ReadFile(p)
+	return bytes.TrimPrefix(b, []byte("\xef\xbb\xbf")), err
+}
+
+// noZeros writes 1.05.0 as 1.5.0.
+func noZeros(v string) string {
+	p := strings.Split(v, ".")
+	for i, x := range p {
+		if p[i] = strings.TrimLeft(x, "0"); p[i] == "" {
+			p[i] = "0"
+		}
+	}
+	return strings.Join(p, ".")
+}
+
+// modLinksEntry writes the entry in the order that ModLinks' schema wants. now is what its entry already said and
+// isn't in the form: it has to stay.
+func modLinksEntry(p pubInfo, deps []string, sha string, now *hkExtra) string {
 	text := func(s string) string {
 		var b bytes.Buffer
 		_ = xml.EscapeText(&b, []byte(s))
@@ -636,13 +692,24 @@ func modLinksEntry(p pubInfo, deps []string, sha string) string {
 		}
 		b.WriteString("\t\t</" + outer + ">\n")
 	}
-	b.WriteString("\t<Manifest>\n\t\t<Name>" + text(p.Name) + "</Name>\n\t\t<Description>" + text(p.Description) + "</Description>\n\t\t<Version>" + p.Version + "</Version>\n")
+	b.WriteString("\t<Manifest>\n\t\t<Name>" + text(p.Name) + "</Name>\n")
+	if now.DisplayName != "" {
+		b.WriteString("\t\t<DisplayName>" + text(now.DisplayName) + "</DisplayName>\n")
+	}
+	b.WriteString("\t\t<Description>" + text(p.Description) + "</Description>\n\t\t<Version>" + p.Version + "</Version>\n")
 	b.WriteString("\t\t<Link SHA256=\"" + sha + "\">" + cdata(p.Link) + "</Link>\n")
 	if len(deps) == 0 {
 		b.WriteString("\t\t<Dependencies />\n")
 	}
 	list("Dependencies", "Dependency", deps)
 	b.WriteString("\t\t<Repository>" + cdata(p.Website) + "</Repository>\n")
+	if now.ReadMe != "" {
+		b.WriteString("\t\t<ReadMe>" + cdata(now.ReadMe) + "</ReadMe>\n")
+	}
+	if now.Issues != "" {
+		b.WriteString("\t\t<Issues>" + cdata(now.Issues) + "</Issues>\n")
+	}
+	list("Integrations", "Integration", now.Integrations)
 	tags := []string{}
 	for _, t := range p.Tags {
 		if slices.Contains(hkTags, t) {

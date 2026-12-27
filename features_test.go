@@ -587,3 +587,34 @@ func mustZip(t *testing.T, files map[string]string) []byte {
 	_ = zw.Close()
 	return b.Bytes()
 }
+
+// Silksong's loader often can't copy Unity's errors ("Unable to start Unity log writer"): they are only in Player.log,
+// and one mod that says something in the loader's log can't hide them.
+func TestDiagnoseReadsBothLogs(t *testing.T) {
+	m := testManager(t, GameSilksong)
+	g := m.settings.GamePath
+	for full, spaces := range map[string][]string{"ann-Compass": {"Ann.Compass", "CompassUI"}, "bob-Bars": {"HealthThings", "BarDrawer"}} {
+		_, n, _ := strings.Cut(full, "-")
+		rel := "BepInEx/plugins/" + full + "/" + n + ".dll"
+		put(t, filepath.Join(g, filepath.FromSlash(rel)), fakeDLL("1.0.0", spaces...))
+		m.state.Mods[full] = &ModRecord{FullName: full, Name: n, Files: []string{rel}, Enabled: true, InstalledAt: time.Now().Add(-time.Hour)}
+	}
+	loader := "[Error  :   BepInEx] Unable to start Unity log writer\n[Error  :      Bars] can't draw\n"
+	unity := "start\n[Error  :      Bars] can't draw\nNullReferenceException: gone\n  at Ann.Compass.CompassUI.Update () [0x0] in <a>:0 \n\nNullReferenceException: gone\n  at Ann.Compass.CompassUI.Update () [0x0] in <a>:0 \n\n"
+	see := func() (out []string) {
+		for _, i := range m.Diagnose().Issues {
+			out = append(out, fmt.Sprintf("%s %s %d", i.Kind, i.FullName, i.Count))
+		}
+		return
+	}
+	put(t, filepath.Join(g, "BepInEx", "LogOutput.log"), loader)
+	put(t, unityPlayerLog(GameSilksong, g), unity)
+	if got := strings.Join(see(), ", "); got != "exception ann-Compass 2, error bob-Bars 1" {
+		t.Error(got)
+	}
+	// when the loader does copy them, they aren't counted twice
+	put(t, filepath.Join(g, "BepInEx", "LogOutput.log"), loader+"[Error  : Unity Log] NullReferenceException: gone\nStack trace:\nAnn.Compass.CompassUI.Update () (at <a>:0)\n")
+	if got := strings.Join(see(), ", "); got != "exception ann-Compass 1, error bob-Bars 1" {
+		t.Error(got)
+	}
+}

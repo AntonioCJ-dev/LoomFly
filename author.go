@@ -45,7 +45,16 @@ func (m *Manager) AuthorReport(fullName, doing string) (AuthorReport, error) {
 		}
 		what := map[string]string{issueMissing: "It didn’t load, it needs " + is.Needs, issueLoad: "It didn’t load", issueException: "It threw an exception", issueError: "It logged an error"}[is.Kind]
 		if title == "" {
-			title = what[3:]
+			title = strings.ToUpper(what[3:4]) + what[4:]
+			if first, _, _ := strings.Cut(is.Sample, "\n"); is.Kind == issueError { // in its own words
+				parse := parseBepLine
+				if m.isHK() {
+					parse = parseHKLine
+				}
+				if _, _, msg, ok := parse(first); ok && strings.TrimSpace(msg) != "" {
+					title = strings.TrimSpace(msg)
+				}
+			}
 			if x := exceptionRe.FindString(is.Sample); x != "" {
 				title = x
 			}
@@ -82,6 +91,11 @@ func (m *Manager) AuthorReport(fullName, doing string) (AuthorReport, error) {
 		}
 		out.Where = "github"
 		base := "https://github.com/" + mm[1] + "/" + mm[2] + "/issues/new?"
+		if n := []rune(scrub(title)); len(n) > 100 {
+			title = string(n[:99]) + "…"
+		} else {
+			title = string(n)
+		}
 		q := url.Values{"title": {title + " (" + r.Version + ")"}, "body": {out.Text}}
 		if out.URL = base + q.Encode(); len(out.URL) > maxIssueURL {
 			q.Del("body")
