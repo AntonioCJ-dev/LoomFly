@@ -1,7 +1,9 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -103,6 +105,9 @@ type Catalog struct {
 	fetched     time.Time
 	cacheDir    string
 	client      *http.Client
+	asking      sync.Mutex // one download at a time
+	asked       time.Time  // when the last one ended, well or not
+	askedErr    error
 	tr          func(cause error, key string, args ...any) error
 }
 
@@ -158,6 +163,9 @@ func (c *Catalog) load(data []byte, when time.Time) error {
 	if err := json.Unmarshal(data, &pkgs); err != nil {
 		return err
 	}
+	if len(pkgs) == 0 {
+		return errors.New("empty list")
+	}
 	return c.loadPackages(pkgs, when)
 }
 
@@ -182,23 +190,88 @@ func (c *Catalog) LoadCache() error {
 	return c.load(data, st.ModTime())
 }
 
+const (
+	listLasts     = 10 * time.Minute // younger than this, nothing is installed without asking for the list again
+	listTimeout   = 3 * time.Minute
+	installWaits  = 20 * time.Second
+	askAgainAfter = time.Minute // after a failure
+)
+
+// Refresh downloads the list. Whoever asks while it is being downloaded waits for that one.
 func (c *Catalog) Refresh() error {
-	if c.backend == BackendModLinks {
-		return c.refreshModLinks()
+	from := time.Now()
+	c.asking.Lock()
+	defer c.asking.Unlock()
+	c.mu.RLock()
+	asked, err := c.asked, c.askedErr
+	c.mu.RUnlock()
+	if asked.After(from) {
+		return err
 	}
-	req, _ := http.NewRequest("GET", c.catalogURL, nil)
+	if c.backend == BackendModLinks {
+		err = c.refreshModLinks()
+	} else {
+		err = c.refreshThunderstore()
+	}
+	c.mu.Lock()
+	c.asked, c.askedErr = time.Now(), err
+	c.mu.Unlock()
+	return err
+}
+
+// MakeFresh is for before installing "the latest": with an old list that would be an old version. Without a
+// connection it goes on with the list there is. (With none at all, whoever installs downloads it.)
+func (c *Catalog) MakeFresh() {
+	c.mu.RLock()
+	fetched, asked, failed := c.fetched, c.asked, c.askedErr != nil
+	c.mu.RUnlock()
+	if fetched.IsZero() || time.Since(fetched) < listLasts || failed && time.Since(asked) < askAgainAfter {
+		return
+	}
+	done := make(chan struct{})
+	go func() { _ = c.Refresh(); close(done) }()
+	select {
+	case <-done:
+	case <-time.After(installWaits):
+	}
+}
+
+// download gets a whole list; a connection that stalls half way doesn't wait for ever.
+func (c *Catalog) download(url string) ([]byte, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), listTimeout)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, "GET", url, nil)
+	if err != nil {
+		return nil, c.tr(err, "tsUnreachable")
+	}
 	req.Header.Set("User-Agent", userAgent)
 	resp, err := c.client.Do(req)
 	if err != nil {
-		return c.tr(err, "tsUnreachable")
+		return nil, c.tr(err, "tsUnreachable")
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != 200 {
-		return c.tr(nil, "tsStatus", resp.Status)
+		return nil, c.tr(nil, "tsStatus", resp.Status)
 	}
 	data, err := io.ReadAll(resp.Body)
 	if err != nil {
-		return err
+		return nil, c.tr(err, "tsUnreachable")
+	}
+	return data, nil
+}
+
+func (c *Catalog) refreshThunderstore() error {
+	// Thunderstore's shared copy may be more than an hour old and still be handed out. An address of its own gets
+	// the list as it is; it changes once a minute, so everybody using Loomfly at that moment shares it.
+	sep := "?"
+	if strings.Contains(c.catalogURL, "?") {
+		sep = "&"
+	}
+	data, err := c.download(fmt.Sprintf("%s%sloomfly=%d", c.catalogURL, sep, time.Now().Unix()/60))
+	if err != nil {
+		if data, err = c.download(c.catalogURL); err != nil {
+			return err
+		}
 	}
 	if err := c.load(data, time.Now()); err != nil {
 		return c.tr(err, "tsInvalid")

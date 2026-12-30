@@ -13,6 +13,7 @@ try {
   d.dataset.theme = localStorage.getItem('loomfly-theme') || 'void';
   d.lang = localStorage.getItem('loomfly-lang') || 'en';
   d.dataset.style = localStorage.getItem('loomfly-style') || 'aguja';
+  if (localStorage.getItem('loomfly-contrast') === '1') d.dataset.contrast = 'high';
   if (localStorage.getItem('loomfly-calm') === '1') d.classList.add('calm');
 } catch (e) { document.documentElement.dataset.theme = 'void'; document.documentElement.dataset.style = 'aguja'; }
 </script>
@@ -113,10 +114,13 @@ try {
         <div class="hero-text">
           <h1 data-i18n="explore.title"></h1>
           <p id="catalogInfo"></p>
-          <label class="search hero-search"><i data-ic="search"></i><input id="search" type="search" data-i18n-placeholder="explore.searchPlaceholder" autocomplete="off" spellcheck="false"><kbd>Ctrl K</kbd></label>
+          <div class="hero-row">
+            <label class="search hero-search"><i data-ic="search"></i><input id="search" type="search" data-i18n-placeholder="explore.searchPlaceholder" autocomplete="off" spellcheck="false"><kbd>Ctrl K</kbd></label>
+            <button class="btn btn-secondary list-btn" id="refreshCatalog" data-i18n-title="explore.refresh"><i data-ic="refresh"></i><span></span></button>
+          </div>
+          <p class="list-state" id="listState" role="status"></p>
           <div class="hero-stats" id="heroStats"></div>
         </div>
-        <button class="btn btn-ghost btn-icon hero-refresh" id="refreshCatalog" data-i18n-title="explore.refresh"><i data-ic="refresh"></i></button>
       </section>
       <div id="onboarding"></div>
       <div id="deckNote" class="callout subtle hidden"></div>
@@ -285,6 +289,7 @@ try {
           <div class="style-pick" id="stylePick" role="radiogroup" data-i18n-aria="theme.label"></div>
           <label class="field"><div class="field-text"><strong data-i18n="settings.stylePerGame"></strong><span class="muted" data-i18n="settings.stylePerGameHint"></span></div><input type="checkbox" class="switch" id="setStylePerGame"></label>
           <label class="field"><div class="field-text"><strong data-i18n="settings.effects"></strong><span class="muted" data-i18n="settings.effectsHint"></span></div><input type="checkbox" class="switch" id="setFx"></label>
+          <label class="field"><div class="field-text"><strong data-i18n="settings.contrast"></strong><span class="muted" data-i18n="settings.contrastHint"></span></div><input type="checkbox" class="switch" id="setContrast"></label>
         </section>
       </div>
     </section>

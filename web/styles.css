@@ -40,7 +40,7 @@
 [data-style=abismo] .seg button.on .n{color:rgba(255,255,255,.75)}
 
 /* ---------------------------------------------------------------- NEEDLE (Hornet / the Knight) */
-[data-style=aguja][data-theme=void]{--bg:#060608;--bg-2:#0a0a0d;--surface:rgba(16,16,20,.82);--surface-solid:#111115;--raised:#17171c;--hover:#1e1e24;--active:#26262d;--line:rgba(235,232,245,.08);--line-2:rgba(235,232,245,.14);--text:#eceaf2;--text-2:#a3a0ad;--text-3:#6b6875}
+[data-style=aguja][data-theme=void]{--bg:#060608;--bg-2:#0a0a0d;--surface:rgba(16,16,20,.82);--surface-solid:#111115;--raised:#17171c;--hover:#1e1e24;--active:#26262d;--line:rgba(235,232,245,0.12);--line-2:rgba(235,232,245,0.22);--text:#eceaf2;--text-2:#a3a0ad;--text-3:#8b8894}
 [data-style=aguja][data-theme=void] .sidebar{background-image:var(--texture),linear-gradient(180deg,#0c0c10,#060608 70%)}
 [data-style=aguja][data-theme=void] body::before{opacity:.35;filter:grayscale(1)}
 [data-style=aguja] .card,[data-style=aguja] .feat{border-radius:3px 18px 3px 18px}
@@ -69,8 +69,8 @@
 [data-style=aguja] .tabs button.on{border-image:linear-gradient(90deg,transparent,var(--hornet) 15%,var(--hornet) 85%,transparent) 1}
 
 /* ---------------------------------------------------------------- LACE (Lace / Lost Lace) */
-[data-style=encaje][data-theme=silk]{--bg:#fbf6f5;--bg-2:#f6eced;--surface:rgba(255,255,255,.85);--surface-solid:#fffdfd;--raised:#fff;--hover:#f8eff1;--active:#f1e2e5;--line:rgba(150,90,100,.13);--line-2:rgba(150,90,100,.22);--text:#2b1d22;--text-2:#7d6870;--text-3:#ad9aa1;--lace:#c9a7ae}
-[data-style=encaje][data-theme=void]{--bg:#0b070b;--bg-2:#100a10;--surface:rgba(22,14,22,.82);--surface-solid:#170f17;--raised:#1e141d;--hover:#261a25;--active:#2e202c;--line:rgba(240,215,230,.08);--line-2:rgba(240,215,230,.14);--text:#f1e9ee;--text-2:#b09fac;--text-3:#776771;--lace:#5d4a59}
+[data-style=encaje][data-theme=silk]{--bg:#fbf6f5;--bg-2:#f6eced;--surface:rgba(255,255,255,.85);--surface-solid:#fffdfd;--raised:#fff;--hover:#f8eff1;--active:#f1e2e5;--line:rgba(150,90,100,0.2);--line-2:rgba(150,90,100,0.4);--text:#2b1d22;--text-2:#69555d;--text-3:#76656c;--lace:#c9a7ae}
+[data-style=encaje][data-theme=void]{--bg:#0b070b;--bg-2:#100a10;--surface:rgba(22,14,22,.82);--surface-solid:#170f17;--raised:#1e141d;--hover:#261a25;--active:#2e202c;--line:rgba(240,215,230,0.12);--line-2:rgba(240,215,230,0.23);--text:#f1e9ee;--text-2:#b09fac;--text-3:#93858e;--lace:#5d4a59}
 [data-style=encaje][data-theme=silk] .sidebar{background-image:var(--texture),linear-gradient(180deg,#fdf9f8,#f6eced)}
 [data-style=encaje][data-theme=void] .sidebar{background-image:var(--texture),linear-gradient(180deg,#130b13,#0b070b 70%)}
 [data-style=encaje] .btn:not(.btn-icon),[data-style=encaje] .seg,[data-style=encaje] .seg button,[data-style=encaje] .search{border-radius:999px}
@@ -94,8 +94,8 @@
 [data-style=encaje] .theme-switch{border-color:var(--lace)}
 
 /* ---------------------------------------------------------------- CORSAIR (Captain Blueblood / Plasmidia) */
-[data-style=sangreazul][data-theme=silk]{--bg:#f1ede6;--bg-2:#ebe5da;--surface:rgba(253,251,247,.88);--surface-solid:#fdfbf7;--raised:#fff;--hover:#f1ebe1;--active:#e7dfd1;--line:rgba(31,53,80,.10);--line-2:rgba(31,53,80,.18);--text:#16222f;--text-2:#4f5d6b;--text-3:#8a95a0;--navy:#1f3550;--rope1:#c9a46a;--rope2:#8f6a31;--rope-glow:transparent}
-[data-style=sangreazul][data-theme=void]{--bg:#020812;--bg-2:#04101c;--surface:rgba(6,18,32,.82);--surface-solid:#071626;--raised:#0b1e33;--hover:#0f2740;--active:#13304d;--line:rgba(90,200,255,.09);--line-2:rgba(90,200,255,.17);--text:#e4f3fb;--text-2:#8fb0c4;--text-3:#5d7a8c;--navy:#0e3a57;--rope1:#3cc4f5;--rope2:#1d86b8;--rope-glow:rgba(70,200,255,.35);--deco-mote:#9fe8ff}
+[data-style=sangreazul][data-theme=silk]{--bg:#f1ede6;--bg-2:#ebe5da;--surface:rgba(253,251,247,.88);--surface-solid:#fdfbf7;--raised:#fff;--hover:#f1ebe1;--active:#e7dfd1;--line:rgba(31,53,80,0.14);--line-2:rgba(31,53,80,0.29);--text:#16222f;--text-2:#495765;--text-3:#596571;--navy:#1f3550;--rope1:#c9a46a;--rope2:#8f6a31;--rope-glow:transparent}
+[data-style=sangreazul][data-theme=void]{--bg:#020812;--bg-2:#04101c;--surface:rgba(6,18,32,.82);--surface-solid:#071626;--raised:#0b1e33;--hover:#0f2740;--active:#13304d;--line:rgba(90,200,255,0.14);--line-2:rgba(90,200,255,0.27);--text:#e4f3fb;--text-2:#8fb0c4;--text-3:#7892a3;--navy:#0e3a57;--rope1:#3cc4f5;--rope2:#1d86b8;--rope-glow:rgba(70,200,255,.35);--deco-mote:#9fe8ff}
 [data-style=sangreazul][data-theme=silk] .sidebar{background-image:var(--texture),linear-gradient(180deg,#ece6db,#e4dccd)}
 [data-style=sangreazul][data-theme=void] .sidebar{background-image:var(--texture),linear-gradient(180deg,#041019,#02060c 70%)}
 [data-style=sangreazul][data-theme=silk] body::before{opacity:.4}
@@ -162,8 +162,8 @@ html.calm .ship-layer{display:none}
 ::view-transition-new(sea){display:none}
 
 /* ---------------------------------------------------------------- GRIMM (the troupe master: gallant in Silk, nightmare in the Void) */
-[data-style=grimm][data-theme=silk]{--bg:#f7efe6;--bg-2:#f1e5d8;--surface:rgba(255,250,244,.88);--surface-solid:#fffaf4;--raised:#fff;--hover:#f6ebe0;--active:#efe0d2;--line:rgba(120,30,40,.12);--line-2:rgba(120,30,40,.2);--text:#24161a;--text-2:#6f5459;--text-3:#a08a8e}
-[data-style=grimm][data-theme=void]{--bg:#0b0405;--bg-2:#120607;--surface:rgba(24,8,11,.84);--surface-solid:#18080b;--raised:#200b0f;--hover:#2a1015;--active:#331419;--line:rgba(255,80,100,.09);--line-2:rgba(255,80,100,.16);--text:#f6e9eb;--text-2:#b9989d;--text-3:#7d5f64}
+[data-style=grimm][data-theme=silk]{--bg:#f7efe6;--bg-2:#f1e5d8;--surface:rgba(255,250,244,.88);--surface-solid:#fffaf4;--raised:#fff;--hover:#f6ebe0;--active:#efe0d2;--line:rgba(120,30,40,0.15);--line-2:rgba(120,30,40,0.3);--text:#24161a;--text-2:#694f54;--text-3:#736064}
+[data-style=grimm][data-theme=void]{--bg:#0b0405;--bg-2:#120607;--surface:rgba(24,8,11,.84);--surface-solid:#18080b;--raised:#200b0f;--hover:#2a1015;--active:#331419;--line:rgba(255,80,100,0.21);--line-2:rgba(255,80,100,0.39);--text:#f6e9eb;--text-2:#b9989d;--text-3:#997f83}
 [data-style=grimm][data-theme=silk] .sidebar{background-image:var(--texture),linear-gradient(180deg,#f6ece1,#efe2d4)}
 [data-style=grimm][data-theme=void] .sidebar{background-image:var(--texture),linear-gradient(180deg,#140608,#0b0405 70%)}
 /* buttons with a spiky lower edge, like the cloak's hem */
@@ -187,8 +187,8 @@ html.calm .ship-layer{display:none}
 [data-style=grimm] .side-bloom{width:40px;height:40px;left:160px;bottom:244px}
 
 /* ---------------------------------------------------------------- ECLIPSE (radiance in Silk, the void's eclipse in the Void) */
-[data-style=eclipse][data-theme=silk]{--bg:#fbf7ec;--bg-2:#f5efdd;--surface:rgba(255,253,246,.88);--surface-solid:#fffdf6;--raised:#fff;--hover:#f8f1de;--active:#f1e8cf;--line:rgba(160,130,60,.14);--line-2:rgba(160,130,60,.24);--text:#2a2418;--text-2:#73694f;--text-3:#a89e84}
-[data-style=eclipse][data-theme=void]{--bg:#030304;--bg-2:#07070a;--surface:rgba(12,12,16,.86);--surface-solid:#0c0c10;--raised:#121217;--hover:#18181f;--active:#1f1f27;--line:rgba(220,215,255,.07);--line-2:rgba(220,215,255,.13);--text:#efedf5;--text-2:#9a97a6;--text-3:#5f5c69}
+[data-style=eclipse][data-theme=silk]{--bg:#fbf7ec;--bg-2:#f5efdd;--surface:rgba(255,253,246,.88);--surface-solid:#fffdf6;--raised:#fff;--hover:#f8f1de;--active:#f1e8cf;--line:rgba(160,130,60,0.24);--line-2:rgba(160,130,60,0.49);--text:#2a2418;--text-2:#635a43;--text-3:#716854}
+[data-style=eclipse][data-theme=void]{--bg:#030304;--bg-2:#07070a;--surface:rgba(12,12,16,.86);--surface-solid:#0c0c10;--raised:#121217;--hover:#18181f;--active:#1f1f27;--line:rgba(220,215,255,0.13);--line-2:rgba(220,215,255,0.24);--text:#efedf5;--text-2:#9a97a6;--text-3:#878590}
 [data-style=eclipse][data-theme=silk] .sidebar{background-image:var(--texture),linear-gradient(180deg,#fdf9ef,#f5efdd)}
 [data-style=eclipse][data-theme=void] .sidebar{background-image:var(--texture),linear-gradient(180deg,#08080b,#030304 70%)}
 [data-style=eclipse] .btn:not(.btn-icon),[data-style=eclipse] .seg,[data-style=eclipse] .seg button,[data-style=eclipse] .search{border-radius:999px}
@@ -214,8 +214,8 @@ html.calm .ship-layer{display:none}
 [data-style=eclipse] .side-bloom{width:40px;height:40px;left:160px;bottom:244px}
 
 /* ---------------------------------------------------------------- COCOON (an egg of silk in Silk, an egg of void in the Void) */
-[data-style=capullo][data-theme=silk]{--bg:#eef0ee;--bg-2:#e6eae9;--surface:rgba(255,255,253,.86);--surface-solid:#fffffd;--raised:#fff;--hover:#edf1f0;--active:#e1e8e7;--line:rgba(40,70,80,.12);--line-2:rgba(40,70,80,.22);--text:#1b272c;--text-2:#52636a;--text-3:#84939a}
-[data-style=capullo][data-theme=void]{--bg:#070914;--bg-2:#060811;--surface:rgba(15,19,38,.82);--surface-solid:#0f1326;--raised:#151a32;--hover:#1a203c;--active:#212949;--line:rgba(160,180,255,.10);--line-2:rgba(160,180,255,.18);--text:#eef1ff;--text-2:#a0a9cc;--text-3:#6a739a}
+[data-style=capullo][data-theme=silk]{--bg:#eef0ee;--bg-2:#e6eae9;--surface:rgba(255,255,253,.86);--surface-solid:#fffffd;--raised:#fff;--hover:#edf1f0;--active:#e1e8e7;--line:rgba(40,70,80,0.16);--line-2:rgba(40,70,80,0.32);--text:#1b272c;--text-2:#4a5a61;--text-3:#5a686e}
+[data-style=capullo][data-theme=void]{--bg:#070914;--bg-2:#060811;--surface:rgba(15,19,38,.82);--surface-solid:#0f1326;--raised:#151a32;--hover:#1a203c;--active:#212949;--line:rgba(160,180,255,0.15);--line-2:rgba(160,180,255,0.29);--text:#eef1ff;--text-2:#a0a9cc;--text-3:#838bad}
 [data-style=capullo][data-theme=silk] .sidebar{background-image:linear-gradient(180deg,#e9edec,#e2e7e6)}
 [data-style=capullo][data-theme=void] .sidebar{background-image:linear-gradient(180deg,#080a17,#05060d 75%)}
 [data-style=capullo][data-theme=void] body::before{background:radial-gradient(45% 40% at 80% 25%,rgba(80,105,210,.14),transparent 70%)}
@@ -238,8 +238,8 @@ html.calm .ship-layer{display:none}
 [data-theme=silk] .style-art.silk,[data-theme=void] .style-art.void{opacity:1;visibility:visible}
 
 /* ---------------------------------------------------------------- STEEL (polished silver in Silk, blue-black steel in the Void) */
-[data-style=acero][data-theme=silk]{--bg:#e9ecee;--bg-2:#e0e4e7;--surface:rgba(253,254,255,.86);--surface-solid:#fdfeff;--raised:#fff;--hover:#e9edf0;--active:#dce2e6;--line:rgba(50,70,88,.13);--line-2:rgba(50,70,88,.24);--text:#1a2229;--text-2:#505d68;--text-3:#808d98}
-[data-style=acero][data-theme=void]{--bg:#080b10;--bg-2:#06080c;--surface:rgba(16,22,30,.82);--surface-solid:#10161e;--raised:#151d27;--hover:#1a2430;--active:#212d3b;--line:rgba(165,195,225,.10);--line-2:rgba(165,195,225,.18);--text:#edf3f9;--text-2:#9babba;--text-3:#677584}
+[data-style=acero][data-theme=silk]{--bg:#e9ecee;--bg-2:#e0e4e7;--surface:rgba(253,254,255,.86);--surface-solid:#fdfeff;--raised:#fff;--hover:#e9edf0;--active:#dce2e6;--line:rgba(50,70,88,0.16);--line-2:rgba(50,70,88,0.32);--text:#1a2229;--text-2:#495560;--text-3:#59646e}
+[data-style=acero][data-theme=void]{--bg:#080b10;--bg-2:#06080c;--surface:rgba(16,22,30,.82);--surface-solid:#10161e;--raised:#151d27;--hover:#1a2430;--active:#212d3b;--line:rgba(165,195,225,0.14);--line-2:rgba(165,195,225,0.27);--text:#edf3f9;--text-2:#9babba;--text-3:#838f9d}
 [data-style=acero][data-theme=silk] .sidebar{background-image:linear-gradient(180deg,#e4e8eb,#dbe0e4)}
 [data-style=acero][data-theme=void] .sidebar{background-image:linear-gradient(180deg,#0a0e14,#05070a 75%)}
 [data-style=acero][data-theme=void] body::before{background:radial-gradient(45% 40% at 80% 25%,rgba(95,130,165,.12),transparent 70%)}
@@ -294,11 +294,11 @@ html.calm .ship-layer{display:none}
 }
 [data-style] .cat.on{
   background:var(--t-soft)!important;
-  color:var(--t-hi)!important;
+  color:var(--t-ink)!important;
   border-color:color-mix(in srgb,var(--t-c) 36%,transparent)!important;
 }
 [data-style] .tabs button.on{
-  color:var(--t-hi)!important;
+  color:var(--t-ink)!important;
   border-bottom-color:var(--t-hi)!important;
 }
 [data-style] .progress>div{
@@ -310,11 +310,11 @@ html.calm .ship-layer{display:none}
 }
 [data-style] .seg button.on{
   background:var(--t-soft)!important;
-  color:var(--t-hi)!important;
+  color:var(--t-ink)!important;
 }
 [data-style] .badge.accent{
   background:var(--t-soft)!important;
-  color:var(--t-hi)!important;
+  color:var(--t-ink)!important;
 }
 [data-style] .rank{
   background:linear-gradient(135deg,var(--t-hi),var(--t-c))!important;
@@ -370,3 +370,22 @@ html.calm .ship-layer{display:none}
 [data-style=aguja] #main .seg button{border-radius:2px 8px 2px 8px}
 [data-style=aguja] #main .seg button.on::after{bottom:1px}
 [data-style] .seg button.on .n{color:inherit;opacity:.8}
+
+
+/* The accent as text: the same colour, moved towards the text's until it reads (4.5:1) on every background */
+[data-style]{--t-ink:var(--t-hi)}
+[data-theme=silk][data-style=abismo]{--t-ink:#613cae}
+[data-theme=silk][data-style=aguja]{--t-ink:#a42037}
+[data-theme=silk][data-style=sangreazul]{--t-ink:#1b5d97}
+[data-theme=silk][data-style=grimm]{--t-ink:#ab1f28}
+[data-theme=silk][data-style=eclipse]{--t-ink:#7a5d17}
+[data-theme=silk][data-style=capullo]{--t-ink:#3e616d}
+[data-theme=silk][data-style=acero]{--t-ink:#4d5964}
+[data-theme=void][data-style=abismo]{--t-ink:#9976e0}
+[data-theme=void][data-style=aguja]{--t-ink:#e3677d}
+[data-theme=void][data-style=grimm]{--t-ink:#f24a53}
+/* White on the lightest end of these two didn't read */
+[data-theme=silk][data-style=eclipse] :is(.btn-primary,.btn-play,.rank){background:linear-gradient(135deg,#ae7e0f,#8c660b)!important}
+[data-theme=void][data-style=sangreazul] :is(.btn-primary,.btn-play,.rank){background:linear-gradient(135deg,#1c7ccb,#155fa3)!important}
+[data-style] .seg button.on .n,[data-style] .cat.on .n{color:inherit!important;opacity:1}
+[data-theme=silk][data-style=encaje] :is(.btn-primary,.btn-play,.rank){background:linear-gradient(135deg,#6f593f,#856d4f)!important}

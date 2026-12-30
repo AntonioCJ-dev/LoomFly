@@ -280,6 +280,10 @@ function bezier(p1x, p1y, p2x, p2y) {
 const easeReveal = bezier(.65, 0, .35, 1);
 const easeOut = t => 1 - Math.pow(1 - t, 3);
 
+function applyContrast(high) {
+  if (high) document.documentElement.dataset.contrast = 'high'; else delete document.documentElement.dataset.contrast;
+  try { localStorage.setItem('loomfly-contrast', high ? '1' : '0'); } catch { /* not kept */ }
+}
 function applyTheme(t) {
   document.documentElement.dataset.theme = t;
   try { localStorage.setItem('loomfly-theme', t); } catch { /* */ }
@@ -709,6 +713,7 @@ async function refreshState() {
     const th = S.st.settings.theme;
     if (S.st.settings.themeAuto) followSystem(false);
     else if ((th === 'silk' || th === 'void') && th !== document.documentElement.dataset.theme) applyTheme(th);
+    applyContrast(S.st.settings.highContrast);
     const sty = styleFor(S.st.activeGame);
     if (Deco.STYLES.includes(sty) && sty !== Deco.current()) applyStyle(sty);
     const lg = S.st.settings.language;
@@ -718,6 +723,7 @@ async function refreshState() {
   renderChrome();
   renderView();
   if (S.st.gameValid && S.st.installed.length) lookBroken();
+  if (S.listFrom && S.st.catalogFetched !== S.listFrom && !List.busy && !S.booting) loadCatalog(false, true).catch(() => {}); // installing downloaded a newer one
 }
 // Translations are written for Silksong (Thunderstore + BepInEx); other games swap in their own words.
 let termsFor = null;
@@ -733,21 +739,77 @@ function syncGameTerms() {
   const ic = $('#importCode');
   if (ic) ic.dataset.i18nPlaceholder = gi.backend === 'modlinks' ? 'profiles.codePlaceholderLoomfly' : 'profiles.codePlaceholder', ic.placeholder = t(ic.dataset.i18nPlaceholder);
 }
+// The list of mods: one download at a time, how the last one went, and when to try again on its own.
+const List = {
+  OLD: 6 * 3600e3, EVERY: 3600e3, WAITS: [15e3, 60e3, 5 * 60e3, 15 * 60e3],
+  busy: null, game: '', error: '', fails: 0, next: 0,
+  age: () => S.st?.catalogFetched ? Date.now() - new Date(S.st.catalogFetched) : Infinity,
+  state() { return this.busy ? 'run' : this.error ? 'err' : this.age() > this.OLD ? 'old' : 'ok'; },
+  // Resolves to whether there is a new list.
+  download(soft) {
+    const game = S.st?.activeGame;
+    if (this.busy && this.game === game) return this.busy;
+    this.game = game;
+    const mine = this.busy = (async () => {
+      let error = '';
+      try { await api.post('/api/catalog/refresh'); } catch (e) { error = e.message || '?'; }
+      if (this.busy !== mine) return false; // the game was changed meanwhile
+      this.busy = null;
+      this.error = error;
+      this.fails = error ? this.fails + 1 : 0;
+      this.next = Date.now() + (error ? this.WAITS[Math.min(this.fails, this.WAITS.length) - 1] : this.EVERY);
+      if (error && !soft) toast(error, 'err', 7000);
+      return !error;
+    })();
+    this.render();
+    return mine;
+  },
+  reset() { this.busy = null; this.error = ''; this.fails = 0; this.next = 0; },
+  render() {
+    const b = $('#refreshCatalog'), st = this.state(), none = !S.catalog.length;
+    if (!b || !S.st) return;
+    const when = I18N.ago(S.st.catalogFetched);
+    const [icon, title, text] = {
+      run: ['refresh', t('explore.downloading'), ''],
+      err: ['alert', t('explore.listFailed'), none ? '' : t('explore.listFailedHint', {when})],
+      old: ['alert', none ? '' : t('explore.listOld', {when}), none ? '' : t('explore.listOldHint')],
+      ok: ['check', t('explore.listOk'), t('explore.listChecked', {when})],
+    }[st];
+    b.classList.toggle('btn-primary', st === 'err' || st === 'old');
+    b.classList.toggle('btn-secondary', st === 'ok' || st === 'run');
+    b.classList.toggle('spin', st === 'run');
+    b.disabled = st === 'run';
+    $('span', b).textContent = t(st === 'run' ? 'explore.listUpdating' : st === 'err' ? 'explore.listRetry' : 'explore.listUpdate');
+    const box = $('#listState'), html = title ? `${ic(icon)}<span><b>${esc(title.replace('Thunderstore', gameInfo().sourceName))}</b> ${esc(text)}</span>` : '';
+    box.dataset.state = st;
+    box.title = this.error;
+    if (box._html !== html) box.innerHTML = box._html = html;
+  },
+  // Every little while: the time on screen, a list that is getting old, or one that couldn't be downloaded.
+  tick() {
+    if (!S.st || S.booting || document.hidden) return;
+    if (S.view === 'explore') this.render();
+    const quiet = ['explore', 'installed', 'updates', 'profiles'].includes(S.view) && $('#modal').classList.contains('hidden') && !lastRunning && !S.ownAction;
+    if (this.busy || !quiet || Date.now() < this.next) return;
+    if (!S.catalog.length || S.st.settings.autoRefresh && (this.error || this.age() > this.EVERY)) loadCatalog(true, true);
+  },
+};
+setInterval(() => List.tick(), 15e3);
+addEventListener('online', () => { if (List.error) { List.next = 0; List.tick(); } });
+document.addEventListener('visibilitychange', () => List.tick());
+
 async function loadCatalog(refresh, soft = false) {
-  if (refresh) {
-    $('#catalogInfo').textContent = t('explore.downloading');
-    $('#refreshCatalog').classList.add('spin');
-    try { await api.post('/api/catalog/refresh'); } catch (e) { toast(e.message, 'err', 7000); }
-    $('#refreshCatalog').classList.remove('spin');
-  }
+  const ok = refresh ? await List.download(soft) : true;
   const c = await api.get('/api/catalog');
+  S.listFrom = c.fetched;
   S.catalog = (c.packages || []).map(p => ({...p, categories: p.categories || [], deps: p.deps || []}));
   S.categories = c.categories || [];
   S.byName = new Map(S.catalog.map(p => [p.fullName.toLowerCase(), p]));
   loadNews();
-  if (!refresh) { renderView(); return; }
+  if (!refresh) { S.soft = soft && S.view === 'explore'; try { renderView(); } finally { S.soft = false; } return ok; }
   S.soft = soft && S.view === 'explore';
   try { await refreshState(); } finally { S.soft = false; }
+  return ok;
 }
 const installedMap = () => new Map((S.st?.installed || []).map(r => [r.fullName.toLowerCase(), r]));
 const updateMap = () => new Map((S.st?.updates || []).map(u => [u.fullName.toLowerCase(), u]));
@@ -774,7 +836,7 @@ async function switchGame(gameId) {
     toast(e.message, 'err');
     return;
   }
-  S.cat = ''; S.q = ''; S.qi = ''; S.page = 1; S.selected = null;
+  S.cat = ''; S.q = ''; S.qi = ''; S.page = 1; S.selected = null; S.listFrom = null; List.reset();
   S.sort = gameId === 'hollowknight' ? 'dependants' : 'downloads';
   if ($('#sort')) $('#sort').value = S.sort;
   S.cfgPath = null; S.cfgDirty = false; S.cfgText = '';
@@ -786,7 +848,7 @@ async function switchGame(gameId) {
   if (!S.st.gameValid) findGames(true).catch(() => {});
   await loadCatalog(false);
   if (!S.catalog.length || S.st.settings.autoRefresh) {
-    await loadCatalog(true);
+    await loadCatalog(true, S.catalog.length > 0);
   }
 }
 
@@ -1037,17 +1099,19 @@ function renderExplore() {
   $('#fltInstalled').checked = S.hideInstalled;
   renderRecentFilter();
   const list = $('#exploreList');
+  List.render();
   if (!S.catalog.length) {
-    $('#catalogInfo').textContent = t('explore.loading');
+    $('#catalogInfo').textContent = '';
     paint($('#featured'), []);
     list._parts = null;
+    if (List.error && !List.busy) { list.innerHTML = emptyState('alert', t('explore.listNone'), t('explore.listNoneHint')); return; }
     list.innerHTML = Array.from({length: 5}, () => `<div class="card" style="cursor:default"><div class="thumb"></div><div><div class="skeleton" style="width:40%"></div><div class="skeleton" style="width:85%"></div><div class="skeleton" style="width:60%"></div></div><div></div></div>`).join('');
     return;
   }
   renderCategories();
   const items = filteredCatalog();
   const gi = gameInfo();
-  $('#catalogInfo').textContent = t('explore.catalogInfo', {when: I18N.ago(st.catalogFetched)})
+  $('#catalogInfo').textContent = t('explore.catalogInfo')
     .replace('Thunderstore', gi.sourceName)
     .replace('Hollow Knight: Silksong', gi.name) + gameDateText();
   lookDatesSoon();
@@ -1135,7 +1199,7 @@ function renderInstalled() {
 function renderUpdates() {
   const st = S.st, ups = st.updates;
   const total = ups.length + (st.loaderUpdate ? 1 : 0);
-  $('#updatesInfo').textContent = total ? t('updates.available', {count: total}) : t('updates.checked', {when: I18N.ago(st.catalogFetched)});
+  $('#updatesInfo').textContent = (total ? t('updates.available', {count: total}) : t('updates.checked', {when: I18N.ago(st.catalogFetched)})) + (List.error ? ' · ' + t('explore.listFailed') : '');
   $('#updateAll').disabled = !ups.length;
   $('#showChanges').classList.toggle('hidden', !ups.length); // there is nothing to show
   const pinned = st.installed.filter(r => r.pinned), pn = $('#pinnedNote');
@@ -1397,6 +1461,7 @@ async function maybeShowFirstRunSetup() {
 function renderThemes() {
   renderStylePick(); renderLight();
   $('#setStylePerGame').checked = S.st.settings.stylePerGame;
+  $('#setContrast').checked = S.st.settings.highContrast;
   $('#setFx').checked = !document.documentElement.classList.contains('calm');
 }
 function renderSettings() {
@@ -1894,8 +1959,8 @@ document.addEventListener('keydown', e => {
 });
 $('#sort').onchange = e => { S.sort = e.target.value; S.page = 1; renderExplore(); };
 $('#loadMore').onclick = () => { S.page++; renderExplore(); };
-$('#refreshCatalog').onclick = () => loadCatalog(true).then(() => toast(t('explore.catalogUpdated')));
-$('#checkUpdates').onclick = () => loadCatalog(true).then(() => toast(S.st.updates.length ? t('updates.found', {count: S.st.updates.length}) : t('updates.allUpToDate')));
+$('#refreshCatalog').onclick = () => loadCatalog(true).then(ok => { if (ok) toast(t('explore.catalogUpdated')); });
+$('#checkUpdates').onclick = () => loadCatalog(true).then(ok => ok && toast(S.st.updates.length ? t('updates.found', {count: S.st.updates.length}) : t('updates.allUpToDate')));
 $('#updateAll').onclick = () => act(() => api.post('/api/update-all'), t('ops.updatedAll')).catch(() => {});
 $('#enableAll').onclick = () => act(() => api.post('/api/enable-all', {enabled: true}), t('ops.enabledAll')).catch(() => {});
 $('#disableAll').onclick = () => act(() => api.post('/api/enable-all', {enabled: false}), t('ops.disabledAll')).catch(() => {});
@@ -1943,6 +2008,7 @@ $('#resetHkSources')?.addEventListener('click', async () => {
 $('#setDeprecated').onchange = e => saveSetting({showDeprecated: e.target.checked});
 $('#setNSFW').onchange = e => saveSetting({showNSFW: e.target.checked});
 $('#setRemoveCfg').onchange = e => saveSetting({removeConfigOnRemove: e.target.checked});
+$('#setContrast').onchange = e => { applyContrast(e.target.checked); saveSetting({highContrast: e.target.checked}); };
 $('#setAutoRefresh').onchange = e => saveSetting({autoRefresh: e.target.checked});
 $('#setProtocol').onchange = e => saveSetting({protocolHandler: e.target.checked}).then(() => e.target.checked && toast(t('settings.protocolOn')));
 
@@ -2025,9 +2091,7 @@ setTimeout(function show() { if (!S.st) { setTimeout(show, 500); return; } if (S
   warmPreviews();
   AppUpdate.greet();
   AppUpdate.check();
+  // behind the first-run questions too: nobody should answer them and find an old list, or none
+  if (needFetch) setTimeout(() => loadCatalog(true, true).catch(() => {}), S.catalog.length ? 600 : 0); // let the page appear first
   await maybeShowFirstRunSetup();
-  if (needFetch) {
-    if (S.catalog.length) await new Promise(r => setTimeout(r, 600)); // let the page appear first
-    await loadCatalog(true, true);
-  }
 })();

@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"encoding/xml"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -273,21 +274,14 @@ func (c *Catalog) apiCacheFile() string {
 }
 
 func (c *Catalog) refreshModLinks() error {
-	req, _ := http.NewRequest("GET", c.catalogURL, nil)
-	req.Header.Set("User-Agent", userAgent)
-	resp, err := c.client.Do(req)
-	if err != nil {
-		return c.tr(err, "tsUnreachable")
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode != 200 {
-		return c.tr(nil, "tsStatus", resp.Status)
-	}
-	raw, err := io.ReadAll(resp.Body)
+	raw, err := c.download(c.catalogURL)
 	if err != nil {
 		return err
 	}
 	pkgs, err := modLinksToPackages(raw)
+	if err == nil && len(pkgs) == 0 {
+		err = errors.New("empty list")
+	}
 	if err != nil {
 		return c.tr(err, "tsInvalid")
 	}

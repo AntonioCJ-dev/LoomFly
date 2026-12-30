@@ -43,6 +43,7 @@ type Settings struct {
 	Theme                string              `json:"theme"`
 	Language             string              `json:"language"`
 	Style                string              `json:"style"`
+	HighContrast         bool                `json:"highContrast"`
 	StylePerGame         bool                `json:"stylePerGame"`
 	Styles               map[string]string   `json:"styles,omitempty"` // style of each game, when StylePerGame
 	ThemeAuto            bool                `json:"themeAuto"`        // follow the system's light/dark setting
@@ -1132,6 +1133,8 @@ func (m *Manager) installIf(fullName, version string, asDep bool, ok func([]inst
 		if err := m.cat.Refresh(); err != nil {
 			return err
 		}
+	} else if version == "" {
+		m.cat.MakeFresh()
 	}
 	if IsLoaderPackage(fullName) {
 		return m.installLoader(true)
@@ -1677,6 +1680,7 @@ func (m *Manager) LoaderUpdate() string {
 
 func (m *Manager) UpdateAll() error {
 	return m.run(m.L("taskUpdateAll"), func() error {
+		m.cat.MakeFresh()
 		ups := m.updates()
 		for i, u := range ups {
 			m.taskStep(fmt.Sprintf("(%d/%d) %s", i+1, len(ups), u.Name), -1)
